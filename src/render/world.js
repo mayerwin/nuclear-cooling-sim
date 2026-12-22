@@ -1,0 +1,431 @@
+// Puts the two stations on one coast and keeps the picture equal to the model.
+import * as THREE from 'three';
+import { station, field, texture, environment, json } from './load.js';
+import { Surfaces, TEXTURES } from './surface.js';
+import { Fluid, R } from './fluid.js';
+import { TubeBank, banks, Core } from './machines.js';
+import { Stage } from './stage.js';
+import { Sea, SEA } from './sea.js';
+import { FX } from './fx.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const ss = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const LAMP = [1.0, 0.87, 0.7];
+
+export class World {
+  constructor(canvas, quality) {
+    this.q = quality;
+    const sun = V(-0.5, 0.62, 0.6).normalize();
+    this.shared = {
+      tEnv: { value: null },
+      uDay: { value: V(1, 1, 1) },
+      uSunDir: { value: sun },
+      uSky: { value: V(1, 1, 1) },
+      uTime: { value: 0 },
+      uCam: { value: V(0, 0, 0) },
+      uPx: { value: 0.001 },
+      uVp: { value: new THREE.Vector4(0, 0, 1, 1) },
+      uVoid: { value: V(0.0085, 0.0125, 0.0165) },
+      uClip: { value: new THREE.Vector4(1e4, 0, 0, 0) },
+    };
+    this.stage = new Stage(canvas, this.shared, quality);
+    this.units = [];
+    this.flash = 0;
+    this.reveal = 1;
+    this.fill = 1;
+    this.shake = 0;
+    this.jolt = 0;
+    this.anim = [];
+    this.last = -1;
+  }
+  async load(base, progress = () => {}) {
+    const st = this.stage,
+      tex = {};
+    let done = 0,
+      total = 5;
+    const track = (p) => {
+      total++;
+      return p.then((v) => {
+        done++;
+        progress(done / total);
+        return v;
+      });
+    };
+    const jobs = TEXTURES.flatMap((n) => [
+      track(
+        texture(`${base}tex/${n}_c.webp`, { srgb: true, aniso: Math.min(8, st.anis) }).then((t) => {
+          tex[n + '_c'] = t;
+        }),
+      ),
+      track(
+        texture(`${base}tex/${n}_n.webp`, { aniso: 4 }).then((t) => {
+          tex[n + '_n'] = t;
+        }),
+      ),
+    ]);
+    const maps = {};
+    for (const k of ['active', 'passive'])
+      for (const g of ['I', 'L'])
+        for (const l of ['day', 'aux'])
+          jobs.push(
+            track(
+              texture(`${base}world/${k}_${g}_${l}.webp`, { repeat: false, aniso: 4 }).then((t) => {
+                maps[k + g + l] = t;
+              }),
+            ),
+          );
+    const [env, sky, D, ...rest] = await Promise.all([
+      track(environment(`${base}tex/env.png`)),
+      track(texture(`${base}tex/sky.webp`, { mip: false, repeat: false })),
+      track(json(`${base}world/layout.json`)),
+      ...['active', 'passive'].flatMap((k) => [track(station(`${base}world/`, k)), track(field(`${base}world/`, k))]),
+      ...jobs,
+    ]);
+    this.D = D;
+    this.shared.tEnv.value = env;
+    st.sky.u.tSky.value = sky;
+    this.surf = new Surfaces(tex, this.shared);
+    this.sea = new Sea(st.r, st.glass, this.shared, st);
+    const survey = [];
+    ['active', 'passive'].forEach((kind, i) => {
+      const sign = kind === 'active' ? -1 : 1,
+        unit = {
+          kind,
+          sign,
+          light: {
+            uLamp: { value: V(...LAMP) },
+            uGlow: { value: V(0, 0, 0) },
+            uFire: { value: V(0, 0, 0) },
+            uAmb: { value: V(1, 1, 1) },
+            uBlown: { value: 0 },
+            uHole: { value: new THREE.Vector4(0, 0, 0, 0) },
+            uFilm: { value: V(0, 0, 0) },
+          },
+          spin: {},
+          mats: [],
+        };
+      for (const g of rest[i * 2]) {
+        const L = g.name.slice(2),
+          dyn = !g.name.startsWith('G_'),
+          light = dyn ? 'D' : L;
+        const mats = g.materials.map((m) =>
+          this.surf.make(
+            m,
+            light,
+            unit,
+            g.uvw,
+            dyn || light === 'V' ? null : { day: maps[kind + L + 'day'], aux: maps[kind + L + 'aux'] },
+          ),
+        );
+        const mesh = new THREE.Mesh(g.geometry, mats);
+        mesh.position.set(...g.lo);
+        mesh.scale.set(...g.size);
+        mesh.frustumCulled = false;
+        unit.mats.push(...mats);
+        if (dyn) {
+          const p = new THREE.Group();
+          p.position.set(...g.origin);
+          p.add(mesh);
+          st.opaque.add(p);
+          unit.spin[g.name] = { p, mats, a: 0, w: 0 };
+        } else {
+          st.opaque.add(mesh);
+          if (L !== 'V') survey.push(mesh);
+        }
+      }
+      const sh = {
+        ...this.shared,
+        tScene: st.uScene,
+        tDepth: st.uDepth,
+        uInvVP: st.inv,
+        uRes: st.res,
+        tWave: this.sea.tex,
+        uWaveWin: { value: new THREE.Vector4(SEA.x0, SEA.z0, SEA.w, SEA.d) },
+      };
+      unit.fluid = new Fluid(st.r, rest[i * 2 + 1], unit, sh, this.q.fluid);
+      st.glass.add(unit.fluid.mesh, unit.fluid.points);
+      unit.boiler = new TubeBank(banks.boiler(), this.shared, unit.light, st.opaque, sign);
+      unit.condenser = new TubeBank(banks.condenser(), this.shared, unit.light, st.opaque, sign);
+      if (kind === 'passive') unit.pool = new TubeBank(banks.pool(), this.shared, unit.light, st.opaque, sign);
+      unit.core = new Core(this.shared, unit.light, st.opaque, sign, D);
+      this.units.push(unit);
+    });
+    this.sea.survey(survey);
+    this.warm = 60;
+    this.fx = new FX(this);
+    try {
+      await this.fx.load(base, track);
+    } catch (e) {
+      console.warn('effects', e);
+    }
+  }
+  /** Everything drawn is read from the snapshot. */
+  apply(u, s, site, dt) {
+    const f = u.fluid,
+      R0 = f.R0,
+      R1 = f.R1,
+      P = u.kind === 'passive',
+      D = this.D,
+      day = this.day;
+    const fill = this.fill,
+      base = { 1: 1, 2: 16.2, 4: 1, 6: P ? 22 : -3.4, 9: 52.6, 11: 1 },
+      set = (r, lev, lo, hi, boil, gas, q) => {
+        if (fill < 1 && lev > -90) {
+          if (base[r] !== undefined) lev = mix(base[r], Math.min(lev, 24 + (r === 9 ? 40 : r === 6 ? 12 : 0)), fill);
+          gas *= fill * fill;
+        }
+        R0[r].set(lev, lo, hi, boil);
+        R1[r].set(gas, q, 0, 0);
+      };
+    // ---- light: the mains, or the red emergency lamps on the battery, or nothing ----
+    const on = s.ac ? 1 : 0,
+      em = !s.ac && s.dc ? 1 : 0;
+    u.lamp = mix(u.lamp ?? on, on, 1 - Math.exp(-dt * (on ? 1.5 : 5)));
+    u.em = mix(u.em ?? em, em, 1 - Math.exp(-dt * 1.2));
+    const fl = u.lamp > 0.02 && u.lamp < 0.95 ? 0.6 + 0.4 * Math.sin(this.time * 47) * Math.sin(this.time * 31) : 1,
+      k = 1.15;
+    const l = u.light;
+    l.uLamp.value.set(
+      LAMP[0] * u.lamp * fl * k + u.em * 0.3,
+      LAMP[1] * u.lamp * fl * k + u.em * 0.175,
+      LAMP[2] * u.lamp * fl * k + u.em * 0.065,
+    );
+    const open = s.explosionT >= 0,
+      mol = Math.max(s.corium, open ? s.fire * 0.8 : 0) * (0.8 + 0.2 * Math.sin(this.time * 3.1));
+    l.uGlow.value.set(3.2 * mol, 0.95 * mol, 0.2 * mol);
+    const fi = (open ? 0 : s.fire) * (0.7 + 0.3 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3));
+    l.uFire.value.set(1.9 * fi, 0.66 * fi, 0.14 * fi);
+    l.uAmb.value.set(
+      day.x * 0.74 + l.uLamp.value.x * 0.22 + 0.05 + mol * 0.3,
+      day.y * 0.74 + l.uLamp.value.y * 0.22 + 0.055 + mol * 0.1,
+      day.z * 0.74 + l.uLamp.value.z * 0.22 + 0.065,
+    );
+    // ---- temperatures become colours: each circuit is spread over its own cold and hot ends ----
+    const av = (s.tCold + s.tHot) / 2,
+      ce = mix(0.1, 0.6, clamp((av - 40) / 265, 0, 1)),
+      sp = clamp((s.tHot - s.tCold) / 34, 0, 1) * 0.4 + 0.02,
+      lo = clamp(ce - sp, 0, 1),
+      hi = clamp(ce + sp * 0.82, 0, 1);
+    const lev = 1.5 + s.level * 19.5;
+    u.level = lev;
+    set(
+      R.primary,
+      s.level > 0.985 ? 22 : lev,
+      lo,
+      hi,
+      Math.max(s.boil, 0),
+      0.55 * ss(1, 0.9, s.level) + s.qRelief * 0.5,
+      14 * s.qPrimary,
+    );
+    const sg = 16.2 + s.sgLevel * 17.3,
+      sgb = clamp(s.qSteam, 0, 1);
+    set(R.sgwater, sg, 0.16, 0.6, 0.1 + 0.75 * sgb, 0.22 + 0.5 * sgb, 6.5 * s.qFeed);
+    set(R.feed, 99, 0.15, 0.6, 0, 0.1, 6.5 * s.qFeed);
+    set(R.steam, -99, 0.5, 0.7, 0, 0.16 + 0.62 * clamp(s.qSteam, 0, 1), 34 * s.qSteam);
+    set(R.condenser, 2.6, 0.14, 0.3, 0, 0.05 + 0.42 * clamp(s.qSteam, 0, 1), 9 * s.qSteam);
+    set(R.sea, -5, 0.03, 0.4, 0, 0, 10 * s.qSea);
+    const tp = P ? clamp((s.tPool - 20) / 85, 0, 1) : 0.1;
+    set(R.store, P ? 22 + s.pool * 9.6 : -3.4 + s.tank * 8.0, 0.12 + tp * 0.5, 0.15 + tp * 0.52, P ? s.poolBoil : 0, 0, 0);
+    set(
+      R.ctmt,
+      -4 + s.sump,
+      0.3,
+      0.3,
+      0,
+      clamp(s.ctmtSteam, 0, 1) * 0.9 * (s.explosionT >= 0 && this.fx && this.fx.ready ? clamp(1 - this.fx.boom / 3, 0.12, 1) : 1),
+      0.25 + 1.2 * clamp(s.ctmtSteam, 0, 1),
+    );
+    set(R.air, -99, 0, clamp((s.tCtmt - 30) / 80, 0, 1), 0, P ? clamp((s.qAir - 0.48) * 3, 0, 1) : 0, 16 * s.qAir);
+    set(R.roof, 52.6 + s.roofTank * 4.2, 0.12, 0.12, 0, 0, 0);
+    set(R.cellar, s.flood > 0 ? mix(-15.4, -1.2, clamp(s.flood, 0, 1)) : -99, 0.2, 0.2, 0, 0, 0);
+    l.uFilm.value.set(P ? clamp(s.qFilm, 0, 1) : 0, P ? clamp(s.qRain || 0, 0, 1) : 0, 0);
+    f.Q.set(
+      P ? 5.5 * s.qPool : 0,
+      P ? 6 * s.qDrain : 6 * s.qInject,
+      9 * s.qRelief,
+      P ? 0.1 * clamp(s.qPool * 1.4 + s.poolBoil, 0, 1) : 0,
+    );
+    const c = f.section;
+    c.uFission.value = clamp(s.fission, 0, 1.5) * fill;
+    c.uHeat.value.set(s.glow, s.breach, s.corium, s.melt);
+    u.boiler.set(hi, lo, 7 * s.qPrimary, dt);
+    u.condenser.set(0.05, 0.4, 5 * s.qSea, dt);
+    if (u.pool)
+      u.pool.set(
+        mix(tp * 0.5 + 0.1, hi, clamp(s.qPool * 4, 0, 1)),
+        mix(tp * 0.5 + 0.1, lo, clamp(s.qPool * 4, 0, 1)),
+        4 * s.qPool,
+        dt,
+      );
+    u.core.set(s, lev, dt);
+    // ---- rotors ----
+    const w = {
+      rotor: 22 * s.nTurbine,
+      imp_rcp: 16 * s.nPrimary,
+      imp_seapump: 13 * s.nSea,
+      imp_feedpump: 18 * s.nFeed,
+      imp_injpump: 20 * s.nInject,
+    };
+    for (const n in u.spin) {
+      const q = u.spin[n];
+      q.a += (w[n] || 0) * dt * u.sign;
+      q.p.rotation.x = q.a;
+      const c2 = Math.cos(q.a),
+        s2 = Math.sin(q.a);
+      for (const m of q.mats) {
+        m.uniforms.uRot.value.set(1, 0, 0, 0, c2, -s2, 0, s2, c2);
+        m.uniforms.uDyn.value.set(0.95, 0.9, 0);
+      }
+    }
+  }
+  // ---- the run --------------------------------------------------------------------------------
+  restart(run, t) {
+    this.jolt = 0;
+    this.flash = 0;
+    this.wasWave = -1;
+    if (this.sea) {
+      this.sea.reset();
+      this.sea.muddy.value = 0;
+      for (const u of this.units) u.lamp = u.em = undefined;
+    }
+    if (this.fx) this.fx.restart(run, t);
+  }
+  seek(run, t, was) {
+    this.jolt = this.flash = 0;
+    const w = run.sample(t).site.waveT;
+    if (this.sea && (w > 4 || run.sample(was).site.waveT > 4)) this.sea.reset();
+    if (this.fx) this.fx.seek(run, t);
+  }
+  event(e) {
+    if (/^explosion/.test(e.id)) {
+      this.jolt = 1.5;
+      this.flash = 1;
+    } else if (/^(burn|breach)/.test(e.id)) this.jolt = 0.5;
+    else if (/^break-/.test(e.id)) this.jolt = 0.7;
+    else if (/^flood/.test(e.id)) this.jolt = 0.4;
+    if (this.fx) this.fx.event(e);
+  }
+  animate(key, to, sec) {
+    return new Promise((ok) => {
+      this.anim = this.anim.filter((a) => a.key !== key);
+      this.anim.push({ key, from: this[key], to, sec, t: 0, ok });
+    });
+  }
+  requality() {
+    const S = this.stage;
+    S.A.dispose();
+    S.A.samples = this.q.msaa;
+    S.W = 0;
+  }
+  /** The breakable thing under a point of the cut, within m metres. */
+  pipeAt(x, y, m, focus) {
+    const unit = x < 0 ? 'active' : 'passive',
+      u = Math.abs(x);
+    if (focus && focus !== unit) return null;
+    let best = null,
+      bd = m;
+    const NAME = {
+      hotleg: ['hotleg', 'Hot pipe'],
+      coldleg: ['coldleg', 'Cold pipe'],
+      steam: ['steam', 'Steam pipe'],
+      feed: ['feed', 'Boiler water pipe'],
+      intake: ['sea', 'Sea water pipe'],
+      outfall: ['sea', 'Sea water pipe'],
+      poolup: ['pool', 'Pool pipe'],
+      pooldown: ['pool', 'Pool pipe'],
+      drain: ['drain', 'Pool drain'],
+      inject: ['inject', 'Emergency pipe'],
+    };
+    for (const p of this.D[unit].pipes) {
+      const n = NAME[p.name];
+      if (!n) continue;
+      const L = p.line;
+      for (let i = 1; i < L.length; i++) {
+        const [ax, ay] = L[i - 1],
+          [bx, by] = L[i],
+          dx = bx - ax,
+          dy = by - ay,
+          t = clamp(((u - ax) * dx + (y - ay) * dy) / Math.max(dx * dx + dy * dy, 1e-9), 0, 1),
+          d = Math.hypot(u - ax - dx * t, y - ay - dy * t) - p.r - p.t;
+        if (d < bd) {
+          bd = d;
+          best = { unit, pipe: n[0], name: n[1] };
+        }
+      }
+    }
+    if (best) return best;
+    const c = this.D.CX,
+      a = Math.abs(u - c),
+      inn = unit === 'active' ? 19.6 : 18.6,
+      out = unit === 'active' ? 21.8 : 22.2;
+    if (
+      y > 0 && y < 37
+        ? a > inn && a < out
+        : y >= 37 && Math.hypot(a / out, (y - 37) / 15.4) < 1 && Math.hypot(a / inn, (y - 37) / 12.8) > 1
+    )
+      return { unit, pipe: 'containment', name: 'Reactor building' };
+    return null;
+  }
+  frame(dt, snap, views, clock) {
+    const real = Math.min(0.1, this.now ? (performance.now() - this.now) / 1000 : 0);
+    this.now = performance.now();
+    for (const a of this.anim) {
+      a.t += Math.min(real, 0.05);
+      const x = clamp(a.t / a.sec, 0, 1);
+      this[a.key] = a.from + (a.to - a.from) * x * x * (3 - 2 * x);
+      if (x >= 1) a.ok();
+    }
+    this.anim = this.anim.filter((a) => a.t < a.sec);
+    this.jolt *= Math.exp(-dt * 1.5);
+    this.flash *= Math.exp(-dt * 3.4);
+    this.shake = Math.max(snap.site.quake * 1.1, this.jolt);
+    this.stage.fin.u.uFlash.value = Math.min(0.85, this.flash * 0.9);
+    const cl = this.shared.uClip.value;
+    cl.x = this.reveal < 1 ? mix(-84, 0.4, this.reveal) : 1e4;
+    cl.y = this.reveal < 1 ? 1 : 0;
+    for (const u of this.units) {
+      u.fluid.mesh.visible = this.reveal > 0.995;
+      u.fluid.points.visible = this.reveal > 0.995 && this.fill > 0.6 && this.q.on.water;
+      for (const b of [u.boiler, u.condenser, u.pool, u.core])
+        if (b) {
+          b.mesh.visible = this.reveal > 0.985;
+          if (b.rods) b.rods.visible = b.rods.visible && this.reveal > 0.985;
+        }
+    }
+    this.time = (this.time || 0) + dt;
+    this.shared.uTime.value = this.time % 3600;
+    const d = snap.site.day * Math.PI * 2,
+      alt = Math.sin(d - Math.PI / 2 + 0.2);
+    const dl = ss(-0.12, 0.28, alt),
+      gold = ss(0.45, 0.05, alt) * dl;
+    this.dl = dl;
+    this.shared.uSky.value.set(mix(0.05, 1, dl), mix(0.068, 1, dl), mix(0.115, 1, dl));
+    this.day = this.shared.uDay.value.set(
+      mix(0.115, 1.0, dl),
+      mix(0.15, mix(1.0, 0.8, gold), dl),
+      mix(0.235, mix(1.0, 0.56, gold), dl),
+    );
+    const S = this.stage;
+    S.sky.u.uNight.value = 1 - dl;
+    S.sky.u.uTintLow.value.set(1, mix(1, 0.72, gold), mix(1, 0.46, gold));
+    S.sky.u.uTintTop.value.set(1, mix(1, 0.9, gold), mix(1, 0.84, gold));
+    S.fin.u.uExp.value = mix(1.55, 1.24, dl);
+    this.apply(this.units[0], snap.active, snap.site, dt);
+    this.apply(this.units[1], snap.passive, snap.site, dt);
+    const n = this.warm > 0 ? 6 : 1;
+    if ((this.q.on.water || n > 1) && dt > 0)
+      for (let i = 0; i < n; i++) for (const u of this.units) u.fluid.step(n > 1 ? 0.04 : dt);
+    this.warm--;
+    const w = snap.site.waveT;
+    if (this.q.on.sea)
+      this.sea.step(dt * (w > 0 && w < 160 ? clamp((clock.speed || 4) / 4, 0.5, 2) : 1), w > 9 ? (w - 9) / 4 : -1, 14);
+    S.fin.u.uBloom.value = this.q.on.glow ? 0.9 : 0;
+    if (this.fx) this.fx.frame(dt, snap, clock);
+    S.render(views);
+  }
+}

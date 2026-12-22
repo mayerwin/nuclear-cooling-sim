@@ -1,13 +1,10 @@
 # Agents
 
-This is `nuclear-cooling-sim`: a static, no-build browser app (Three.js) that
-shows two nuclear stations side by side, one cooled by pumps and one cooled
-passively, through the same accidents. It is deployed by GitHub Pages from
+This is `nuclear-cooling-sim`: a static, no-build browser page (three.js, WebGL
+2) that shows two nuclear stations side by side, one cooled by pumps and one
+cooled passively, through the same accidents. It is deployed by GitHub Pages from
 `main` at https://mayerwin.github.io/nuclear-cooling-sim/. The owner is
-mayerwin. The fluid physics and the drawing of every body of water come from
-the owner's library `../3d-fluid-simulator`, vendored under `vendor/fluidsim`;
-a separate agent session builds that library, and this repository's agent
-pilots it.
+mayerwin.
 
 Read `HANDOFF.md` next: where the work stands and what to do first.
 
@@ -28,82 +25,86 @@ Read `HANDOFF.md` next: where the work stands and what to do first.
 - Colours never change abruptly: every change is a gradient along a run, and a
   colour is only ever made from a temperature.
 - No em dashes in any copy.
-- A fluid engine knows nothing about what a component is: nothing named after
-  a plant part goes into the library's schema; a component acts on the fluid
-  through a pressure drop and a heat sink.
 - Work on `main`, commit with the owner's git identity, and run the gate
   (`node tools/check.mjs`) before every push.
-- The library is local-only until the owner says; never create a remote for it.
+- The owner's library `../3d-fluid-simulator` is local-only until the owner
+  says; never create a remote for it, and do not edit its tree. This page does
+  not use it any more.
 
 ## Documents
 
 - `AGENTS.md` (this file): standing instructions. Change it only when a rule
   or a tool changes.
-- `HANDOFF.md`: the takeover document, a few pages, rewritten from scratch
-  when it changes. Never append a round to it: history is in git, evidence is
-  in the register.
+- `HANDOFF.md`: the takeover document, rewritten from scratch when it changes.
+  Never append a round to it: history is in git, evidence is in the register.
 - `docs/requirements.json`: the register, rendered by `node tools/reqpage.mjs`
-  to `docs/requirements.html` and linked from the app's help card. `SPECS.md`
-  is the owner's specification; `README.md` is for visitors.
-- Agents coordinate by messages (SendMessage to the library's session), never
-  through files in either tree. Do not edit the library's tree; the library's
-  session does not edit this one (it vendors only on this session's word, with
-  its own tool, and never runs git checkout, restore, reset or stash here).
+  to `docs/requirements.html` and linked from the help sheet. `SPECS.md` is the
+  owner's specification; `README.md` is for visitors.
+- `.claude/skills/cutaway-simulation`: how to make another simulation like this.
+- Agents coordinate by messages, never through files in the tree.
 
 ## How to work
 
 Node 22, no build step:
 
 ```
-node tools/serve.mjs . 8099            static server; the tools expect 8099 (not python's
-                                       http.server: on Windows it serves .mjs as text/plain)
-node tools/stamp.mjs                   after any edit under js/, css/ or vendor/: content-hashes
-                                       every module URL (--check fails if stale)
-node tools/look.mjs <camera> [scenario] [minutes]   one machine close up, 1500x950 (LABELS=0 hides captions)
-node tools/check.mjs                   THE GATE: every scenario and a phone viewport, fails on any console or page error
-node tools/proof.mjs                   every proof screenshot, from this build, into docs/proof
-node tools/reqpage.mjs                 rebuild docs/requirements.html
-node tools/perf.mjs                    frame cost of the inside view (Q='?draw=sim' measures the old drawing)
-node tools/health.mjs [scenario ...]   the solver's health per scenario at 1000x: unconverged steps, mass
-                                       adrift, junctions at bounds, levels (FAILS=n dumps the failing steps'
-                                       reports with the step before each; DUMP=n the trace ring)
-node tools/network.mjs [--run s ...]   writes assets/network.json from the layout and steps the library's
-                                       solver headless (its header lists the flags). EVERY plain run rewrites
-                                       assets/network.json: never run it during a gate or a proof run;
-                                       NETWORK_OUT=<path> writes elsewhere
+node tools/serve.mjs . 8099     static server; the tools expect 8099
+node tools/stamp.mjs            after any edit under src/ or assets/: writes the hash of every
+                                module and of the data into index.html (--check fails if stale)
+node tools/look.mjs "<query>" <outdir> '<steps>'     open the page, do things, save pictures
+node tools/check.mjs [paper] [start] [runs] [views] [phone]     THE GATE, about two minutes a part
+node tools/proof.mjs [name ...]     the pictures of the register, into docs/proof
+node tools/reqpage.mjs          rebuild docs/requirements.html
+node src/sim/test.mjs           the physics checks alone, 20 s
+prettier --write "src/**/*.{js,mjs,css}" "tools/*.mjs"     the format of the source
 ```
+
+The page's query: `quick` (no start screen), `scenario=`, `t=` seconds,
+`view=`, `focus=active|both|passive`, `quality=high|medium|low`. In the console
+`app` holds everything: `app.player.load('tsunami', { t: 3000 })`,
+`app.go('core', 'passive')`, `app.rig.snap = true` (no camera travel).
 
 The loop for a change: edit, stamp, look at what changed and read the picture,
-check, proof, read the new proofs, update the register line (status, date,
-check text, caption), reqpage, commit on main, push.
+check, proof, read the new proofs, update the register line, reqpage, commit on
+main, push.
 
-The model. `assets/layout.json` is the one description of the station: metres,
-unit-local, y up, the cut plane z = 0, and every vessel profile is its CAVITY
-with the wall standing outside it. `tools/blender/plant.py` builds the steel
-from it in Blender and exports `assets/plant.glb` headless:
+### Where things are
 
 ```
-~/Apps/blender-5.2.1-windows-x64/blender.exe -b -P tools/blender/plant.py -- --export assets/plant.glb
+src/sim/       model.js the physics, scenarios.js what goes wrong, run.js plays and keeps a run
+src/player.js  time: which run, where in it, how fast
+src/render/    world.js reads the model and sets everything drawn; surface.js solids, fluid.js the
+               section, sea.js, fx.js smoke, fire and pieces, machines.js tubes and fuel, stage.js the camera's eye
+src/view/      rig.js camera and views
+src/ui/        words, labels, table, sheets, hands
+tools/world/   layout.py THE drawing, fields.py the flow, textures and light packing
+tools/blender/ the steel (kit, nuclear, shell, hall, coast), bake.py the light, fx_*.py the effects
 ```
 
-`js/view/model.js` imports the glb; `tools/network.mjs` writes the fluid
-network from the same layout. Change a machine in the layout, re-export,
-regenerate the network, look at it. Never hand-edit the glb. The live Blender
-can be driven with `py -3 tools/bl.py` (its header says how; a viewport
-screenshot of a covered window comes back black, use `tools/blender/glshot.py`).
+`World.apply` in `src/render/world.js` is the only bridge from the model to the
+picture.
 
-The library. Vendor with its own tool, then stamp, then the harness, the
-health table and the gate:
+### Changing the stations
+
+Sizes live in `tools/world/layout.py`, in metres, as cavities. Steel and flow are
+both made from it. Never edit the files in `assets/world` by hand.
 
 ```
-node ../3d-fluid-simulator/tools/vendor.mjs vendor/fluidsim
-node tools/stamp.mjs
+node tools/world/fetch.mjs <folder>            once: the CC0 maps and the sky
+py -3 tools/world/sky.py <folder>/sky_8k.hdr   once: writes build/sky_bake.hdr
+py -3 tools/world/textures.py <folder>         only when a texture changes
+node tools/build.mjs draft                     everything with quick light, about 4 minutes
+node tools/build.mjs final bake                the light at full quality, about 12 minutes
+node tools/build.mjs draft parts --part hall   one part only
 ```
 
-`vendor/fluidsim/VERSION` says what is vendored. Pilot the library's session
-with acceptance cases measured on this station (the harness's flags, the
-health table's rows, the failing steps' reports); report every defect with
-its reproduction; measure what it claims before vendoring it.
+`build/` is scratch and not in git. The effects are made one by one, see the
+heads of `tools/blender/fx_gas.py`, `fx_pack.py` and `fx_dome.py`; run them with
+`--work` outside the repository.
+
+Python needs numpy, scipy, shapely, opencv-python and Pillow. Blender 5.3 is
+expected at `C:/Program Files/Blender Foundation/Blender 5.3/blender.exe`, or set
+`BLENDER`.
 
 ## The owner's laptop
 
@@ -114,29 +115,24 @@ and `PW_URL=http://<lan ip>:8099/`, because a VPN kills loopback. One headed
 GPU browser at a time: `tools/pw.mjs` takes an advisory lock
 (`fluidsim-browser.lock` in the temp directory, shared with the library's
 tools; the `.log` beside it says who held it and when; read it before killing
-anything). The GPU has tenants the lock cannot see (the owner's trading
-workstation runs an embedded Chromium): quote frame costs only against a run
-taken under the same load.
+anything). The browser draws on the Intel GPU, Blender on the NVIDIA one. The
+owner's trading workstation runs an embedded Chromium: quote frame costs only
+against a run taken under the same load.
 
 ## Traps
 
 - Write patch scripts with a file-writing tool and run them with node.
-  Heredocs and `node -e` strings eat backslashes here; a lock regex lost its
-  backslash that way and matched nothing for two days.
+  Heredocs and `node -e` strings eat backslashes here.
 - The tree is CRLF. A patch matches on LF and writes CRLF back; `stamp.mjs`
   hashes over LF.
-- Do not edit modules or run `network.mjs` while a gate or proof run is
-  loading pages. Commit only on a "proof exit 0" and a "gate exit 0" you have
-  read; a proof run can die on a browser hiccup half way and leave
-  `docs/proof` a mix of two builds.
-- Bisect one variable at a time with `node tools/health.mjs <scenario>` before
-  believing any story about a solver regression. The harness holds the flows
-  the app lets go: `--free-secondary --pin-vessels --govern` is the app's
-  regime, and a harness run without the right flags is no comparison.
-- An edge's centreline is the solver's geometry: an end that sits off its
-  junction puts a static head round every loop through it (0.3 m was a tonne
-  a second in a 0.9 m bore). The library's validate() warns about it.
-- The page's first frame is not the plant's day one; hydro.js waits for the
-  plant's first tick before the solver's first step.
-- Python's `http.server` serves `.mjs` as text/plain on Windows; the physics
-  silently falls back and everything still looks fine. Use `tools/serve.mjs`.
+- Do not edit modules while a gate or proof run is loading pages. Commit only on
+  a "proof ok" and a "gate ok" you have read.
+- A label or a word that is only right most of the time flickers: lean on the
+  model's `status`, which has hysteresis.
+- Sampling a height or a level across a wall with a linear filter draws
+  curtains. `texelFetch` the wet neighbours.
+- An effect must be right when someone jumps into the middle of it: test it one
+  second, one minute and one day after its event.
+- Light layers are stored as sqrt(x / 3). Two bakes on one GPU take longer than
+  one after the other.
+- Mantaflow writes `waveletNoiseTile.bin` (25 MB) into the current folder.

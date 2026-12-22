@@ -106,64 +106,22 @@ was attempted.
 
 ---
 
-## Implementation, which engine does which job
+## Implementation
 
-The app has two views of one simulation, chosen by the **Site / Inside** switch:
-the island from above, painted on a 2-D canvas, and the inside of both buildings
-in WebGL. One of them is on screen at a time and both read the same model.
+Rebuilt from nothing on 2026-12-22. One scene serves both the view from the air
+and the view inside; both stations are always in it.
 
-| Job | Tool | Why that one |
+| Job | How | Why |
 |---|---|---|
-| The whole picture | **Three.js** (WebGL2) | Real 3-D. Real lathes, tubes and extrusions instead of hand-drawn ellipses. Real lights and shadows, including two soft sources inside each containment, because a cutaway you cannot see into is not a cutaway. Physically based metal: each vessel keeps its far half as steel, which is what the far half of a real vessel is, and the water and the fuel read against it instead of floating in front of the sky. |
-| The cutaway | **Three.js clipping planes** | The near quarter of the building and the near half of every vessel are removed by real clipping planes. It is a true section, not a drawing of one. |
-| Glow | **UnrealBloomPass** | Hot fuel, moving water and the generator glow because they are emissive and the bloom pass finds them. |
-| Rotating machinery | **Rapier 2D** (dimforge, WASM) | A real rigid-body solver. The impeller, the turbine-generator shaft and the backup pump are dynamic bodies with real moments of inertia and damping. Torque goes in, angle comes out. |
-| Labels | **CSS2DRenderer** | Labels are HTML anchored to 3-D points, so typography is CSS and nothing has to be shrunk to fit. |
-| Flow in the pipes | **1-D network hydraulics** (`flow.js`) | The one place with no library to reach for, deliberately. Rapier, Box2D, Matter and every SPH engine solve free bodies or free-surface fluid in an open domain under gravity. Closed pressurised pipe flow is a different problem and the tool for it is mass conservation round the loop with `v = Q / A`, which is what RELAP5 and TRACE use. An SPH fluid in a pipe would be wrong and unreadable. |
-| Free surfaces | Shallow-water solve (`flow.js`) | The water surface in each vessel is a row of columns under the shallow-water equations, displacing real mesh vertices. Waves cross it, reflect and die away. |
-| What the liquid looks like | **`MeshPhysicalMaterial` transmission** (`view/fluid.js`) | The liquid is a real body filling the bore, given to the renderer with transmission 1, an index of refraction of 1.333, a thickness and an attenuation colour. Three bends the background through it, so it refracts what is behind it the way water does. A tiling normal map generated from a sum of sines scrolls along it at the leg's own metres per second, and instanced bubbles are carried along at the same speed and stretched along it in proportion, so fast water reads as streaks and a loop on natural circulation reads as a crawl. |
-| What steam looks like | **Alpha-mapped vapour** (`view/fluid.js`) | Steam scatters instead of refracting, so it is a body you look at rather than through. It gets a torn streamwise alpha map that scrolls at the leg's own speed, which is what says thirty-five metres a second without saying it in words. |
-| The site | **Canvas 2-D isometric** (`js/site/*`) | The island from above: terrain, the town, the sea, contamination and the wave. A flat painted map is the right tool for a plan view, and it is the one view where the 3-D scene would say less. |
+| Buildings and machines | Blender, `tools/blender`: solids joined and cut with booleans from one drawing in metres, `tools/world/layout.py` | Steel is all outsides minus all cavities, so every joint is open and nothing sticks through a wall. |
+| Light | Cycles bakes in four layers: day, lamps, melt, fire | Real soft light at no cost while running, and each layer can still be switched by the model. |
+| Everything that flows | One field per station on the cut plane, solved offline (`tools/world/fields.py`), drawn by `src/render/fluid.js` | Water turns corners, keeps continuity and cannot leak; any flow rate, any moment in time, at once. |
+| The sea and the wave | Shallow water on the GPU, `src/render/sea.js` | It climbs the quay, goes round the buildings and drains by itself. |
+| Smoke, steam, fire, blast | Mantaflow in Blender, rendered under two lights into picture sheets | Real shapes, lit by the scene. |
+| The dome | Bullet rigid bodies in Blender, 118 pieces | The ruin stays where it fell. |
+| The plant | `src/sim/model.js`, checked by `src/sim/test.mjs` | Heat, water, steam, melting and hydrogen over three days, against published accidents. |
+| Time | The whole run is computed first, then played | The time line can be dragged and every run is repeatable. |
 
-### What the flow model produces
-
-The plant model gives a heat balance. The network turns it into one mass flow
-per circuit, and each leg turns that into its own velocity. Nothing below was
-chosen to look right:
-
-| Leg | Model | Real 4-loop PWR |
-|---|---|---|
-| Primary mass flow | 17,662 kg/s | ~18,000 kg/s |
-| Hot leg | 12.6 m/s | 12 to 15 |
-| Cold leg | 15.9 m/s | 14 to 17 |
-| Through the core | 10.6 m/s | ~10 |
-| Main steam | 35.6 m/s | 30 to 50 |
-| Feedwater | 6.0 m/s | 4 to 7 |
-| Natural circulation | ~5 % of rated | 3 to 5 % |
-
-The steam line runs twenty times faster than the feed line carrying the same
-kilograms, because steam at 70 bar is twenty times lighter. Natural circulation
-comes from balancing buoyancy head against quadratic friction, which leaves the
-flow on the cube root of the power.
-
-### File map
-
-```
-js/plant.js       the physics of the reactor itself, unchanged and verified
-js/scenarios.js   the historical events
-js/audio.js       every sound, synthesised
-js/flow.js        pipe-network hydraulics and shallow-water free surfaces
-js/machines.js    the rotating kit, on Rapier
-js/sim.js         the clock, the scenarios, the log
-js/ui.js          the panels
-js/view/stage.js  renderer, camera, lights, environment, bloom
-js/view/unit.js   one power station as real geometry
-js/view/parts.js  reusable pieces: pipes with elbows, vessels, railings
-js/view/fluid.js  what the liquid looks like: refraction, ripples, bubbles
-js/view/plume.js  steam and smoke
-js/view/labels.js HTML labels on 3-D anchors
-js/view/state.js  what the picture is saying, read off the model
-js/site/*.js      the isometric site view: terrain, props, particles, painter
-tools/check.mjs   the gate: every scenario, every viewport, no errors
-tools/look.mjs    a close look at one piece of plant, for judging the fluids
-```
+Requirements 2.3, 2.11 and 2.15 named the means of the first version (an engine's
+refraction, welded nozzle collars). What they ask for is met by other means: see
+the register, `docs/requirements.html`.

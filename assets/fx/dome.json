@@ -1,0 +1,105 @@
+{
+ "file": "dome.bin.gz",
+ "packed": "gzip",
+ "bytes": 1412836,
+ "endian": "little",
+ "units": "m",
+ "up": "y",
+ "fps": 30,
+ "frames": 150,
+ "shards": 118,
+ "vertices": 35813,
+ "triangles": 57096,
+ "flags": {
+  "outer": 0,
+  "broken": 1,
+  "inner": 2,
+  "section": 3
+ },
+ "stays": [
+  1,
+  7,
+  8,
+  9,
+  12,
+  15,
+  19,
+  25,
+  30,
+  41,
+  42,
+  47,
+  53,
+  56,
+  63,
+  67,
+  73,
+  74,
+  82,
+  93,
+  102,
+  107,
+  108,
+  115
+ ],
+ "transform": "world = rotate(quaternion[frame][shard], position) + shardPosition[frame][shard]; frame 0 is the whole dome",
+ "rest": "position + shardPosition[0][shard] is the point in the whole dome: use it for concrete texture coordinates",
+ "layout": {
+  "position": {
+   "offset": 0,
+   "type": "float32",
+   "shape": [
+    35813,
+    3
+   ],
+   "note": "vertex, relative to the centre of its shard"
+  },
+  "normal": {
+   "offset": 429756,
+   "type": "int8",
+   "shape": [
+    35813,
+    4
+   ],
+   "note": "normalised signed bytes, w unused"
+  },
+  "meta": {
+   "offset": 573008,
+   "type": "uint8",
+   "shape": [
+    35813,
+    4
+   ],
+   "note": "x shard index, y flag, z depth through the concrete (0 inner face, 255 outer face), w unused"
+  },
+  "index": {
+   "offset": 716260,
+   "type": "uint16",
+   "shape": [
+    57096,
+    3
+   ],
+   "note": "triangles, counter-clockwise from outside"
+  },
+  "shardPosition": {
+   "offset": 1058836,
+   "type": "float32",
+   "shape": [
+    150,
+    118,
+    3
+   ],
+   "note": "frame by frame, all shards in each: centre of the shard in the world"
+  },
+  "shardQuaternion": {
+   "offset": 1271236,
+   "type": "int16",
+   "shape": [
+    150,
+    118,
+    4
+   ],
+   "note": "same order, xyzw, normalised signed shorts"
+  }
+ }
+}

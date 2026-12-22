@@ -1,0 +1,53 @@
+{
+ "_about": "Flipbooks of Mantaflow gas rendered in Cycles. Frame 0 is the top left cell, then row by row. R brightness under a key light from the upper left, G from the upper right, B heat (0 cold, 1 hottest), A straight opacity. Load without premultiplying and as sRGB (the three colours are stored sRGB-encoded linear values, alpha is linear). colour = (R * left + G * right + 0.5 * (R + G) * sky) * (1 - B) * tint + ramp(B); blend it with A. Blend neighbouring frames. aspect: width over height of the picture in a cell. anchor: the source in the cell, from its left and bottom edges. size: a natural width and height of the cell in metres. glow: the light each frame gives off, 0 to 1, for a lamp or a bloom that follows it.",
+ "smoke": {
+  "file": "smoke.webp",
+  "cols": 8,
+  "rows": 8,
+  "frames": 64,
+  "fps": 14,
+  "loop": true,
+  "aspect": 0.5508,
+  "anchor": [0.5, 0.045],
+  "size": [22.0, 40],
+  "heat": false
+ },
+ "blast": {
+  "file": "blast.webp",
+  "cols": 8,
+  "rows": 8,
+  "frames": 64,
+  "fps": 17,
+  "loop": false,
+  "aspect": 1.0,
+  "anchor": [0.5, 0.07],
+  "size": [110.0, 110],
+  "heat": true,
+  "glow": [0.531, 0.667, 0.776, 0.868, 0.928, 0.958, 0.989, 1.0, 0.979, 0.908, 0.779, 0.621, 0.45, 0.27, 0.133, 0.05, 0.013, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+ },
+ "steam": {
+  "file": "steam.webp",
+  "cols": 8,
+  "rows": 8,
+  "frames": 64,
+  "fps": 16,
+  "loop": true,
+  "aspect": 0.5,
+  "anchor": [0.5, 0.045],
+  "size": [16.0, 32],
+  "heat": false
+ },
+ "fire": {
+  "file": "fire.webp",
+  "cols": 8,
+  "rows": 8,
+  "frames": 64,
+  "fps": 24,
+  "loop": true,
+  "aspect": 1.0,
+  "anchor": [0.5, 0.045],
+  "size": [10.0, 10],
+  "heat": true,
+  "glow": [0.776, 0.734, 0.743, 0.773, 0.806, 0.822, 0.823, 0.841, 0.878, 0.932, 0.977, 1.0, 0.991, 0.928, 0.852, 0.765, 0.706, 0.664, 0.651, 0.685, 0.728, 0.765, 0.796, 0.821, 0.878, 0.93, 0.965, 0.975, 0.948, 0.914, 0.874, 0.832, 0.776, 0.734, 0.743, 0.773, 0.806, 0.822, 0.823, 0.841, 0.878, 0.932, 0.977, 1.0, 0.991, 0.928, 0.852, 0.765, 0.706, 0.664, 0.651, 0.685, 0.728, 0.765, 0.796, 0.821, 0.878, 0.93, 0.965, 0.975, 0.948, 0.914, 0.874, 0.832]
+ }
+}

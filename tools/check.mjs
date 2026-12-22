@@ -1,100 +1,274 @@
-/* tools/check.mjs - the gate.
- *   node tools/check.mjs [url] [outdir]
- * Boots the app, drives every scenario, and fails on any console or page
- * error. Writes a screenshot set for review.
+/* The gate. Run it before every push; it fails loudly.
+ *
+ *   node tools/check.mjs [paper] [start] [runs] [views] [phone]      (default: all)
+ *
+ * paper   no browser: the stamp, the physics tests, no em dash in any copy
+ * start   nothing heavy before the button; the way in works; the size of the page
+ * runs    every accident, sampled along its three days, with the passive safety on and off
+ * views   every view and focus: no caption on another, on the words or off the screen
+ * phone   the same, upright and on its side
+ * Any console error, page error or failed request fails the run. Pictures go to build/check.
  */
-import { launch, TMP, URL } from './pw.mjs';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, readdirSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const url = process.argv[2] || URL;
-const out = process.argv[3] || `${TMP}/check`;
-mkdirSync(out, { recursive: true });
-const errs = [];
-const notes = [];
-// The stamp must be current, or a returning visitor gets last week's modules.
-{
-  const { execFileSync } = await import('node:child_process');
-  execFileSync(process.execPath, ['tools/stamp.mjs', '--check'], { stdio: 'inherit' });
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const all = ['paper', 'start', 'runs', 'views', 'phone'],
+  parts = process.argv.slice(2).filter((a) => all.includes(a));
+if (!parts.length) parts.push(...all);
+const OUT = 'build/check',
+  bad = [];
+mkdirSync(OUT, { recursive: true });
+const fail = (s) => {
+    bad.push(s);
+    console.log('  FAIL', s);
+  },
+  say = (s) => console.log(s);
+
+if (parts.includes('paper')) {
+  say('paper');
+  for (const [name, args] of [
+    ['stamp', ['tools/stamp.mjs', '--check']],
+    ['physics', ['src/sim/test.mjs']],
+  ])
+    try {
+      const o = execFileSync(process.execPath, args, { encoding: 'utf8' });
+      say('  ' + name + ': ' + o.trim().split('\n').pop());
+    } catch (e) {
+      fail(
+        name +
+          ': ' +
+          String(e.stdout || e)
+            .trim()
+            .split('\n')
+            .slice(-4)
+            .join(' / '),
+      );
+    }
+  const copy = [
+    'index.html',
+    'README.md',
+    'src/main.js',
+    'src/sim/scenarios.js',
+    'src/sim/run.js',
+    ...readdirSync('src/ui').map((f) => 'src/ui/' + f),
+  ].filter(existsSync);
+  for (const f of copy)
+    readFileSync(f, 'utf8')
+      .split('\n')
+      .forEach((l, i) => {
+        if (/\u2014|&mdash;|&#8212;/.test(l)) fail(`em dash in ${f}:${i + 1}`);
+      });
 }
-const browser = await launch();
 
-async function open(w, h, mobile) {
-  const page = await browser.newPage({
-    viewport: { width: w, height: h }, deviceScaleFactor: 1,
-    isMobile: !!mobile, hasTouch: !!mobile
-  });
-  page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push('console: ' + m.text()); });
-  page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  await page.goto(url, { waitUntil: 'load' });
-  await page.waitForTimeout(6000);
-  await page.evaluate(() => document.querySelector('#startBtn')?.click());
-  await page.waitForTimeout(2500);
-  return page;
+if (parts.some((p) => p !== 'paper')) {
+  const { launch, URL } = await import('./pw.mjs'),
+    browser = await launch(),
+    page0 = URL.replace(/index\.html$|$/, 'index.html');
+  const open = async (query, o = {}) => {
+    const c = await browser.newContext({
+        viewport: { width: o.w || 1600, height: o.h || 900 },
+        hasTouch: !!o.touch,
+        isMobile: !!o.touch,
+        deviceScaleFactor: o.dpr || 1,
+      }),
+      p = await c.newPage();
+    p.asked = [];
+    p.bytes = 0;
+    p.on('console', (m) => {
+      if (m.type() === 'error' || (m.type() === 'warning' && /THREE|WebGL|effects/.test(m.text())))
+        fail(`${o.name}: console: ${m.text().slice(0, 300)}`);
+    });
+    p.on('pageerror', (e) => fail(`${o.name}: ${String(e.stack || e).slice(0, 300)}`));
+    p.on('response', (r) => {
+      p.asked.push(r.url());
+      p.bytes += +(r.headers()['content-length'] || 0);
+      if (r.status() >= 400) fail(`${o.name}: ${r.status()} ${r.url()}`);
+    });
+    await p.goto(page0 + '?' + query);
+    if (/quick/.test(query))
+      await p.waitForFunction(() => window.app && app.started && app.frames > 20, null, { timeout: 60000 });
+    return p;
+  };
+  const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.jpg`, type: 'jpeg', quality: 85 });
+  /** Captions that sit on each other, on the words or off the screen. */
+  const crowd = (p) =>
+    p.evaluate(() => {
+      const R = (e) => {
+          const r = e.getBoundingClientRect();
+          return { n: e.textContent.trim().slice(0, 40), l: r.left, r: r.right, t: r.top, b: r.bottom };
+        },
+        hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3;
+      const L = [...document.querySelectorAll('.lab.on')].map(R),
+        W = ['#story .a', '#story .p', '#story h2', '#story .clock', '#foot']
+          .map((q) => document.querySelector(q))
+          .filter((e) => e && e.textContent.trim() && e.offsetWidth)
+          .map(R),
+        o = [];
+      L.forEach((a, i) => {
+        for (const b of L.slice(i + 1)) if (hit(a, b)) o.push(`"${a.n}" on "${b.n}"`);
+        for (const b of W) if (hit(a, b)) o.push(`"${a.n}" on the words "${b.n}"`);
+        if (a.l < -1 || a.r > innerWidth + 1) o.push(`"${a.n}" off the screen`);
+      });
+      W.forEach((a, i) => {
+        for (const b of W.slice(i + 1)) if (hit(a, b)) o.push(`words "${a.n}" on "${b.n}"`);
+        if (a.l < -1 || (a.r > innerWidth + 1 && !a.n.includes('Break'))) o.push(`words "${a.n}" off the screen`);
+      });
+      if (document.documentElement.scrollWidth > innerWidth + 1) o.push('the page is wider than the screen');
+      return o;
+    });
+  const settle = (p, ms) => p.waitForTimeout(ms);
+
+  if (parts.includes('start')) {
+    say('start');
+    const p = await open('', { name: 'start' });
+    await settle(p, 1200);
+    const early = p.asked.filter((u) => /assets\/(world|tex|fx|audio)/.test(u));
+    if (early.length) fail('loaded before the button: ' + early.join(' '));
+    say(`  before the button: ${p.asked.length} files, ${(p.bytes / 1e6).toFixed(1)} MB`);
+    await shot(p, 'start');
+    const t = Date.now();
+    await p.click('#go');
+    await p.waitForFunction(() => app.started, null, { timeout: 60000 });
+    await settle(p, 900);
+    await shot(p, 'day');
+    say(
+      `  running ${((Date.now() - t) / 1000).toFixed(0)} s after the click; ${(p.bytes / 1e6).toFixed(1)} MB in all; ${await p.evaluate(() => app.quality.fps.toFixed(0))} pictures a second`,
+    );
+    if (await p.$('#start')) fail('the start screen is still there');
+    // the hands: keys, a pipe, the sheets
+    const at = await p.evaluate(() => {
+      app.go('reactor');
+      return 0;
+    });
+    await settle(p, 1800 + at);
+    const hole = await p.evaluate(() => {
+      const o = {};
+      app.rig.project(app.rig.views[1], 65, 6.5, 0, o);
+      return [o.x, o.y];
+    });
+    await p.mouse.click(...hole);
+    await settle(p, 300);
+    if (await p.evaluate(() => document.querySelector('#pop').hidden)) fail('a click on a pipe asks nothing');
+    else {
+      await p.click('#pop button');
+      await settle(p, 2600);
+      if ((await p.evaluate(() => app.player.breaks.length)) !== 1) fail('the pipe did not break');
+      await shot(p, 'break');
+    }
+    await p.evaluate(() => {
+      app.panels.act('again');
+    });
+    if (await p.evaluate(() => app.player.breaks.length)) fail('starting again does not heal the pipe');
+    await p.keyboard.press(' ');
+    if (await p.evaluate(() => app.player.playing)) fail('space does not pause');
+    for (const s of ['pick', 'settings', 'help', 'verdict']) {
+      await p.evaluate((n) => app.panels[n](), s);
+      await settle(p, 350);
+      const w = await p.evaluate(() => {
+        const b = document.querySelector('.sheet .box');
+        return b ? b.getBoundingClientRect().width : 0;
+      });
+      if (!w) fail(s + ' does not open');
+      await shot(p, s);
+      await p.keyboard.press('Escape');
+      if (await p.$('.sheet')) fail(s + ' does not close');
+    }
+    await p.context().close();
+  }
+  if (parts.includes('runs')) {
+    say('runs');
+    const p = await open('quick', { name: 'runs' });
+    const ids = await p.evaluate(() => import('./src/sim/run.js').then((m) => m.SCENARIOS.map((s) => s.id)));
+    for (const off of [false, true])
+      for (const id of ids) {
+        if (off && !['blackout', 'tsunami', 'pipebreak'].includes(id)) continue;
+        const r = await p.evaluate(
+          async ([i, o]) => {
+            const P = app.player;
+            P.off = o;
+            P.load(i);
+            P.playing = true;
+            app.follow();
+            const f0 = app.frames,
+              odd = [];
+            for (const f of [0.1, 0.3, 0.5, 0.7, 0.9, 1]) {
+              P.seek(P.time(f));
+              await new Promise((q) => setTimeout(q, 320));
+              const s = P.sample();
+              for (const u of ['active', 'passive'])
+                for (const [k, v] of Object.entries(s[u]))
+                  if (typeof v === 'number' && !Number.isFinite(v)) odd.push(u + '.' + k);
+            }
+            P.seek(P.time(0.72));
+            await new Promise((q) => setTimeout(q, 1100));
+            const v = P.run.verdict;
+            return { odd, frames: app.frames - f0, len: P.len, a: v.active.headline, p: v.passive.headline };
+          },
+          [id, off],
+        );
+        if (r.odd.length) fail(`${id}: not a number: ${[...new Set(r.odd)].join(' ')}`);
+        if (r.frames < 10) fail(`${id}: ${r.frames} frames drawn`);
+        say(`  ${id}${off ? ' (passive off)' : ''}: ${r.len.toFixed(0)} s to watch | ${r.a} | ${r.p}`);
+        await shot(p, 'run-' + id + (off ? '-off' : ''));
+      }
+    await p.context().close();
+  }
+  const VIEWS = ['station', 'reactor', 'core', 'power', 'backup', 'roof', 'site'];
+  if (parts.includes('views')) {
+    say('views');
+    for (const [w, h] of [
+      [1600, 900],
+      [1280, 720],
+    ]) {
+      const p = await open('quick&scenario=tsunami&t=30000', { name: `${w}x${h}`, w, h });
+      await p.evaluate(() => {
+        app.player.playing = false;
+      });
+      for (const v of VIEWS)
+        for (const f of ['both', 'active', 'passive']) {
+          await p.evaluate(
+            ([a, b]) => {
+              app.go(a, b);
+              app.rig.snap = true;
+            },
+            [v, f],
+          );
+          await settle(p, 420);
+          for (const c of await crowd(p)) fail(`${w}x${h} ${v} ${f}: ${c}`);
+          if (w === 1600) await shot(p, `view-${v}-${f}`);
+        }
+      await p.context().close();
+    }
+  }
+  if (parts.includes('phone')) {
+    say('phone');
+    for (const [w, h] of [
+      [390, 844],
+      [844, 390],
+    ]) {
+      const p = await open('quick&scenario=blackout&t=60000', { name: `phone ${w}x${h}`, w, h, touch: true, dpr: 2 });
+      await p.evaluate(() => {
+        app.player.playing = false;
+      });
+      for (const v of VIEWS)
+        for (const f of v === 'station' || v === 'reactor' ? ['both', 'active', 'passive'] : ['both']) {
+          await p.evaluate(
+            ([a, b]) => {
+              app.go(a, b);
+              app.rig.snap = true;
+            },
+            [v, f],
+          );
+          await settle(p, 420);
+          for (const c of await crowd(p)) fail(`phone ${w}x${h} ${v} ${f}: ${c}`);
+          await shot(p, `phone-${w}-${v}-${f}`);
+        }
+      await p.context().close();
+    }
+  }
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 2500))]);
 }
-const readout = (page) => page.evaluate(() => {
-  const s = window.__sim;
-  const f = (p) => `${p.state} lvl${(p.level * 100) | 0}% T${(p.Tclad - 273) | 0}C`
-    + ` dmg${(p.coreDamage * 100) | 0}% rel${(p.releasedBq / 1e15).toFixed(2)}PBq`;
-  return `t=${Math.round(s.t)}s | A: ${f(s.active)} | B: ${f(s.passive)}`;
-});
-
-const page = await open(1600, 950);
-await page.screenshot({ path: `${out}/00-site.png`, timeout: 120000 });
-notes.push('00-site.png  idle');
-await page.evaluate(() => document.querySelector('[data-view=plant]').click());
-await page.waitForTimeout(3000);
-for (const f of ['both', 'active', 'passive']) {
-  await page.evaluate((x) => document.querySelector(`[data-focus=${x}]`).click(), f);
-  // Software rendering is slow enough that the camera move and the caption
-  // layout need several seconds of wall clock to settle.
-  await page.waitForTimeout(9000);
-  await page.screenshot({ path: `${out}/00-${f}.png`, timeout: 120000 });
-  notes.push(`00-${f}.png  idle`);
-}
-await page.evaluate(() => document.querySelector('[data-focus=both]').click());
-await page.waitForTimeout(2500);
-const RUNS = [['tsunami', 26], ['sbo', 22], ['loca', 20], ['tmi', 20],
-  ['chernobyl', 14], ['uhs', 16], ['quake', 20], ['fire', 16], ['total', 24]];
-for (const [id, secs] of RUNS) {
-  // Software rendering runs at about a frame a second, so the clock is driven
-  // directly rather than by how many frames the box managed to draw.
-  await page.evaluate(([x, target]) => {
-    const s = window.__sim;
-    s.run(x); s.speedIdx = 4;
-    for (let i = 0; i < target / 45; i++) s.update(0.05);
-    // then PAUSED, so the state the screenshot and the readout sample is the
-    // one the driven clock reached and not wherever the frame loop got to in
-    // the seconds the capture takes: the same scenario read 17, 22 and 33 per
-    // cent damage on one unchanged library before this, sampled at a
-    // different simulated time each run
-    s.speedIdx = 0;
-  }, [id, secs * 700]);
-  await page.waitForTimeout(5000);
-  await page.screenshot({ path: `${out}/${id}.png`, timeout: 120000 });
-  notes.push(`${id}.png  ${await readout(page)}`);
-}
-await page.close();
-
-const phone = await open(390, 844, true);
-await phone.waitForTimeout(3000);
-await phone.screenshot({ path: `${out}/phone.png`, timeout: 120000 });
-notes.push('phone.png');
-await phone.evaluate(() => document.querySelector('[data-view=plant]').click());
-await phone.waitForTimeout(4000);
-await phone.screenshot({ path: `${out}/phone-inside.png`, timeout: 120000 });
-notes.push('phone-inside.png');
-await phone.evaluate(() => document.querySelector('[data-focus=active]').click());
-await phone.waitForTimeout(4000);
-await phone.screenshot({ path: `${out}/phone-active.png`, timeout: 120000 });
-notes.push('phone-active.png');
-await phone.evaluate(() => document.getElementById('btnLeft').click());
-await phone.waitForTimeout(800);
-await phone.screenshot({ path: `${out}/phone-panel.png`, timeout: 120000 });
-notes.push('phone-panel.png');
-await phone.close();
-
-await browser.close();
-writeFileSync(`${out}/INDEX.txt`, notes.join('\n') + '\n');
-console.log(notes.join('\n'));
-if (errs.length) { console.log('\nERRORS:\n' + [...new Set(errs)].join('\n')); process.exitCode = 1; }
-else console.log('\nno console or page errors');
+console.log(bad.length ? `\n${bad.length} failures` : '\ngate ok: ' + parts.join(', '));
+process.exit(bad.length ? 1 : 0);

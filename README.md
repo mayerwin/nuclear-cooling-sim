@@ -1,74 +1,56 @@
-# Passive vs active nuclear cooling
+# When the power fails
 
-Two nuclear power stations, side by side, taken through the same accidents. One
-keeps its core cool with pumps and needs electricity to run them. The other uses
-gravity, boiling and the outside air, and needs nothing at all. Pick an event and
-watch which one survives.
+Two nuclear stations stand on the same coast, cut open so you can see inside.
+One cools its fuel with pumps and needs electricity to do it. The other needs
+only gravity, water and air. Pick an accident and watch which one holds.
 
-There are two views of the same simulation. **Site** is the island from above:
-both stations, the town, the sea, and where anything that gets out would go.
-**Inside** opens both buildings up in WebGL.
+**[Open it in your browser](https://mayerwin.github.io/nuclear-cooling-sim/)**
 
-The inside view is one **Three.js** scene. The buildings are cut open with real
-clipping planes and every vessel is sliced down its own axis, so the near half
-comes off and the far half stands behind the water as steel. The water is a
-refractive body filling the bore rather than a coloured line: the renderer bends
-the background through it at an index of refraction of 1.333, ripples scroll
-along it at the leg's own metres per second, and what is carried in it moves at
-the same speed and is stretched into streaks by it, so you can see how fast it
-is going and which way. Steam is the other half of that: a pale body with torn
-streaks running through it at its own speed. Each pipe runs at the speed
-continuity gives it, so the thin lines run fast and the fat ones run slow, and
-the primary loop is coloured from its own temperatures, hot out of the reactor
-and cold back from the boiler. The rotating machinery is on a rigid-body solver:
-torque in, angle out.
+![The left station loses its roof while the right one steams quietly](assets/share.jpg)
 
-`SPECS.md` sets out every requirement, which engine does which job, and why the
-pipe flow is the one part that is not on an off-the-shelf physics engine.
+- **Ten runs**, from a normal day to Fukushima, Three Mile Island, Chernobyl and
+  everything at once. Each covers three days in about a minute and a half.
+- **Break it yourself.** Click a pipe or the dome, or switch the passive safety
+  off, and the rest of the accident is worked out again.
+- **It is honest.** The passive station fails too, when its pool cracks, its
+  building opens or its safety is switched off. What is calculated and what is
+  simplified is written in the help sheet.
 
-## Running it
+## How it works
 
-It is a static site with no build step. Serve the folder and open `index.html`.
+There is no video and no scripted animation. A model of both stations (heat,
+water, steam, pressure, melting, hydrogen) plays the whole accident in under a
+tenth of a second, and the picture is drawn from its numbers.
+
+- The buildings and machines are modelled in **Blender**, and their light is
+  baked there with Cycles in separate layers, so the lamps can fail and the melt
+  can glow.
+- The water, steam and air move through **one flow field per station**, solved
+  once from the same drawing as the steel and scaled by the model's flow.
+- The great wave is a **shallow water calculation** over the real ground.
+- Smoke, fire, steam and the breaking dome were **simulated in Blender** and are
+  played back under the scene's own light.
+
+It is plain JavaScript, WebGL 2 and [three.js](https://threejs.org), with no
+build step.
+
+## Run it
 
 ```
 node tools/serve.mjs . 8099
 ```
 
-(Python's `http.server` serves `.mjs` as text on Windows and the physics
-module then fails to load; the small server in `tools/` sets the types.)
+Then open http://localhost:8099/.
 
-## Checking it
+## Make another one
 
-```
-node tools/check.mjs
-```
+The method is written down as a skill for coding agents, and reads just as well
+for people: [.claude/skills/cutaway-simulation](.claude/skills/cutaway-simulation/SKILL.md).
+A dam, a ship, a brewery or a heart can be done the same way.
 
-Boots the app, screenshots both views and all three focus modes, drives all nine
-scenarios, checks a phone viewport, and fails on any console or page error.
+## Credits
 
-```
-node tools/look.mjs rpv        # or pump, loop, sg, steam, turbine, pool, prhr
-node tools/look.mjs focusA            # the frame the app itself picks
-node tools/look.mjs floor tmi 260     # a shot after 260 minutes of a scenario
-```
-
-Parks the camera on one piece of plant and screenshots it big, which is the only
-way to judge whether the fluids look right.
-
-## The 3D model
-
-The station's steel is a Blender model. `assets/layout.json` describes every
-vessel, pipe and machine in metres; `tools/blender/plant.py` builds them with
-bpy and exports `assets/plant.glb`; `js/view/model.js` loads that and cuts it
-on each unit's plane at render time. The water, steam and tracers are drawn by
-the app from the same layout, so the cutaway never leaks. To change a machine:
-
-```
-edit assets/layout.json or tools/blender/plant.py
-blender -b -P tools/blender/plant.py -- --export assets/plant.glb
-node tools/look.mjs unit
-```
-
-`tools/bl.py` runs the same build inside a live Blender (through the official
-Blender MCP add-on) and screenshots its viewport, which is how the model is
-reviewed while it is designed.
+Surface scans and sky by [Poly Haven](https://polyhaven.com) (CC0). Type is
+Barlow (OFL). The surf is from sounds-for-focus (MIT), see
+[the audio credits](assets/audio/CREDITS.md). three.js is MIT. Everything else is
+under the [licence](LICENSE) of this repository.

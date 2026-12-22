@@ -36,8 +36,11 @@ async function load() {
   tries.push('playwright');
   let err = null;
   for (const t of tries) {
-    try { return await import(/^([a-zA-Z]:)?[\\/]/.test(t) ? pathToFileURL(t).href : t); }
-    catch (e) { err = e; }
+    try {
+      return await import(/^([a-zA-Z]:)?[\\/]/.test(t) ? pathToFileURL(t).href : t);
+    } catch (e) {
+      err = e;
+    }
   }
   throw new Error('playwright not found: set PW_MODULE to its index.mjs\n' + err);
 }
@@ -50,7 +53,13 @@ export function launchOptions() {
   if (/^(chrome|msedge|chromium)$/.test(c)) opts.channel = c;
   else if (c) opts.executablePath = c;
   opts.args = GPU
-    ? ['--no-sandbox', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync', '--enable-gpu-rasterization']
+    ? [
+        '--no-sandbox',
+        '--ignore-gpu-blocklist',
+        '--disable-frame-rate-limit',
+        '--disable-gpu-vsync',
+        '--enable-gpu-rasterization',
+      ]
     : ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=swiftshader'];
   return opts;
 }
@@ -72,8 +81,8 @@ export function launchOptions() {
 // log beside the lock records every take, wait, steal and release. The
 // b8844f7 copy read a MISSING lock as infinitely old and stole it, which is
 // how a launch took the browser out from under a running gate at 20:28:54Z.
-const LOCK = (process.env.PW_LOCK || (tmpdir().replace(/\\/g, '/') + '/fluidsim-browser.lock'));
-const LOCK_STALE_MS = 20 * 60 * 1000;   // longer than the longest gate either tree runs
+const LOCK = process.env.PW_LOCK || tmpdir().replace(/\\/g, '/') + '/fluidsim-browser.lock';
+const LOCK_STALE_MS = 20 * 60 * 1000; // longer than the longest gate either tree runs
 
 // AN ABSENT LOCK IS NOT A STALE LOCK. Returning Infinity for a file that is
 // not there routed a MISSING lock into the steal branch below, and the steal
@@ -82,8 +91,20 @@ const LOCK_STALE_MS = 20 * 60 * 1000;   // longer than the longest gate either t
 // out from under a run that was holding it properly. That is the defect that
 // cost the consumer a gate at 20:28:54Z. Absent reads as -1 and means "try to
 // create it again", which is the only correct response to a lock that is gone.
-const lockAge = () => { try { return Date.now() - statSync(LOCK).mtimeMs; } catch (e) { return -1; } };
-const lockText = () => { try { return readFileSync(LOCK, 'utf8').trim(); } catch (e) { return ''; } };
+const lockAge = () => {
+  try {
+    return Date.now() - statSync(LOCK).mtimeMs;
+  } catch (e) {
+    return -1;
+  }
+};
+const lockText = () => {
+  try {
+    return readFileSync(LOCK, 'utf8').trim();
+  } catch (e) {
+    return '';
+  }
+};
 
 // EVERY LOCK CARRIES A TOKEN, and nothing is ever unlinked without checking
 // that the token is still ours. Releasing by path alone means a process whose
@@ -98,7 +119,13 @@ let held = false;
 // lock.
 function note(what, extra) {
   const line = new Date().toISOString() + ' ' + what + ' ' + LABEL + (extra ? ' ' + extra : '') + '\n';
-  try { const fd = openSync(LOCK + '.log', 'a'); writeSync(fd, line); closeSync(fd); } catch (e) { /* not fatal */ }
+  try {
+    const fd = openSync(LOCK + '.log', 'a');
+    writeSync(fd, line);
+    closeSync(fd);
+  } catch (e) {
+    /* not fatal */
+  }
   return line.trim();
 }
 
@@ -126,9 +153,29 @@ export async function takeLock() {
       // tool killed from outside (a stopped background task) never runs its
       // exit handler, and the next launch waited twenty minutes on a ghost.
       // The pid is in the lock; a signal of 0 asks the OS whether it exists.
-      { const who0 = lockText(); const m = /pid (\d+)/.exec(who0); const pid = m ? Number(m[1]) : 0;
-        let alive = true; if (pid && pid !== process.pid) { try { process.kill(pid, 0); } catch (e2) { alive = e2 && e2.code === 'EPERM'; } }
-        if (pid && !alive && lockText() === who0) { console.error('pw: removing the lock of a dead holder (' + who0 + ')'); note('steal-dead', 'from ' + who0); try { unlinkSync(LOCK); } catch (e2) { /* gone */ } continue; } }
+      {
+        const who0 = lockText();
+        const m = /pid (\d+)/.exec(who0);
+        const pid = m ? Number(m[1]) : 0;
+        let alive = true;
+        if (pid && pid !== process.pid) {
+          try {
+            process.kill(pid, 0);
+          } catch (e2) {
+            alive = e2 && e2.code === 'EPERM';
+          }
+        }
+        if (pid && !alive && lockText() === who0) {
+          console.error('pw: removing the lock of a dead holder (' + who0 + ')');
+          note('steal-dead', 'from ' + who0);
+          try {
+            unlinkSync(LOCK);
+          } catch (e2) {
+            /* gone */
+          }
+          continue;
+        }
+      }
       if (age > LOCK_STALE_MS) {
         // Whoever had it is not coming back. Say so, because silently stealing
         // a lock is how a lock stops meaning anything, and unlink only the
@@ -138,7 +185,11 @@ export async function takeLock() {
         if (lockAge() > LOCK_STALE_MS && lockText() === who && who !== '') {
           console.error('pw: stealing a browser lock ' + Math.round(age / 1000) + ' s old (' + who + ')');
           note('steal', 'from ' + who);
-          try { unlinkSync(LOCK); } catch (e2) { /* someone else got there first */ }
+          try {
+            unlinkSync(LOCK);
+          } catch (e2) {
+            /* someone else got there first */
+          }
         }
         continue;
       }
@@ -159,15 +210,26 @@ export function releaseLock() {
   // ONLY IF IT IS STILL OURS. A release that runs late, after another process
   // has taken the lock, must not delete that process's lock.
   const who = lockText();
-  if (who && who.indexOf(TOKEN) < 0) { note('release-skipped', 'lock now held by ' + who); return; }
-  try { unlinkSync(LOCK); note('release'); } catch (e) { /* already gone */ }
+  if (who && who.indexOf(TOKEN) < 0) {
+    note('release-skipped', 'lock now held by ' + who);
+    return;
+  }
+  try {
+    unlinkSync(LOCK);
+    note('release');
+  } catch (e) {
+    /* already gone */
+  }
 }
 // Whatever happens to this process, the next one should not wait twenty
 // minutes for it.
 for (const sig of ['exit', 'SIGINT', 'SIGTERM', 'uncaughtException']) {
   process.on(sig, (arg) => {
     releaseLock();
-    if (sig === 'uncaughtException') { console.error(arg); process.exit(1); }
+    if (sig === 'uncaughtException') {
+      console.error(arg);
+      process.exit(1);
+    }
     if (sig !== 'exit') process.exit(sig === 'SIGINT' ? 130 : 143);
   });
 }
@@ -179,6 +241,12 @@ export const launch = async () => {
   // close still hands the machine back when it exits.
   browser.on('disconnected', releaseLock);
   const close = browser.close.bind(browser);
-  browser.close = async (...a) => { try { return await close(...a); } finally { releaseLock(); } };
+  browser.close = async (...a) => {
+    try {
+      return await close(...a);
+    } finally {
+      releaseLock();
+    }
+  };
   return browser;
 };
