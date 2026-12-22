@@ -32,7 +32,7 @@ FX = {
         emit=dict(kind='SMOKE', r=0.17, n=8, spread=0.13, wob=0.07, rise=2.0, side=0.8, temp=1.0, density=1.0),
         shade=dict(k=320.0, cut=0.05, cut_top=0.3, melt=(0.42, 1.08, 0.16), albedo=0.88, g=0.0), bounces=8),
     'fire': dict(
-        box=(3.4, 2.2, 3.4), view=2.8, res=112, noise=0.5, warm=48, tail=18,
+        box=(3.4, 2.2, 3.4), view=2.8, res=112, noise=0.5, warm=48, tail=18, spp=48,
         alpha=0.0, beta=2.6, vorticity=0.25, dissolve=20, cfl=3.0, time_scale=1.1,
         emit=dict(kind='BOTH', r=0.14, n=10, spread=0.56, wob=0.09, rise=0.8, side=1.1, temp=1.0, density=0.05, fuel=0.75),
         burn=dict(rate=0.95, smoke=0.30, vort=1.0, ignition=1.5, tmax=2.6),
@@ -55,7 +55,7 @@ def args():
     p.add_argument('--res', type=int, default=0)
     p.add_argument('--frames', default='')
     p.add_argument('--px', type=int, default=512)
-    p.add_argument('--spp', type=int, default=96)
+    p.add_argument('--spp', type=int, default=0, help='samples; 96, or what the effect asks for')
     p.add_argument('--px-dir', default='px')
     p.add_argument('--end', type=int, default=0)
     p.add_argument('--set', action='append', default=[], help='override, for tuning: beta=2 emit.r=0.2')
@@ -301,7 +301,7 @@ def setup_render(cfg, a):
     sc.render.engine = 'CYCLES'
     c = sc.cycles
     c.device = 'GPU'
-    c.samples, c.use_adaptive_sampling, c.use_denoising = a.spp, False, False
+    c.samples, c.use_adaptive_sampling, c.use_denoising = a.spp or cfg.get('spp', 96), False, False
     c.max_bounces = c.volume_bounces = cfg['bounces']
     c.volume_biased = True
     c.volume_step_rate = 1.0

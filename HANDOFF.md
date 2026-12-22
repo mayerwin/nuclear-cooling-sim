@@ -16,7 +16,8 @@ against its picture. What is not DONE there:
 
 - **Sound (N1, N2).** Levels and spectrum were measured. Nobody has listened.
 - **Real phones (S3).** Only the emulator: layout is right, speed is unknown.
-- **Safari and Firefox (S4).** Never opened there.
+- **Safari (S4).** The Firefox and WebKit builds of Playwright run the page and draw it
+  right. A real Safari, on a Mac or an iPhone, was never tried.
 - **A 14 year old (P2).** Not asked.
 
 ## Known limits, in case someone asks
@@ -35,4 +36,4 @@ against its picture. What is not DONE there:
    levels: `LEVEL` at the top).
 2. Open it on a real phone, look at Settings for the pictures a second, and
    adjust the `low` row of `src/quality.js`.
-3. Open it in Safari and Firefox.
+3. Open it in Safari on a Mac and on an iPhone.

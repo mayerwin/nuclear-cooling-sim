@@ -17,7 +17,7 @@ FX = {
     # edge: soft window at the cell border (left/right, top, bottom), fractions of the cell
     'steam': dict(loop=True, fps=16, fill=0.10, edge=(0.07, 0.07, 0.035), tall=32),
     'smoke': dict(loop=True, fps=14, fill=0.08, edge=(0.07, 0.07, 0.035), tall=40),
-    'fire':  dict(loop=True, fps=24, fill=0.05, edge=(0.07, 0.07, 0.035), tall=10, heat=0.92),
+    'fire':  dict(loop=True, fps=24, fill=0.05, edge=(0.07, 0.07, 0.035), tall=10, heat=0.92, quality=81),
     'blast': dict(loop=False, fps=17, fill=0.08, edge=(0.06, 0.10, 0.045), tall=110, heat=0.95, out=12),
 }
 ANCHOR_Y = {'steam': 0.045, 'smoke': 0.045, 'fire': 0.045, 'blast': 0.07}
@@ -27,8 +27,8 @@ ap.add_argument('name', choices=list(FX))
 ap.add_argument('--work', required=True)
 ap.add_argument('--out', required=True)
 ap.add_argument('--preview', default='')
-ap.add_argument('--quality', type=int, default=85)
-ap.add_argument('--alpha-quality', type=int, default=90)
+ap.add_argument('--quality', type=int, default=0, help='WebP quality; 85, or what the effect asks for')
+ap.add_argument('--alpha-quality', type=int, default=0, help='the same for alpha; 90')
 a = ap.parse_args()
 cfg = FX[a.name]
 
@@ -123,7 +123,7 @@ q[..., 3][cells[..., 3] < 0.002] = 0
 atlas = q.reshape(N, N, CELL, CELL, 4).transpose(0, 2, 1, 3, 4).reshape(N * CELL, N * CELL, 4)
 os.makedirs(a.out, exist_ok=True)
 path = os.path.join(a.out, a.name + '.webp')
-Image.fromarray(atlas, 'RGBA').save(path, 'WEBP', quality=a.quality, alpha_quality=a.alpha_quality, method=6,
+Image.fromarray(atlas, 'RGBA').save(path, 'WEBP', quality=a.quality or cfg.get('quality', 85), alpha_quality=a.alpha_quality or cfg.get('alpha_quality', 90), method=6,
                                     exact=True, use_sharp_yuv=True)
 mb = os.path.getsize(path) / 1e6
 

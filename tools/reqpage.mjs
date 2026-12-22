@@ -35,7 +35,14 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </style></head><body><main>
 <h1>What was asked, and the proof</h1>
 <p>${R.length} lines: ${count('DONE')} done, ${count('WATCH')} to watch, ${count('OPEN')} open. Pictures come from the shipped page. <a href="../">Back to the stations</a></p>
-${areas.map((a) => `<h2>${esc(a)}</h2>\n${R.filter((r) => r.area === a).map(line).join('\n')}`).join('\n')}
+${areas
+  .map(
+    (a) =>
+      `<h2>${esc(a)}</h2>\n${R.filter((r) => r.area === a)
+        .map(line)
+        .join('\n')}`,
+  )
+  .join('\n')}
 </main></body></html>
 `,
 );

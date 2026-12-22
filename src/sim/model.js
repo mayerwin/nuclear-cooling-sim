@@ -2055,7 +2055,7 @@ export function readout(s, o) {
   o.breach = s.breach ? 1 : 0;
   o.corium = s.destroyed ? clamp((s.t - s.tDestroyed) / 86400) * 0.6 : s.fX > 0 ? s.fX / N / Math.max(0.01, mf) : 0;
   o.pVessel = s.destroyed ? 0.101 : s.seeP;
-  o.qPrimary = s.live ? s.qPrimary : 1;
+  o.qPrimary = s.destroyed ? 0 : s.live ? s.qPrimary : 1;
   o.qSteam = s.fSteam / FEED0;
   o.qFeed = s.fFeed / FEED0;
   o.qSea = s.nSea * (s.seaOk ? 1 : 0);

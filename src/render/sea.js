@@ -21,7 +21,7 @@ const VEL =
 const HGT =
   COMMON +
   `void main() { ivec2 c = ivec2(gl_FragCoord.xy); vec4 s = S(c); float b = B(c), h = max(s.r - b, 0.); vec4 l = S(c - ivec2(1, 0)), d = S(c - ivec2(0, 1)); float hl = max(l.r - B(c - ivec2(1, 0)), 0.), hd = max(d.r - B(c - ivec2(0, 1)), 0.), hr = max(S(c + ivec2(1, 0)).r - B(c + ivec2(1, 0)), 0.), ht = max(S(c + ivec2(0, 1)).r - B(c + ivec2(0, 1)), 0.);
-  float ul = c.x == 0 ? 0. : l.g, ud = d.b; float fr = s.g * (s.g > 0. ? h : hr), fl = ul * (ul > 0. ? hl : h), ft = s.b * (s.b > 0. ? h : ht), fd = ud * (ud > 0. ? hd : h); float nh = max(h - uDt * ((fr - fl) / DX.x + (ft - fd) / DX.y), 0.);
+  float ul = c.x == 0 ? 0. : l.g, ud = d.b; float fr = s.g * (s.g > 0. ? h : hr), fl = ul * (ul > 0. ? hl : h), ft = s.b * (s.b > 0. ? h : ht), fd = ud * (ud > 0. ? hd : h); float nh = max(h - uDt * ((fr - fl) / DX.x + (ft - fd) / DX.y), 0.); if (!(nh < 60.)) nh = 0.;
   if (c.y == 0) nh = max(${SEA.level}. + uWave - b, 0.); float eta = b + nh; float sp = length(vec2(s.g + ul, s.b + ud)) * .5, slope = abs((hl > .05 ? l.r : s.r) - (hr > .05 ? S(c + ivec2(1, 0)).r : s.r)) + abs((hd > .05 ? d.r : s.r) - (ht > .05 ? S(c + ivec2(0, 1)).r : s.r)); float f = s.a * (1. - uDt * .28); vec4 adv = texture(tS, vU - vec2(s.g, s.b) * uDt / W.zw); f = max(f, adv.a * (1. - uDt * .25)); f += uDt * (smoothstep(3.2, 9., sp) * 1.6 + smoothstep(.7, 2.4, slope) * step(.05, nh) * 1.4); if (nh < .01) { eta = b; f *= .9; } o = vec4(eta, s.g, s.b, min(f, 1.)); }`;
 
 const NOISE = `float hh(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -213,8 +213,9 @@ export class Sea {
       this.muddy.value = Math.min(1, Math.max(this.muddy.value, (q - 1) / 10)) * 0.8;
     } else this.muddy.value *= 0.995;
     this.wave.value = w;
-    const n = Math.max(1, Math.min(4, Math.ceil(dt / 0.02)));
-    this.dt.value = Math.min(dt / n, 0.025);
+    // 25 m of water carry a wave across a cell in 0.05 s: longer steps than a third of that blow up
+    const n = Math.max(1, Math.min(8, Math.ceil(dt / 0.0168)));
+    this.dt.value = Math.min(dt / n, 0.0168);
     for (let i = 0; i < n; i++) {
       const a = this.s[this.k],
         b = this.s[1 - this.k];

@@ -101,12 +101,12 @@ const L = [
   ],
   ['reactor', B, [67.9, 3.6], [67, -3.2], 'mid', 'Main pump', (s) => run(s.nPrimary)],
   ['reactor', B, [75.3, 26], [75.3, 33], 'mid', 'Control rods', (s) => (s.rods > 0.5 ? ['in: reaction stopped'] : ['out'])],
-  ['reactor', 'p', [87, 32.6], [86, 37.4], 'mid', 'Water pool', pool],
+  ['reactor', 'p', [87, 32.6], [86.4, 37.4], 'mid', 'Water pool', pool],
   [
     'reactor',
     'p',
     [80.6, 22],
-    [78.6, 37.4],
+    [77.2, 37.4],
     'mid',
     'Hot water rises',
     (s) => (s.qPool > 0.02 ? ['by itself', 'ok'] : ['valve shut']),
@@ -140,10 +140,13 @@ const L = [
     [66, 0.2],
     'mid',
     'Cold water goes in',
-    (s) => [
-      s.qPrimary > 0.3 ? 'pushed by the pump' : s.qPool > 0.02 ? 'pulled by gravity' : 'hardly moving',
-      s.qPrimary > 0.3 ? '' : s.qPool > 0.02 ? 'ok' : 'warn',
-    ],
+    (s) =>
+      s.level < 0.12
+        ? null
+        : [
+            s.qPrimary > 0.3 ? 'pushed by the pump' : s.qPool > 0.02 ? 'pulled by gravity' : 'hardly moving',
+            s.qPrimary > 0.3 ? '' : s.qPool > 0.02 ? 'ok' : 'warn',
+          ],
   ],
   [
     'core',

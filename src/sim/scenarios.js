@@ -14,7 +14,8 @@
 import { scram, breakPipe } from './model.js';
 
 const act = (t, who, change, id, kind, text) => ({ t, who, change, id, kind, text });
-const page = (at, title, active, passive) => ({ at, title, active, passive });
+// off: what the right station says instead when its passive safety is switched off
+const page = (at, title, active, passive, off = passive) => ({ at, title, active, passive, off });
 
 const NORMAL_A = 'Pumps carry the reactor’s heat to a boiler, a turbine and the sea.';
 const NORMAL_P = 'The same job, but a big pool of water waits above the reactor.';
@@ -53,12 +54,14 @@ export const SCENARIOS = [
         'Heat you cannot stop',
         'After the off switch the fuel still makes heat, so pumps must keep running.',
         'After the off switch the fuel still makes heat, but no pump is needed.',
+        'After the off switch the fuel still makes heat, and only pumps are left to carry it.',
       ),
       page(
         48,
         'What if power fails?',
         'Its safety pumps need power lines, diesel engines or batteries.',
         'Its safety needs only water above the reactor, gravity and air.',
+        'Its passive safety is switched off, so now it needs power just the same.',
       ),
     ],
   },

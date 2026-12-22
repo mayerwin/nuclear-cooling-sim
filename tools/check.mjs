@@ -116,6 +116,9 @@ if (parts.some((p) => p !== 'paper')) {
         if (a.l < -1 || (a.r > innerWidth + 1 && !a.n.includes('Break'))) o.push(`words "${a.n}" off the screen`);
       });
       if (document.documentElement.scrollWidth > innerWidth + 1) o.push('the page is wider than the screen');
+      const bar = document.querySelector('#foot');
+      if (innerWidth > 1200 && bar.scrollWidth > bar.clientWidth + 1)
+        o.push(`the bar is ${bar.scrollWidth - bar.clientWidth} px too wide`);
       return o;
     });
   const settle = (p, ms) => p.waitForTimeout(ms);
@@ -213,6 +216,18 @@ if (parts.some((p) => p !== 'paper')) {
         say(`  ${id}${off ? ' (passive off)' : ''}: ${r.len.toFixed(0)} s to watch | ${r.a} | ${r.p}`);
         await shot(p, 'run-' + id + (off ? '-off' : ''));
       }
+    // the wave on a slow machine: ten pictures a second must not blow the sea up
+    const top = await p.evaluate(() => {
+      const sea = app.world.sea,
+        a = new Float32Array(400 * 108 * 4);
+      sea.reset();
+      for (let t = 0; t < 25; t += 0.1) sea.step(0.1, t, 14);
+      app.world.stage.r.readRenderTargetPixels(sea.s[sea.k], 0, 0, 400, 108, a);
+      let m = 0;
+      for (let i = 0; i < a.length; i += 4) m = a[i] < 1e9 ? Math.max(m, a[i]) : Infinity;
+      return m;
+    });
+    if (!(top < 70)) fail(`the sea at 10 pictures a second: ${top} m high`);
     await p.context().close();
   }
   const VIEWS = ['station', 'reactor', 'core', 'power', 'backup', 'roof', 'site'];

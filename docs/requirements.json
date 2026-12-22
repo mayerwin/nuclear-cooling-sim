@@ -300,7 +300,7 @@
   "status": "DONE",
   "verified": "2026-12-22",
   "req": "The wave comes from the horizon, climbs the quay, floods the engines, and is gone when the words say so.",
-  "check": "Shallow water solved over the real ground. The engine room fills, and is empty again after the sea draws back.",
+  "check": "Shallow water solved over the real ground. The ground is dry again when the words say so; the engine room stays full, as it did at Fukushima.",
   "proof": [
    "wave",
    "flood",
@@ -591,7 +591,7 @@
   "status": "WATCH",
   "verified": "2026-12-22",
   "req": "It works in Safari and Firefox.",
-  "check": "Written to WebGL 2 without extensions beyond float targets. Only Chrome has been tried.",
+  "check": "Tried in the Firefox and WebKit builds of Playwright on Windows: the page starts, the pictures are right, no errors. Firefox drew 35 pictures a second on a busy laptop. A real Safari has not been tried.",
   "proof": [],
   "was": []
  },

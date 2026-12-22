@@ -25,10 +25,17 @@ text, no console error. Collisions of labels are computed, not judged.
   instant mode for tests.
 - A background browser tab, a sleeping laptop or a dragged time bar gives a huge
   time step. Clamp it everywhere.
-- Shader programs compile on first use: draw everything once while the intro
-  covers the screen, or the first explosion freezes the page.
+- Shader programs compile on first use, one after the other: 7 seconds of frozen
+  page here. `Stage.warm` compiles them side by side with `compileAsync` and
+  uploads the textures one per turn while the bar moves; the wait fell from 11 to
+  4 seconds and nothing freezes later.
+- The WebKit tried had no `OffscreenCanvas`: use a plain canvas. Open
+  the page in Playwright's Firefox and WebKit once before calling it done.
 - Cached modules and new data do not mix. `tools/stamp.mjs` puts a hash on every
   URL, code and data alike.
+- Anything that steps through time must be tried at ten pictures a second. The
+  sea was perfect at 60 and went to infinity at 10, because its step grew with
+  the frame. Cap the step, take more of them, and put a ceiling on the result.
 - Half-float targets lose small steps. The sea and the tracers need 32 bits.
 - `discard` in a shader that also writes depth turns off early depth tests; keep
   it to the materials that need it.

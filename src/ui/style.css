@@ -542,6 +542,7 @@ body.cine::after {
   flex: none;
 }
 .btn.ico {
+  flex: none;
   width: 40px;
   padding: 0;
   justify-content: center;
@@ -869,6 +870,24 @@ dd {
   width: 100%;
   height: 4px;
 }
+/* runs outside the page's own thread, so it still moves while the shaders compile */
+#load .bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, #fff0, #ffffff70, #fff0);
+  animation: sheen 1.4s linear infinite;
+  will-change: transform;
+}
+@keyframes sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
 #load .bar i {
   background: var(--ink);
   transform: scaleX(0);
@@ -901,6 +920,32 @@ body.cine #tape {
 }
 body.cine #bar {
   transform: translateY(20px);
+}
+/* the bar on a smaller laptop: the same buttons, closer together */
+@media (min-width: 761px) and (max-width: 1520px) {
+  #foot {
+    gap: 5px;
+  }
+  #foot .more,
+  #foot [data-a='rate'] {
+    display: none;
+  }
+  #foot .btn {
+    padding: 0 8.5px;
+    font-size: 14.5px;
+    letter-spacing: 0.03em;
+    gap: 0;
+  }
+  #foot .btn.ico {
+    width: 36px;
+    padding: 0;
+  }
+}
+@media (max-width: 1220px) {
+  #foot {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 }
 @media (max-width: 1180px) {
   #story p {
@@ -1145,5 +1190,8 @@ body.cine #bar {
   * {
     animation-duration: 0.01s !important;
     transition-duration: 0.01s !important;
+  }
+  #load .bar::after {
+    display: none;
   }
 }

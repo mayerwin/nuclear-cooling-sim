@@ -21,6 +21,10 @@ upright cards that fade where they meet solid things, using the depth buffer.
   that touches the edge shows a straight line in the sky.
 - Turn a mirrored copy a little and run it at another speed: two cards read as
   a volume, one reads as a card.
+- Flames need their own colour curve (`uFlame` in `fx.js`): red at the tips, orange,
+  yellow only in the core. The curve that suits a fireball turns them pale. Give
+  them a ragged base, dark smoke, and a place in front of the solid thing that
+  burns: the soft edge against solids makes a fire inside a machine see-through.
 - Render a preview at a quarter of the samples first and look at frames 1, 20,
   40 and 64 side by side.
 

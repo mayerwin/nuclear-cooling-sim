@@ -125,7 +125,6 @@ export class World {
         const mesh = new THREE.Mesh(g.geometry, mats);
         mesh.position.set(...g.lo);
         mesh.scale.set(...g.size);
-        mesh.frustumCulled = false;
         unit.mats.push(...mats);
         if (dyn) {
           const p = new THREE.Group();
@@ -156,13 +155,19 @@ export class World {
       this.units.push(unit);
     });
     this.sea.survey(survey);
-    this.warm = 60;
+    this.stir = 60;
     this.fx = new FX(this);
     try {
       await this.fx.load(base, track);
     } catch (e) {
       console.warn('effects', e);
     }
+    await track(
+      st.warm(
+        [this.sea.vel, this.sea.hgt, ...this.units.flatMap((u) => [u.fluid.sim, u.fluid.psim])],
+        [env, sky, ...Object.values(tex), ...Object.values(maps)],
+      ),
+    );
   }
   /** Everything drawn is read from the snapshot. */
   apply(u, s, site, dt) {
@@ -417,10 +422,10 @@ export class World {
     S.fin.u.uExp.value = mix(1.55, 1.24, dl);
     this.apply(this.units[0], snap.active, snap.site, dt);
     this.apply(this.units[1], snap.passive, snap.site, dt);
-    const n = this.warm > 0 ? 6 : 1;
+    const n = this.stir > 0 ? 6 : 1;
     if ((this.q.on.water || n > 1) && dt > 0)
       for (let i = 0; i < n; i++) for (const u of this.units) u.fluid.step(n > 1 ? 0.04 : dt);
-    this.warm--;
+    this.stir--;
     const w = snap.site.waveT;
     if (this.q.on.sea)
       this.sea.step(dt * (w > 0 && w < 160 ? clamp((clock.speed || 4) / 4, 0.5, 2) : 1), w > 9 ? (w - 9) / 4 : -1, 14);

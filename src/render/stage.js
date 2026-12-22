@@ -109,6 +109,25 @@ export class Stage {
     this.uScene.value = this.A.texture;
     this.uDepth.value = this.A.depthTexture;
   }
+  /** Compile every shader side by side and send every texture to the card before the first picture,
+   *  so the page does not stand still for seconds while the browser does them one at a time. */
+  async warm(passes, textures) {
+    const cam = new THREE.PerspectiveCamera(),
+      s = new THREE.Scene();
+    for (const p of [this.copy, this.down, this.up, this.fin, ...passes]) s.add(p.q);
+    const jobs = [];
+    for (const x of [this.opaque, this.glass, s]) {
+      this.r.setRenderTarget(this.A);
+      jobs.push(this.r.compileAsync(x, cam));
+      this.r.setRenderTarget(null);
+    }
+    for (const t of textures) {
+      this.r.initTexture(t);
+      await new Promise((r) => setTimeout(r));
+    }
+    await Promise.all(jobs);
+    s.clear();
+  }
   /** views: [{cam, x, y, w, h}], fractions of the picture from its lower left corner. */
   render(views, each) {
     const r = this.r,

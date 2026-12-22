@@ -335,6 +335,11 @@ const checkRun = (name, r, full = true) => {
   );
   ok(r.verdict.active.releasedPBq >= 0 && r.verdict.passive.releasedPBq >= 0, `${name}: releases are numbers`);
   if (!full) return;
+  for (let i = 0; i <= 60; i++) {
+    const s = r.sample((i / 60) * r.end);
+    for (const u of ['active', 'passive'])
+      ok(s[u].level > 0.05 || s[u].qPrimary < 0.3, `${name}: no water, no flow`, `${u} ${s[u].qPrimary}`);
+  }
   for (const e of r.events) {
     ok(e.text.length <= 92 && !DASH.test(e.text), `${name}: event text is short and plain`, `${e.text.length} ${e.text}`);
     ok(

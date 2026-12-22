@@ -60,7 +60,7 @@ export class Panels {
       .map(([k, v]) => `<button class="btn" data-v="${k}">${v.name}</button>`)
       .join(
         '',
-      )}</span><button class="btn" data-a="follow" title="Let the story choose the view">Follow the story</button><span class="grow"></span>
+      )}</span><button class="btn" data-a="follow" title="Let the story choose the view"><span>Follow<span class="more"> the story</span></span></button><span class="grow"></span>
 <button class="btn ico" data-a="labels" aria-label="Labels" title="Labels">${ICON.tag}</button><button class="btn ico" data-a="mute" aria-label="Sound" title="Sound">${ICON.sound}</button><button class="btn ico" data-a="set" aria-label="Settings" title="Settings">${ICON.gear}</button><button class="btn ico" data-a="help" aria-label="Help" title="Help">${ICON.help}</button>`;
     this.b = {};
     for (const e of this.foot.querySelectorAll('[data-a]')) this.b[e.dataset.a] = e;

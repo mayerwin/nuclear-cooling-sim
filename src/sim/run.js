@@ -332,13 +332,18 @@ function chapters(run, sc, changed, ev, res) {
         t = res[t[0]].s.seen[t[1]];
         if (t === undefined) continue;
       }
-      out.push({ t, title: c.title, active: c.active, passive: c.passive });
+      out.push({ t, title: c.title, active: c.active, passive: run.disablePassive ? c.off : c.passive });
     }
     return out.sort((a, b) => a.t - b.t);
   }
   // candidates: the breaks, what started it, and the model's own diary
   const list = [],
-    first = sc.timeline.length ? sc.timeline[0].t : Infinity;
+    first = sc.timeline.length ? sc.timeline[0].t : Infinity,
+    side = (e) => (e.unit === 'active' ? 'left' : 'right'),
+    melt = (e) =>
+      ev.some((q) => q.id === 'melt' && q.unit !== e.unit && q.t < e.t)
+        ? `Now the ${side(e)} melts too`
+        : `Meltdown on the ${side(e)}`;
   for (const e of ev) {
     const pipe = e.id.startsWith('break-') ? e.id.slice(6) : null,
       h = pipe ? [9.9, BREAK[pipe]] : e.t === first && sc.chapters[1] ? [9.6, sc.chapters[1].title] : HEAD[e.id];
@@ -346,7 +351,7 @@ function chapters(run, sc, changed, ev, res) {
       list.push({
         t: e.t,
         w: h[0],
-        title: e.id === 'melt' && e.unit !== 'both' ? `Meltdown on the ${e.unit === 'active' ? 'left' : 'right'}` : h[1],
+        title: e.id === 'melt' && e.unit !== 'both' ? melt(e) : h[1],
         e,
       });
   }
@@ -549,7 +554,7 @@ export function simulate(id, { disablePassive = false, breaks = [] } = {}) {
   const sc = scenarioById(id);
   if (!sc) throw new Error('no scenario called ' + id);
   const cuts = breaks.filter((b) => b && PIPES.includes(b.pipe) && (b.unit === 'active' || b.unit === 'passive'));
-  const changed = disablePassive || cuts.length > 0;
+  const changed = (disablePassive && id !== 'normal') || cuts.length > 0;
   const duration = id === 'normal' && !cuts.length ? 3600 : HOURS_72;
   const res = { active: play(sc, 'active', duration, false, cuts), passive: play(sc, 'passive', duration, disablePassive, cuts) };
 

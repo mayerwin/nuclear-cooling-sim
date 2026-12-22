@@ -224,7 +224,7 @@ export class Fluid {
     );
     this.mesh.position.set(unit.sign * (f.u0 + (f.w * f.cell) / 2), f.y0 + (f.h * f.cell) / 2, -0.015);
     this.mesh.renderOrder = 10;
-    this.mesh.frustumCulled = false;
+    // culled by the plane's own bounds: in a close split view the other station costs nothing
     const ig = new THREE.InstancedBufferGeometry();
     ig.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     ig.setIndex([0, 1, 2, 0, 2, 3]);

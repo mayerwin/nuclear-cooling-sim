@@ -36,7 +36,7 @@ export async function texture(url, { srgb = false, repeat = true, aniso = 8, mip
 /** The sky as light: a small equirectangular HDR image with a blurred mip chain. */
 export async function environment(url) {
   const b = await createImageBitmap(await (await get(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const c = new OffscreenCanvas(b.width, b.height),
+  const c = Object.assign(document.createElement('canvas'), { width: b.width, height: b.height }),
     x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(b, 0, 0);
   const d = x.getImageData(0, 0, b.width, b.height).data,

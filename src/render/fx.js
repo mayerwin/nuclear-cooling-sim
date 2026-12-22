@@ -10,10 +10,10 @@ const PV =
 const PF =
   'precision highp float; precision highp sampler2D;\n' +
   LIGHT +
-  `uniform sampler2D tA, tDepth; uniform mat4 uInvVP; uniform vec4 uVp; uniform vec2 uRes, uGrid; uniform float uF, uN, uAl, uSoft, uLoop, uEm; uniform vec3 uTint, uUnder, uLampL; in vec2 vU; in vec3 vP; out vec4 o;
+  `uniform sampler2D tA, tDepth; uniform mat4 uInvVP; uniform vec4 uVp; uniform vec2 uRes, uGrid; uniform float uF, uN, uAl, uSoft, uLoop, uEm, uFlame; uniform vec3 uTint, uUnder, uLampL; in vec2 vU; in vec3 vP; out vec4 o;
 vec4 cell(float f) { f = uLoop > .5 ? mod(f, uN) : min(f, uN - 1.); vec2 c = vec2(mod(f, uGrid.x), floor(f / uGrid.x)); vec2 u = clamp(vU, .004, .996); return texture(tA, vec2((c.x + u.x) / uGrid.x, 1. - (c.y + 1. - u.y) / uGrid.y)); }
-void main() { float f0 = floor(uF); vec4 c = mix(cell(f0), cell(f0 + 1.), uF - f0); vec2 uv = gl_FragCoord.xy / uRes; vec4 q = uInvVP * vec4((uv - uVp.xy) / uVp.zw * 2. - 1., texture(tDepth, uv).r * 2. - 1., 1.); float d = distance(q.xyz / q.w, cameraPosition) - distance(vP, cameraPosition); float a = c.a * uAl * clamp(d / uSoft + .15, 0., 1.); if (a < .003) discard;
-  vec2 l = c.rg * c.rg; vec3 col = uTint * (1. - c.b) * (uDay * (l.r * .95 + l.g * .30) + uDay * .10 + uLampL * (l.g * .5 + l.r * .3) + uUnder * (1. - vU.y) * (1. - vU.y) * .8); float e = c.b * uEm; col += vec3(2.6, .62, .07) * e * e * 1.15 + vec3(1.4, 1.0, .35) * pow(e, 6.) * 1.3; o = vec4(col, a); }`;
+void main() { float f0 = floor(uF); vec4 c = mix(cell(f0), cell(f0 + 1.), uF - f0); vec2 uv = gl_FragCoord.xy / uRes; vec4 q = uInvVP * vec4((uv - uVp.xy) / uVp.zw * 2. - 1., texture(tDepth, uv).r * 2. - 1., 1.); float d = distance(q.xyz / q.w, cameraPosition) - distance(vP, cameraPosition); float a = c.a * uAl * clamp(d / uSoft + .15, 0., 1.); if (uFlame > .5) a *= smoothstep(.02, .13, vU.y - .035 * (1. + sin(vU.x * 41. + uF * .33) * sin(vU.x * 23. - uF * .21))); if (a < .003) discard;
+  vec2 l = c.rg * c.rg; vec3 col = uTint * (1. - c.b) * (uDay * (l.r * .95 + l.g * .30) + uDay * .10 + uLampL * (l.g * .5 + l.r * .3) + uUnder * (1. - vU.y) * (1. - vU.y) * .8); float e = c.b * uEm, t = clamp(e * 1.5 - .5, 0., 1.); col += uFlame > .5 ? vec3(3. * pow(t, 1.2), 1.05 * pow(t, 2.8), .22 * pow(t, 8.)) : vec3(2.6, .62, .07) * e * e * 1.15 + vec3(1.4, 1.0, .35) * pow(e, 6.) * 1.3; o = vec4(col, a); }`;
 class Plume {
   constructor(fx, name, order = 14) {
     const m = fx.man[name];
@@ -32,6 +32,7 @@ class Plume {
       uSoft: { value: 3 },
       uLoop: { value: m.loop ? 1 : 0 },
       uEm: { value: 1 },
+      uFlame: { value: name === 'fire' ? 1 : 0 },
       uTint: { value: new THREE.Vector3(1, 1, 1) },
       uUnder: { value: new THREE.Vector3() },
       uLampL: { value: new THREE.Vector3() },
@@ -171,10 +172,10 @@ export class FX {
     P.smoke.at(-71, 40, -5, 84).tint(0.27, 0.265, 0.26);
     P.smoke2.at(-64, 38, -10, 60).tint(0.36, 0.35, 0.345);
     P.blast.at(-71, 33, -3, 96).tint(0.62, 0.58, 0.54);
-    P.fire.at(-36.5, -8, -1.6, 8.5);
-    P.fire2.at(-74.5, 12, -2, 13);
+    P.fire.at(-36.5, -8.2, -0.3, 9.5).tint(0.2, 0.19, 0.185);
+    P.fire2.at(-74.5, 12, -2, 13).tint(0.3, 0.28, 0.27);
     P.fsmoke.at(-36.5, -5, -1.8, 13).tint(0.16, 0.15, 0.15);
-    P.fireP.at(36.5, -8, -1.6, 8.5);
+    P.fireP.at(36.5, -8.2, -0.3, 9.5).tint(0.2, 0.19, 0.185);
     P.fsmokeP.at(36.5, -5, -1.8, 13).tint(0.16, 0.15, 0.15);
     P.leakA.at(-87, 42, -1, 34).tint(0.72, 0.72, 0.74);
     P.leakP.at(87, 42, -1, 34);
@@ -386,7 +387,7 @@ export class FX {
     const inside = !open && a.fire > 0.02;
     P.fire.show(on * (inside ? clamp(a.fire * 1.2) : 0), dt, 1);
     P.fsmoke.show(on * (inside ? clamp(a.fire) * 0.75 : 0), dt, 0.8);
-    for (const q of [P.fire, P.fireP, P.fire2]) q.u.uEm.value = 0.86;
+    for (const q of [P.fire, P.fireP, P.fire2]) q.u.uEm.value = 0.95;
     P.fireP.show(on * clamp(p.fire * 1.2), dt, 1);
     P.fsmokeP.show(on * clamp(p.fire) * 0.75, dt, 0.8);
     P.fire2.show(on * (open ? clamp(a.fire * 1.1) : 0), dt, 1);
