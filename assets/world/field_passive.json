@@ -33,6 +33,10 @@
   "air": 8,
   "roof": 9,
   "cellar": 10,
-  "feed": 11
+  "feed": 11,
+  "poolup": 12,
+  "pooldown": 13,
+  "drain": 14,
+  "inject": 15
  }
 }

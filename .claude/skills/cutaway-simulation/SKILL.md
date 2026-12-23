@@ -51,6 +51,9 @@ Read `references/story.md` before designing anything. The short form:
   to orange.
 - One title, one sentence per side, at any moment. Everything else is a label
   on the thing itself.
+- Say where to look: light one thing, dim the rest, one side after the other, and
+  keep a chain of causes at the top. A picture in which everything moves equally
+  is admired and not understood.
 - Slow down for the seconds that matter; skip the empty hours.
 - Show where the good side fails too. It is why people believe the rest.
 
@@ -95,4 +98,4 @@ head.
 
 | copy unchanged | change the data in it | write anew |
 |---|---|---|
-| `src/render/{load,stage,merge,sea}.js`, `src/view/rig.js`, `src/player.js`, `src/ui/{tape,controls}.js`, `src/quality.js`, `tools/{stamp,look,check,serve,pw,proof,build}.mjs`, `tools/blender/{kit,bake,fx_gas,fx_pack}.py`, `tools/world/{lightmaps,textures,sky,section}.py` | `src/render/surface.js` (material table), `src/render/fluid.js` (region list, palette), `src/render/fx.js` (where things leak and burn), `src/ui/labels.js` (points and words), `tools/world/layout.py`, `tools/world/fields.py` (which circuits) | `src/sim/*`, `src/render/machines.js`, `tools/blender/{nuclear,shell,hall,coast}.py` |
+| `src/render/{load,stage,merge,sea}.js`, `src/view/rig.js`, `src/player.js`, `src/ui/controls.js`, `src/render/{tops,arrows}.js`, `src/quality.js`, `tools/{stamp,look,check,serve,pw,proof,build}.mjs`, `tools/blender/{kit,bake,fx_gas,fx_pack}.py`, `tools/world/{lightmaps,textures,sky,section}.py` | `src/render/surface.js` (material table), `src/render/fluid.js` (region list, palette), `src/render/fx.js` (where things leak and burn), `src/ui/labels.js`, `src/ui/things.js` (points and words), `src/ui/tape.js` (the chain), `src/ui/director.js` (the spots), `tools/world/layout.py`, `tools/world/fields.py` (which circuits) | `src/sim/*`, `src/render/machines.js`, `tools/blender/{nuclear,shell,hall,coast}.py` |

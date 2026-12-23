@@ -155,7 +155,7 @@ if (parts.some((p) => p !== 'paper')) {
     await settle(p, 300);
     if (await p.evaluate(() => document.querySelector('#pop').hidden)) fail('a click on a pipe asks nothing');
     else {
-      await p.click('#pop button');
+      await p.click('#pop [data-b="one"]');
       await settle(p, 2600);
       if ((await p.evaluate(() => app.player.breaks.length)) !== 1) fail('the pipe did not break');
       await shot(p, 'break');

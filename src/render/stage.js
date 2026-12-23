@@ -11,7 +11,7 @@ void main() { vec3 a = texture(t, vU + px * vec2(-1, -1)).rgb, b = texture(t, vU
   vec3 s = (a + b + c + d) * .19 + e * .24; if (first > .5) { float l = max(s.r, max(s.g, s.b)); s *= smoothstep(.55, 1.35, l); } o = vec4(s, 1.); }`;
 const UP = `uniform sampler2D t, u; uniform vec2 px; in vec2 vU; out vec4 o;
 void main() { vec3 s = vec3(0.); s += texture(t, vU + px * vec2(-1, 0)).rgb * 2. + texture(t, vU + px * vec2(1, 0)).rgb * 2. + texture(t, vU + px * vec2(0, 1)).rgb * 2. + texture(t, vU + px * vec2(0, -1)).rgb * 2.; s += texture(t, vU + px).rgb + texture(t, vU - px).rgb + texture(t, vU + px * vec2(1, -1)).rgb + texture(t, vU + px * vec2(-1, 1)).rgb + texture(t, vU).rgb * 4.; o = vec4(s / 16. * .86 + texture(u, vU).rgb, 1.); }`;
-const FINAL = `uniform sampler2D t, tB; uniform vec2 px; uniform float uExp, uTime, uFlash, uBloom, uGloom, uSharp; in vec2 vU; out vec4 o;
+const FINAL = `uniform sampler2D t, tB; uniform vec2 px; uniform float uExp, uTime, uFlash, uBloom, uGloom, uSharp, uDim, uLift; uniform vec2 uRes; uniform vec4 uSpot[6]; uniform vec4 uHalf[2]; in vec2 vU; out vec4 o;
 vec3 aces(vec3 v) { v = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * v; vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * (a / b), 0., 1.); }
 vec3 tone(vec3 c) { c *= uExp; c = aces(c * 1.28); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.10 - .35 * uGloom); return pow(max(c, 0.), vec3(1. / 2.2)); }
 float L(vec3 c) { return dot(c, vec3(.299, .587, .114)); }
@@ -20,6 +20,7 @@ void main() { vec3 m = S(vU), n = S(vU + vec2(0, px.y)), s = S(vU - vec2(0, px.y
   if (hi - lo > max(.045, hi * .11)) { vec2 d = vec2(ls - ln, le - lw); float k = 1. / max(length(d), 1e-4); d *= k; vec3 a = (S(vU + d.yx * px * .35 * vec2(1, 1)) + S(vU - d.yx * px * .35)) * .5; vec3 g = (n + s + e + w) * .25; c = mix(m, mix(a, g, .55), .62); }
   else c = clamp(m + (m * 4. - n - s - e - w) * uSharp, 0., 1.);
   vec3 b = texture(tB, vU).rgb * uBloom; c = 1. - (1. - c) * (1. - clamp(pow(b * uExp, vec3(1. / 2.2)) * .55, 0., 1.) * smoothstep(0., .02, L(b)));
+  if (uDim > .002) { vec2 p = vU * uRes; float m = 0.; for (int i = 0; i < 6; i++) { vec4 s = uSpot[i]; if (s.z <= 0.) continue; vec4 h = uHalf[i / 3]; if (p.x < h.x || p.x > h.z || p.y < h.y || p.y > h.w) continue; vec2 k = abs(p - s.xy) - s.zw; float r = .055 * uRes.y, d = length(max(k + r, 0.)) + min(max(k.x + r, k.y + r), 0.) - r; m = max(m, 1. - smoothstep(-.2 * r, 1.5 * r, d)); } float g = uDim * (1. - m); c = mix(c, vec3(L(c)) * vec3(.86, .95, 1.06), g * .45) * (1. - mix(.56, .40, uLift) * g) * (1. + .38 * uLift * uDim * m); }
   vec2 q = vU - .5; c *= 1. - dot(q, q) * .42; c = mix(c, vec3(1., .97, .9), uFlash); c += (fract(sin(dot(gl_FragCoord.xy + uTime * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) * .012; o = vec4(c, 1.); }`;
 const SKY =
   LIGHT +
@@ -74,6 +75,11 @@ export class Stage {
       uBloom: { value: 0.9 },
       uGloom: { value: 0 },
       uSharp: { value: 0.1 },
+      uDim: { value: 0 },
+      uLift: { value: 0 },
+      uRes: this.res,
+      uSpot: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
+      uHalf: { value: [new THREE.Vector4(), new THREE.Vector4()] },
     });
     this.sky = new Pass(SKY, {
       ...shared,

@@ -1,12 +1,12 @@
 {
  "file": "dome.bin.gz",
  "packed": "gzip",
- "bytes": 1412836,
+ "bytes": 1507236,
  "endian": "little",
  "units": "m",
  "up": "y",
  "fps": 30,
- "frames": 150,
+ "frames": 190,
  "shards": 118,
  "vertices": 35813,
  "triangles": 57096,
@@ -85,17 +85,17 @@
    "offset": 1058836,
    "type": "float32",
    "shape": [
-    150,
+    190,
     118,
     3
    ],
    "note": "frame by frame, all shards in each: centre of the shard in the world"
   },
   "shardQuaternion": {
-   "offset": 1271236,
+   "offset": 1327876,
    "type": "int16",
    "shape": [
-    150,
+    190,
     118,
     4
    ],

@@ -31,9 +31,14 @@ upright cards that fade where they meet solid things, using the depth buffer.
 ## Things that break
 
 `fx_dome.py`: Voronoi cracks with noisy faces, Bullet rigid bodies, then only
-positions and quaternions are stored (118 shards, 150 frames, 1 MB). At the
+positions and quaternions are stored (118 shards, 190 frames, 1.5 MB). At the
 event the whole dome is hidden and the shards take over from an identical pose.
 The hole stays, because the shards end on the ground.
+
+Give the simulation the ground of the finished picture: the roofs, the yard, the
+quay, the bed of the inlet, the hill (`site()` in the script), and a wall along
+the cut. A flat disc instead left stones hanging in the air over the water. Look
+at every resting piece from two sides, and hide the ones that stop on nothing.
 
 A tear in a wall is a `discard` in the surface shader inside a noisy sphere,
 with the edge darkened. It shows the real thickness of the wall for free.

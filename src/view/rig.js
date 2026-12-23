@@ -11,8 +11,11 @@ export const VIEWS = {
   power: { name: 'Turbine hall', box: [12, 50, -17, 27], pitch: 0.07 },
   backup: { name: 'Backup power', box: [15, 48, -17, 11], pitch: 0.06 },
   roof: { name: 'Roof', box: [46, 96, 26, 66], pitch: 0.02 },
+  passive: { box: [57, 97, 0, 64], pitch: 0.03 },
+  needs: { box: [13, 73, -18, 14], pitch: 0.06 },
+  steamline: { box: [30, 82, -4, 41], pitch: 0.05 },
   blast: { box: [22, 112, -18, 100], wide: [-140, 140, -34, 104], pitch: 0.03 },
-  site: { name: 'From the air', box: [-6, 104, -30, 62], wide: [-120, 120, -40, 62], yaw: -0.52, pitch: 0.42 },
+  site: { name: 'From the air', box: [-6, 104, -30, 76], wide: [-120, 120, -40, 76], yaw: -0.52, pitch: 0.42 },
 };
 const FOV = 26,
   T = Math.tan((FOV * Math.PI) / 360),
@@ -44,6 +47,7 @@ export class Rig {
     this.f = 0;
     this.vf = 0;
     this.shake = 0;
+    this.since = 9; // seconds since the view changed
     this.stiff = 2.6;
     this.pad = { top: 0, bottom: 0 };
     this.words = [];
@@ -56,10 +60,16 @@ export class Rig {
   }
   go(view, focus = this.focus, keep = false) {
     if (view !== this.view || focus !== this.focus) {
+      this.since = 0;
       this.view = view;
       this.focus = focus;
       if (!keep) this.reset();
     }
+  }
+  /** The view of one station: a view can name two, left|right. */
+  viewOf(kind) {
+    const q = this.view.split('|');
+    return q[kind === 'passive' && q[1] ? 1 : 0] || 'station';
   }
   reset() {
     Object.assign(this.user, { x: 0, y: 0, zoom: 1, yaw: 0, pitch: 0 });
@@ -70,11 +80,12 @@ export class Rig {
   }
   /** W, H in css pixels. Returns the views to draw. */
   update(dt, W, H, time) {
+    this.since = this.snap ? 9 : this.since + dt;
     const tall = (this.tall = H > W * 1.02),
       both = this.focus === 'both',
-      V = VIEWS[this.view],
+      Vs = [VIEWS[this.viewOf('active')], VIEWS[this.viewOf('passive')]],
       u = this.user,
-      whole = both && !!V.wide && !tall,
+      whole = both && !!Vs[0].wide && Vs[0] === Vs[1] && !tall,
       w = this.snap ? Infinity : this.stiff,
       top = this.pad.top,
       free = H - top - this.pad.bottom;
@@ -86,7 +97,8 @@ export class Rig {
       at = tall ? mix(top + free / 2, f < 0 ? H : 0, Math.abs(f)) : (W / 2) * (1 - f);
     this.split = !one;
     for (let i = 0; i < 2; i++) {
-      const own = (tall && V.tall) || V.box,
+      const V = Vs[i],
+        own = (tall && V.tall) || V.box,
         box = whole ? V.wide : i ? own : [-own[1], -own[0], own[2], own[3]],
         s = this.s[i],
         v = this.views[i],

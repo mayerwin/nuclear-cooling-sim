@@ -1,4 +1,6 @@
 // Labels in the manner of an exhibition cutaway: a name, what it is doing now, a hair line.
+import { FUEL_TOP } from '../sim/run.js';
+import { BREAKS } from '../render/breaks.js';
 export const temp = (c) => Math.round(c / (c < 400 ? 1 : 10)) * (c < 400 ? 1 : 10) + ' °C';
 const pct = (x) => Math.round(Math.max(0, Math.min(1, x)) * 100) + '%';
 const run = (n, on = 'running', off = 'stopped') => (n > 0.92 ? [on, ''] : n > 0.03 ? ['slowing down', 'warn'] : [off, 'crit']);
@@ -8,21 +10,93 @@ const fuel = (s) =>
     : s.melt > 0.01
       ? ['melting', 'crit']
       : [temp(s.tClad), s.tClad > 900 ? 'crit' : s.tClad > 420 ? 'warn' : ''];
+// the fuel stands in the lower half of the reactor, from about 13% to 52% of its water
 const water = (s) =>
   s.level > 0.985
     ? ['full']
-    : s.level > 0.518
-      ? ['fuel still covered', 'warn']
-      : s.level > 0.16
-        ? ['below the top of the fuel', 'crit']
-        : ['gone', 'crit'];
+    : s.level > 0.62
+      ? ['above the fuel', s.level > 0.8 ? '' : 'warn']
+      : s.level > FUEL_TOP
+        ? ['just above the fuel', 'warn']
+        : s.level > 0.42
+          ? ['below the top of the fuel', 'crit']
+          : s.level > 0.2
+            ? ['halfway down the fuel', 'crit']
+            : ['gone', 'crit'];
+const engines = (s, kind) =>
+  s.diesel
+    ? ['running', 'ok']
+    : flood(s)
+      ? kind === 'passive'
+        ? ['not needed']
+        : ['under water', 'crit']
+      : s.fire > 0.1 && s.explosionT < 0
+        ? ['cables on fire', kind === 'passive' ? 'warn' : 'crit']
+        : kind === 'passive'
+          ? ['not needed']
+          : s.grid
+            ? ['ready']
+            : ['not running', 'crit'];
+const boiler = (s, kind) =>
+  s.nAux > 0.3
+    ? ['filled by the steam pump', 'warn']
+    : s.sgLevel > 0.45
+      ? kind === 'passive' && s.qPool > 0.02
+        ? ['not needed now']
+        : /^(Full|Low)/.test(s.status)
+          ? ['turns heat into steam']
+          : ['takes the leftover heat']
+      : s.sgLevel > 0.06
+        ? ['drying out', 'warn']
+        : ['dry', 'crit'];
+// in the passive station a machine that stands still is no bad news once the pool has taken over
+const calm = (s, kind) => kind === 'passive' && (s.qPool > 0.02 || s.valveDrain > 0.5);
+const condenser = (s, kind) =>
+  s.qSea < 0.1
+    ? calm(s, kind)
+      ? ['not needed']
+      : ['no sea water comes', 'crit']
+    : s.qSteam > 0.01
+      ? ['sea water cools the steam']
+      : ['no steam comes'];
+// a pump that turns can still push hardly anything: that is what the crew did in 1979
+const spare = (s) =>
+  s.nInject > 0.3
+    ? s.qInject > 0.035
+      ? ['pumped in', 'ok']
+      : s.status === 'Losing water' || s.level < 0.9
+        ? ['turned down to a trickle', 'crit']
+        : ['waiting', '']
+    : s.tank < 0.05
+      ? ['used up', 'warn']
+      : s.ac
+        ? [pct(s.tank)]
+        : ['no pump to move it', 'crit'];
+const mainpump = (s, kind) => (calm(s, kind) ? ['not needed'] : run(s.nPrimary));
+let torn = 0, // when the visitor broke the passive station's pool pipe
+  now = 0;
+const pipe = (s) =>
+  torn && now >= torn
+    ? ['stopped: the pipe is broken', 'crit']
+    : s.valvePool > 0.5
+      ? ['stopped: the pool is too low', 'warn']
+      : ['full, valve shut'];
 const pool = (s) =>
   s.pool < 0.04
-    ? ['empty', s.level > 0.518 ? 'warn' : 'crit']
-    : [
-        s.poolBoil > 0.05 ? 'boiling, ' + pct(s.pool) + ' full' : s.tPool > 34 ? temp(s.tPool) : 'waiting',
-        s.qPool > 0.02 ? 'ok' : '',
-      ];
+    ? ['empty', s.level > FUEL_TOP ? 'warn' : 'crit']
+    : s.pool < 0.25 && s.qPool < 0.02
+      ? ['nearly empty', 'warn']
+      : [
+          s.poolBoil > 0.05 ? 'boiling, ' + pct(s.pool) + ' full' : s.tPool > 34 ? temp(s.tPool) : 'waiting',
+          s.qPool > 0.02 ? 'ok' : '',
+        ];
+const mw = (s) => Math.round(s.mwe / 10) * 10 + ' megawatts';
+const roof = (s) =>
+  s.qFilm > 0.02
+    ? ['runs down the steel, ' + pct(s.roofTank) + ' left', 'ok']
+    : s.roofTank < 0.03
+      ? ['empty', 'warn']
+      : ['waiting'];
 const flood = (s) => s.flood > 0.25;
 const A = 'a',
   P = 'p',
@@ -47,79 +121,74 @@ const L = [
     [34, 30.6],
     'mid',
     'Turbine',
-    (s) => (s.nTurbine > 0.9 ? [''] : s.nTurbine > 0.03 ? ['slowing down', ''] : ['stopped', '']),
-  ],
-  [
-    'station',
-    B,
-    [36.5, -8],
-    [37, -12.4],
-    'mid',
-    'Backup diesels',
-    (s) =>
-      s.fire > 0.1 && s.explosionT < 0
-        ? ['cables on fire', 'crit']
-        : s.diesel
-          ? ['running', 'ok']
-          : flood(s)
-            ? ['under water', 'crit']
-            : s.grid
-              ? ['ready']
-              : ['dead', 'crit'],
-  ],
-  ['station', 'p', [85.6, 32.4], [97.5, 35], 'start', 'Water pool', pool],
-  [
-    'station',
-    'p',
-    [81, 57.5],
-    [94.5, 59.5],
-    'start',
-    'Roof tank',
-    (s) =>
-      s.qFilm > 0.02 ? ['wetting the steel, ' + pct(s.roofTank), 'ok'] : s.roofTank < 0.03 ? ['empty', 'warn'] : ['waiting'],
+    (s) => (s.mwe > 1 ? [mw(s), 'ok'] : s.nTurbine > 0.03 ? ['slowing down', ''] : ['stopped', '']),
   ],
   [
     'station',
     'a',
-    [88, 0.5],
-    [90, -12.4],
+    [16, 44, -730],
+    [16, 88],
     'mid',
-    'Spare water',
-    (s) =>
-      s.nInject > 0.3 ? ['pumped in', 'ok'] : s.tank < 0.05 ? ['used up', 'warn'] : s.ac ? [''] : ['no pump to move it', 'crit'],
+    'City',
+    (s) => (s.mwe > 1 ? ['lights on', 'ok'] : s.grid ? ['lit by other stations'] : ['dark', 'crit']),
   ],
+  ['station', B, [36.5, -8], [37, -12.4], 'mid', 'Backup diesels', engines],
+  ['station', 'p', [85.6, 32.4], [97.5, 35], 'start', 'Water pool', pool],
+  ['station', 'p', [81, 57.5], [94.5, 59.5], 'start', 'Roof tank', roof],
+  ['station', 'a', [88, 0.5], [90, -12.4], 'mid', 'Spare water', spare],
 
   ['reactor', B, [74.5, 8], [66.4, 1.2], 'mid', 'Fuel', fuel],
+  ['reactor', B, [60, 38.4], [60, 40.4], 'mid', 'Boiler', boiler],
+  ['reactor needs', B, [67.9, 3.6], [67, -3.2], 'mid', 'Main pump', mainpump],
   [
     'reactor',
     B,
-    [60, 38.4],
-    [60, 40.4],
+    [77.1, 23],
+    [70.6, 27.4],
     'mid',
-    'Boiler',
-    (s) => (s.sgLevel > 0.45 ? ['turns heat into steam'] : s.sgLevel > 0.06 ? ['drying out', 'warn'] : ['dry', 'crit']),
+    'Relief valve',
+    (s, kind) =>
+      s.valveRelief < 0.04
+        ? null
+        : kind === 'passive' && s.valveDrain > 0
+          ? ['open, so the pool can fall in', 'ok']
+          : ['open: water escapes', 'crit'],
   ],
-  ['reactor', B, [67.9, 3.6], [67, -3.2], 'mid', 'Main pump', (s) => run(s.nPrimary)],
   ['reactor', B, [75.3, 26], [75.3, 33], 'mid', 'Control rods', (s) => (s.rods > 0.5 ? ['in: reaction stopped'] : ['out'])],
   ['reactor', 'p', [87, 32.6], [86.4, 37.4], 'mid', 'Water pool', pool],
+  ['reactor', 'p', [80.6, 22], [77.2, 37.4], 'mid', 'Hot water rises', (s) => (s.qPool > 0.02 ? ['by itself', 'ok'] : pipe(s))],
   [
     'reactor',
     'p',
-    [80.6, 22],
-    [77.2, 37.4],
-    'mid',
-    'Hot water rises',
-    (s) => (s.qPool > 0.02 ? ['by itself', 'ok'] : ['valve shut']),
+    [87.4, 12],
+    [96.5, 9],
+    'start',
+    'Cool water sinks',
+    (s) => (s.qPool > 0.02 ? ['no pump needed', 'ok'] : pipe(s)),
   ],
   [
-    'reactor',
-    'a',
-    [87.6, 5],
-    [87.4, 11.5],
-    'mid',
-    'Spare water',
-    (s) => (s.nInject > 0.3 ? ['pumped in', 'ok'] : s.tank < 0.05 ? ['used up', 'warn'] : [pct(s.tank)]),
+    'reactor roof',
+    'p',
+    [89.8, 31],
+    [96.5, 31],
+    'start',
+    'Roof water',
+    (s) => (s.qFilm > 0.02 ? ['runs down the steel', 'ok'] : null),
   ],
+  [
+    'reactor roof',
+    'p',
+    [90.9, 24],
+    [96.5, 25],
+    'start',
+    'Outside air',
+    (s) => (s.qAir > 0.55 ? ['takes the heat away', 'ok'] : ['cools the steel shell']),
+  ],
+  ['passive', 'p', [85.6, 32], [97.5, 35], 'start', 'Water pool', pool],
+  ['passive', 'p', [81, 57.5], [94.5, 61], 'start', 'Roof tank', roof],
+  ['passive', 'p', [71, 47.2], [71, 42.6], 'mid', 'Steel shell', () => ['turns steam back to water']],
+  ['passive', 'p', [74.5, 8], [66.4, 1.2], 'mid', 'Fuel', fuel],
+  ['reactor', 'a', [87.6, 5], [87.4, 11.5], 'mid', 'Spare water', spare],
   [
     'reactor',
     'a',
@@ -127,10 +196,18 @@ const L = [
     [80, -7.6],
     'mid',
     'Emergency pump',
-    (s) => (s.nInject > 0.3 ? ['running', 'ok'] : s.ac ? ['ready'] : ['no power', 'crit']),
+    (s) =>
+      s.nInject > 0.3
+        ? s.qInject > 0.035 || s.level > 0.9
+          ? ['running', 'ok']
+          : ['turned down', 'crit']
+        : s.ac
+          ? ['ready']
+          : ['no power', 'crit'],
   ],
 
-  ['core', B, [76.4, 9], [85.2, 14.6], 'mid', 'Fuel', fuel],
+  ['core', B, [76.4, 7], [85.2, 5.6], 'mid', 'Fuel', fuel],
+  ['core', B, [77.5, 11.6], [85.4, 11.6], 'mid', 'Top of the fuel', (s) => (s.level < 0.9 && s.melt < 0.3 ? [''] : null)],
   ['core', B, [73.2, 15.4], [66, 24.4], 'mid', 'Control rods', (s) => (s.rods > 0.5 ? ['in: reaction stopped'] : ['out'])],
   ['core', B, [78, 'level'], [85.6, 20.2], 'mid', 'Water', water],
   [
@@ -174,30 +251,21 @@ const L = [
     [21.5, 25.4],
     'mid',
     'Generator',
-    (s) => [s.mwe > 1 ? Math.round(s.mwe / 10) * 10 + ' megawatts' : 'no power', s.mwe > 1 ? 'ok' : ''],
+    (s) => (s.mwe > 1 ? [mw(s) + ' to the city', 'ok'] : ['makes nothing', '']),
   ],
-  ['power', B, [33, 5], [43.4, 7.6], 'mid', 'Condenser', () => ['sea water cools the steam']],
-  ['power', B, [18.4, 1], [15.4, 7.6], 'mid', 'Warm water', () => ['back to the sea']],
-  ['power', B, [22.2, -4], [27, -13.6], 'start', 'Cold sea water', (s) => (s.qSea > 0.1 ? [''] : ['not moving', 'crit'])],
-
+  ['power', B, [33, 5], [43.4, 7.6], 'mid', 'Condenser', condenser],
+  ['power', B, [18.4, 1], [15.4, 7.6], 'mid', 'Warm water', (s) => (s.qSea > 0.1 ? ['back to the sea'] : null)],
   [
-    'backup',
+    'power',
     B,
-    [36, -4],
-    [38, -11.6],
-    'mid',
-    'Diesel engines',
-    (s) =>
-      s.fire > 0.1 && s.explosionT < 0
-        ? ['cables on fire', 'crit']
-        : s.diesel
-          ? ['running', 'ok']
-          : flood(s)
-            ? ['under water', 'crit']
-            : s.grid
-              ? ['ready']
-              : ['dead', 'crit'],
+    [22.2, -4],
+    [27, -13.6],
+    'start',
+    'Cold sea water',
+    (s, kind) => (s.qSea > 0.1 ? [''] : ['not moving', calm(s, kind) ? '' : 'crit']),
   ],
+
+  ['backup', B, [36, -4], [38, -11.6], 'mid', 'Diesel engines', engines],
   [
     'backup',
     B,
@@ -205,21 +273,21 @@ const L = [
     [30, -11.6],
     'mid',
     'Batteries',
-    (s) => (s.battery > 0.02 ? [pct(s.battery), s.battery < 0.3 ? 'warn' : ''] : ['flat', 'crit']),
+    (s, kind) =>
+      flood(s)
+        ? kind === 'passive'
+          ? ['not needed']
+          : s.battery > 0.02
+            ? ['drowning', 'warn']
+            : ['under water', 'crit']
+        : s.battery > 0.02
+          ? [pct(s.battery), s.battery < 0.3 ? 'warn' : '']
+          : ['flat', 'crit'],
   ],
-  ['backup', B, [18.6, -12.4], [19, -8.4], 'start', 'Sea pump', (s) => run(s.nSea)],
-  ['backup', B, [33, 5], [33, 12.2], 'mid', 'Condenser', () => ['sea water cools the steam']],
+  ['backup', B, [18.6, -12.4], [19, -8.4], 'start', 'Sea pump', (s, kind) => (calm(s, kind) ? ['not needed'] : run(s.nSea))],
+  ['backup', B, [33, 5], [33, 12.2], 'mid', 'Condenser', condenser],
 
-  [
-    'roof',
-    'p',
-    [81, 57],
-    [90, 63.4],
-    'mid',
-    'Roof tank',
-    (s) =>
-      s.qFilm > 0.02 ? ['wetting the steel, ' + pct(s.roofTank), 'ok'] : s.roofTank < 0.03 ? ['empty', 'warn'] : ['waiting'],
-  ],
+  ['roof', 'p', [81, 57], [90, 63.4], 'mid', 'Roof tank', roof],
   ['roof', 'p', [71, 59], [62, 63.4], 'mid', 'Warm air out', (s) => (s.qAir > 0.03 ? ['rises by itself', 'ok'] : [''])],
   ['roof', 'p', [92.6, 40], [93, 47], 'mid', 'Cool air in', () => ['']],
   [
@@ -252,6 +320,8 @@ const L = [
   ['site', B, [34, 27], [34, 38], 'mid', 'Turbine hall', () => ['']],
 ];
 
+const VIEW = { blast: 'station' },
+  ALSO = { needs: 'backup', steamline: 'reactor' };
 const NS = 'http://www.w3.org/2000/svg',
   SIDE = { mid: 0, start: 1 },
   GAP = 4;
@@ -263,52 +333,78 @@ export class Labels {
     this.on = true;
     this.list = [];
     this.clock = 0;
-    for (const [views, kinds, at, to, align, name, state] of L)
-      for (const k of kinds) {
-        const sign = k === 'a' ? -1 : 1,
-          e = document.createElement('div'),
-          p = document.createElementNS(NS, 'path'),
-          c = document.createElementNS(NS, 'circle');
-        e.className = 'lab ' + align;
-        e.innerHTML = `${name}<small></small>`;
-        c.setAttribute('r', 2.4);
-        p.style.opacity = c.style.opacity = 0;
-        root.append(e);
-        svg.append(p, c);
-        this.list.push({
-          views: views.split(' '),
-          kind: k === 'a' ? 'active' : 'passive',
-          sign,
-          at,
-          to,
-          side: SIDE[align] * sign,
-          e,
-          sub: e.lastChild,
-          p,
-          c,
-          state,
-          txt: '',
-          tone: '',
-          x: 0,
-          y: 0,
-          w: 0,
-          h: 0,
-          a: {},
-          b: {},
-          shown: false,
-        });
-      }
+    this.root = root;
+    this.svg = svg;
+    for (const l of L) for (const k of l[1]) this.add(l, k);
+  }
+  /** What the visitor broke says so itself. */
+  broke(list, name) {
+    for (const l of this.list) if (l.own) for (const e of [l.e, l.p, l.c]) e.remove();
+    this.list = this.list.filter((l) => !l.own);
+    torn = list.find((b) => b.pipe === 'pool' && b.unit === 'passive')?.t || 0;
+    for (const b of list) {
+      const [u, y] = BREAKS[b.pipe];
+      this.add(['*', '', [u, y], [u - 1, y + 7], 'mid', 'You broke this', () => [name(b.pipe), 'crit']], b.unit[0], b.t);
+    }
+  }
+  add([views, , at, to, align, name, state], k, from) {
+    const sign = k === 'a' ? -1 : 1,
+      e = document.createElement('div'),
+      p = document.createElementNS(NS, 'path'),
+      c = document.createElementNS(NS, 'circle');
+    e.className = 'lab ' + align;
+    e.innerHTML = `${name}<small></small>`;
+    c.setAttribute('r', 2.4);
+    p.style.opacity = c.style.opacity = 0;
+    this.root.append(e);
+    this.svg.append(p, c);
+    this.list[from === undefined ? 'push' : 'unshift']({
+      own: from !== undefined,
+      from,
+      views: views.split(' '),
+      kind: k === 'a' ? 'active' : 'passive',
+      sign,
+      at,
+      to,
+      side: SIDE[align] * sign,
+      e,
+      sub: e.lastChild,
+      p,
+      c,
+      state,
+      txt: '',
+      tone: '',
+      x: 0,
+      y: 0,
+      w: 0,
+      h: 0,
+      a: {},
+      b: {},
+      shown: false,
+    });
   }
 
   /** Reworded five times a second, placed every frame. */
   update(dt, rig, world, snap, ready) {
+    now = this.t;
     this.clock -= dt;
+    // while the camera travels the words step aside
+    ready = ready && rig.since > 0.75;
     const say = this.clock < 0;
     if (say) this.clock = 0.2;
-    const view = rig.view === 'blast' ? 'station' : rig.view,
-      put = [];
+    const put = [];
     for (const l of this.list) {
-      if (!(this.on && ready && l.views.includes(view) && (rig.focus === 'both' || rig.focus === l.kind))) {
+      const v = rig.viewOf(l.kind),
+        view = VIEW[v] || v;
+      if (
+        !(
+          this.on &&
+          ready &&
+          (l.own ? this.t >= l.from : l.views.includes(view) || l.views.includes(ALSO[view])) &&
+          (rig.focus === 'both' || rig.focus === l.kind)
+        ) ||
+        (this.lit && !l.own && !this.lit(l.kind, l.at[0], l.at[1] === 'level' ? 10 : l.at[1]))
+      ) {
         this.show(l, false);
         continue;
       }
@@ -326,7 +422,7 @@ export class Labels {
   }
 
   word(l, s) {
-    const r = l.state(s);
+    const r = l.state(s, l.kind);
     l.none = !r;
     if (!r) return;
     const [text = '', tone = ''] = r;
@@ -344,12 +440,17 @@ export class Labels {
   /** Where the text wants to be. */
   place(l, rig, s) {
     const v = rig.split ? rig.views[l.sign > 0 ? 1 : 0] : rig.one[0],
-      y = l.at[1] === 'level' ? Math.max(5, Math.min(18.5, 1.5 + s.level * 19.5)) : l.at[1],
+      y = l.at[1] === 'level' ? (s.level < 0.3 ? 15.5 : Math.min(18.5, 1.5 + s.level * 19.5)) : l.at[1],
       { a, b } = l;
-    if (!rig.project(v, l.at[0] * l.sign, y, -0.3, a) || !rig.project(v, l.to[0] * l.sign, l.to[1], 0, b)) return false;
+    if (!rig.project(v, l.at[0] * l.sign, y, l.at[2] ?? -0.3, a) || !rig.project(v, l.to[0] * l.sign, l.to[1], l.at[2] ?? 0, b))
+      return false;
     const x0 = v.px[0] + 6,
       x1 = v.px[0] + v.px[2] - 6;
-    if (b.x < x0 - 30 || b.x > x1 + 30 || b.y < 0 || b.y > innerHeight || a.x < x0 - 40 || a.x > x1 + 40) return false;
+    // a label stays in the part of the picture that belongs to its station
+    const y0 = v.px[1],
+      y1 = y0 + v.px[3];
+    if (b.x < x0 - 30 || b.x > x1 + 30 || b.y < y0 || b.y > y1 || a.x < x0 - 40 || a.x > x1 + 40 || a.y < y0 || a.y > y1)
+      return false;
     if (!l.w) {
       l.w = l.e.offsetWidth;
       l.h = l.e.offsetHeight;

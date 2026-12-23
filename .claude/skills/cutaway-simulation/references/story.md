@@ -55,8 +55,40 @@ nothing else.
 - Labels keep off each other, off the story and off the screen's edge, and
   disappear when there is no room. That needs a small solver
   (`src/ui/labels.js`), and an automatic check (`tools/check.mjs views`).
-- A table at the top answers the five questions people ask, for both sides in
-  the same rows.
+- What fails says why, on the picture: a short red tag under it ("engines fail
+  to start"), a green one when something mends itself.
+
+## Where to look
+
+A beautiful picture in which everything moves is hard to follow. The owner of
+this one said so after watching the first version. What fixed it, in order of
+effect:
+
+1. **A chain at the top, not a table.** Five links, the same for both sides:
+   electricity, pumps (or gravity), water, fuel, walls. Each hangs on the one
+   before it. When one falls the next goes red with "so" between them. On the
+   side that wins, the first link falls and nothing follows: "not needed".
+   (`src/ui/tape.js`)
+2. **A light on one thing.** Each chapter names the spot it speaks of and the
+   circuit that matters. The rest is dimmed to a third, arrows run along that
+   circuit only. Without the dimming the arrows are more noise.
+   (`src/ui/director.js`, `src/render/arrows.js`, the last pass of `stage.js`)
+3. **Taking turns.** With two sides, first one is lit and its sentence read,
+   then the other, then both. Never two sentences at once.
+4. **A tour of the normal day that acts.** Nine short steps: heat, what carries
+   it, what it makes, where the rest goes, what stops and what does not. The
+   steps about failure borrow a hidden run (`ASIDES` in `scenarios.js`), so the
+   viewer sees the pumps stop before any accident starts.
+5. **Time slows down when a link falls**, for two seconds, and a line under the
+   clock says how fast the hours go by.
+6. **Show the product.** A city that is lit while the turbine turns and dark
+   when it does not says "electricity" better than a number of megawatts.
+7. **The end repeats the chain** with the time at which each link fell, side by
+   side, and offers the same accident with the safety switched off.
+
+Then give it to a reviewer who has not seen it, an agent with its own browser
+and orders to be hard on it, and ask for the ten things that would make it
+clearer. Every one of the ten was worth building.
 
 ## Honesty
 

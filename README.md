@@ -9,7 +9,8 @@ only gravity, water and air. Pick an accident and watch which one holds.
 ![The left station loses its roof while the right one steams quietly](assets/share.jpg)
 
 - **Ten runs**, from a normal day to Fukushima, Three Mile Island, Chernobyl and
-  everything at once. Each covers three days in about a minute and a half.
+  everything at once. Each covers three days in about two minutes, and shows you
+  where to look: a chain of causes at the top, a light on what matters.
 - **Break it yourself.** Click a pipe or the dome, or switch the passive safety
   off, and the rest of the accident is worked out again.
 - **It is honest.** The passive station fails too, when its pool cracks, its

@@ -12,7 +12,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 @media (max-width: 860px) { article { grid-template-columns: 56px 1fr; } .pics { grid-column: 2; } }
 </style></head><body><main>
 <h1>What was asked, and the proof</h1>
-<p>42 lines: 37 done, 5 to watch, 0 open. Pictures come from the shipped page. <a href="../">Back to the stations</a></p>
+<p>54 lines: 51 done, 3 to watch, 0 open. Pictures come from the shipped page. <a href="../">Back to the stations</a></p>
 <h2>Purpose</h2>
 <article class="DONE" id="P1">
 <div><b>P1</b><i>DONE</i></div>
@@ -21,13 +21,13 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="WATCH" id="P2">
 <div><b>P2</b><i>WATCH</i></div>
-<div><h3>A 14 year old understands it. No fluff, minimal words.</h3><p>One title and one sentence for each side at any moment, a name and a state on each machine. Not yet tried on a 14 year old.</p><small>checked 2026-12-22 | before: SPECS-1.3 SPECS-1.7</small></div>
-<div class="pics"><a href="proof/day.jpg"><img loading="lazy" src="proof/day.jpg" alt="day"></a><a href="proof/melt.jpg"><img loading="lazy" src="proof/melt.jpg" alt="melt"></a></div>
+<div><h3>A 14 year old understands it. No fluff, minimal words.</h3><p>One title, one short sentence at a time, the rest of the picture dimmed, a chain of five links at the top. A reviewer who had not seen it was asked to be hard on it, and its ten ideas are built (E1 to E10). Not yet tried on a 14 year old.</p><small>checked 2026-12-22 | before: SPECS-1.3 SPECS-1.7</small></div>
+<div class="pics"><a href="proof/heat.jpg"><img loading="lazy" src="proof/heat.jpg" alt="heat"></a><a href="proof/chain.jpg"><img loading="lazy" src="proof/chain.jpg" alt="chain"></a></div>
 </article>
 <article class="DONE" id="P3">
 <div><b>P3</b><i>DONE</i></div>
-<div><h3>Normal operation comes first, then each failure, clearly separated.</h3><p>Every run opens on a normal day; the failures are marks on the time line that can be clicked.</p><small>checked 2026-12-22 | before: SPECS-1.6</small></div>
-<div class="pics"><a href="proof/day.jpg"><img loading="lazy" src="proof/day.jpg" alt="day"></a><a href="proof/loop.jpg"><img loading="lazy" src="proof/loop.jpg" alt="loop"></a></div>
+<div><h3>Normal operation comes first, then each failure, clearly separated.</h3><p>The normal day is a tour of nine steps. Every accident opens on a normal day; the failures are marks on the time line that can be clicked.</p><small>checked 2026-12-22 | before: SPECS-1.6</small></div>
+<div class="pics"><a href="proof/day.jpg"><img loading="lazy" src="proof/day.jpg" alt="day"></a><a href="proof/heat.jpg"><img loading="lazy" src="proof/heat.jpg" alt="heat"></a></div>
 </article>
 <article class="DONE" id="P4">
 <div><b>P4</b><i>DONE</i></div>
@@ -36,7 +36,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="P5">
 <div><b>P5</b><i>DONE</i></div>
-<div><h3>The outcomes agree with what really happened.</h3><p>node src/sim/test.mjs: 1808 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.</p><small>checked 2026-12-22 | before: SPECS-1.8 SPECS-2.9</small></div>
+<div><h3>The outcomes agree with what really happened.</h3><p>node src/sim/test.mjs: 5374 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.</p><small>checked 2026-12-22 | before: SPECS-1.8 SPECS-2.9</small></div>
 <div class="pics"><a href="proof/verdict.jpg"><img loading="lazy" src="proof/verdict.jpg" alt="verdict"></a></div>
 </article>
 <h2>Liquids</h2>
@@ -65,6 +65,16 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <div><h3>A stopped pump looks stopped. Natural circulation goes on, visibly slower.</h3><p>After the blackout the wheel stands still, the streaks in the passive loop are short, and the label says why the water still moves.</p><small>checked 2026-12-22 | before: SPECS-3.2</small></div>
 <div class="pics"><a href="proof/stopped.jpg"><img loading="lazy" src="proof/stopped.jpg" alt="stopped"></a></div>
 </article>
+<article class="DONE" id="L6">
+<div><b>L6</b><i>DONE</i></div>
+<div><h3>Water has a top: turn the camera and the pool, the tank and the reactor are full to the back, not a thin sheet.</h3><p>Every open water has a surface at its level that runs back into its vessel.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/tops.jpg"><img loading="lazy" src="proof/tops.jpg" alt="tops"></a><a href="proof/tank.jpg"><img loading="lazy" src="proof/tank.jpg" alt="tank"></a></div>
+</article>
+<article class="DONE" id="L7">
+<div><b>L7</b><i>DONE</i></div>
+<div><h3>The pipes at the right of the passive reactor are full, and it is clear why nothing moves in them.</h3><p>They are the emergency circuit: full of water behind a shut valve. The labels say so, and the water moves as soon as the valve opens.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/standby.jpg"><img loading="lazy" src="proof/standby.jpg" alt="standby"></a><a href="proof/gravity.jpg"><img loading="lazy" src="proof/gravity.jpg" alt="gravity"></a></div>
+</article>
 <h2>Machines and joints</h2>
 <article class="DONE" id="M1">
 <div><b>M1</b><i>DONE</i></div>
@@ -88,24 +98,24 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="M5">
 <div><b>M5</b><i>DONE</i></div>
-<div><h3>Cold sea water comes in, warm water goes back, and it is clear where the heat went.</h3><p>Two separate lines from the sea to the condenser and back, labelled, with the second one warmer.</p><small>checked 2026-12-22 | before: G25 G18</small></div>
+<div><h3>Cold sea water comes in, warm water goes back, and it is clear where the heat went.</h3><p>Two separate lines from the sea to the condenser and back, labelled, with the second one warmer. The water moves all the way, from the inlet to the tubes and back.</p><small>checked 2026-12-22 | before: G25 G18</small></div>
 <div class="pics"><a href="proof/sea.jpg"><img loading="lazy" src="proof/sea.jpg" alt="sea"></a></div>
 </article>
 <article class="DONE" id="M6">
 <div><b>M6</b><i>DONE</i></div>
-<div><h3>The passive station shows its three helpers: the pool, the roof water and the outside air.</h3><p>Pool above the reactor, roof tank, air going in at the shoulder, up along the steel and out at the top.</p><small>checked 2026-12-22 | before: R11 SPECS-3.6 SPECS-3.7</small></div>
-<div class="pics"><a href="proof/roof.jpg"><img loading="lazy" src="proof/roof.jpg" alt="roof"></a></div>
+<div><h3>The passive station shows its three helpers, the pool, the roof water and the outside air, and says how much is left and what fills them again.</h3><p>Pool above the reactor, roof tank with its level, water down the steel, air up along it. The pool refills itself with the rain from the shell; the roof tank lasts three days and is then filled from a hose. Labels and cards say so.</p><small>checked 2026-12-22 | before: R11 SPECS-3.6 SPECS-3.7</small></div>
+<div class="pics"><a href="proof/roof.jpg"><img loading="lazy" src="proof/roof.jpg" alt="roof"></a><a href="proof/shell.jpg"><img loading="lazy" src="proof/shell.jpg" alt="shell"></a></div>
 </article>
 <h2>Accidents</h2>
 <article class="DONE" id="A1">
 <div><b>A1</b><i>DONE</i></div>
-<div><h3>The wave comes from the horizon, climbs the quay, floods the engines, and is gone when the words say so.</h3><p>Shallow water solved over the real ground. The ground is dry again when the words say so; the engine room stays full, as it did at Fukushima.</p><small>checked 2026-12-22 | before: S1</small></div>
+<div><h3>The wave comes from the horizon, climbs the quay, floods the engines, and is gone when the words say so.</h3><p>Shallow water solved over the real ground. It runs through the inlet and past the cut, floods the engines and is gone when the words say so; the engine room stays full, as it did at Fukushima.</p><small>checked 2026-12-22 | before: S1</small></div>
 <div class="pics"><a href="proof/wave.jpg"><img loading="lazy" src="proof/wave.jpg" alt="wave"></a><a href="proof/flood.jpg"><img loading="lazy" src="proof/flood.jpg" alt="flood"></a><a href="proof/dry.jpg"><img loading="lazy" src="proof/dry.jpg" alt="dry"></a></div>
 </article>
 <article class="DONE" id="A2">
 <div><b>A2</b><i>DONE</i></div>
-<div><h3>A roof explosion looks like one, and the damage stays.</h3><p>The dome is blown into 118 pieces by a rigid body simulation; the ruin, the pieces and the smoke stay for the rest of the run.</p><small>checked 2026-12-22 | before: SPECS-3.8</small></div>
-<div class="pics"><a href="proof/blast.jpg"><img loading="lazy" src="proof/blast.jpg" alt="blast"></a><a href="proof/broken.jpg"><img loading="lazy" src="proof/broken.jpg" alt="broken"></a></div>
+<div><h3>A roof explosion looks like one, the pieces fall under gravity and come to rest on something, and the damage stays.</h3><p>118 pieces, a rigid body simulation over the real roofs, yard, quay, sea bed and hill. None hangs in the air; those that fall in the inlet lie on its bed.</p><small>checked 2026-12-22 | before: SPECS-3.8</small></div>
+<div class="pics"><a href="proof/blast.jpg"><img loading="lazy" src="proof/blast.jpg" alt="blast"></a><a href="proof/broken.jpg"><img loading="lazy" src="proof/broken.jpg" alt="broken"></a><a href="proof/rubble.jpg"><img loading="lazy" src="proof/rubble.jpg" alt="rubble"></a></div>
 </article>
 <article class="DONE" id="A3">
 <div><b>A3</b><i>DONE</i></div>
@@ -141,6 +151,57 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <div><b>A9</b><i>DONE</i></div>
 <div><h3>In the passive station steam becomes rain on the cold steel and runs back to the core.</h3><p>Film on the shell, water standing on the floor up to the pipe.</p><small>checked 2026-12-22 | before: SPECS-3.7</small></div>
 <div class="pics"><a href="proof/rain.jpg"><img loading="lazy" src="proof/rain.jpg" alt="rain"></a></div>
+</article>
+<h2>Guidance</h2>
+<article class="DONE" id="E1">
+<div><b>E1</b><i>DONE</i></div>
+<div><h3>It is clear where to look: what the words speak of is lit, the rest is dimmed.</h3><p>Each chapter names its spot and its circuit; arrows run along that circuit only.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/heat.jpg"><img loading="lazy" src="proof/heat.jpg" alt="heat"></a><a href="proof/engines.jpg"><img loading="lazy" src="proof/engines.jpg" alt="engines"></a></div>
+</article>
+<article class="DONE" id="E2">
+<div><b>E2</b><i>DONE</i></div>
+<div><h3>The whole cycle can be followed on a normal day: heat, water, steam, electricity, sea.</h3><p>Nine steps, one sentence each. The steps on failure act: the reaction stops, the pumps stop, the pool takes over.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/heat.jpg"><img loading="lazy" src="proof/heat.jpg" alt="heat"></a><a href="proof/city.jpg"><img loading="lazy" src="proof/city.jpg" alt="city"></a><a href="proof/needs.jpg"><img loading="lazy" src="proof/needs.jpg" alt="needs"></a></div>
+</article>
+<article class="DONE" id="E3">
+<div><b>E3</b><i>DONE</i></div>
+<div><h3>When something breaks, the chain reaction that follows can be read.</h3><p>Five links at the top of each station. A fallen link carries its cause, and the ones it pulls down turn red after it.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/chain.jpg"><img loading="lazy" src="proof/chain.jpg" alt="chain"></a><a href="proof/valve.jpg"><img loading="lazy" src="proof/valve.jpg" alt="valve"></a></div>
+</article>
+<article class="DONE" id="E4">
+<div><b>E4</b><i>DONE</i></div>
+<div><h3>It is clear how the passive design saves the day.</h3><p>Its chain stops at the first link, &quot;not needed&quot;. Where the heat goes is written beside the name: the pool, then the outside air.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/gravity.jpg"><img loading="lazy" src="proof/gravity.jpg" alt="gravity"></a><a href="proof/shell.jpg"><img loading="lazy" src="proof/shell.jpg" alt="shell"></a></div>
+</article>
+<article class="DONE" id="E5">
+<div><b>E5</b><i>DONE</i></div>
+<div><h3>It is clear what stops the reaction and what the water is for.</h3><p>The step &quot;Heat you cannot switch off&quot;: rods stop the reaction in seconds, the leftover heat is what must be carried away for days.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/stop.jpg"><img loading="lazy" src="proof/stop.jpg" alt="stop"></a></div>
+</article>
+<article class="DONE" id="E6">
+<div><b>E6</b><i>DONE</i></div>
+<div><h3>One can see that the turbine makes electricity.</h3><p>A city across the bay, lit while the current flows along the lines and dark when it does not.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/city.jpg"><img loading="lazy" src="proof/city.jpg" alt="city"></a><a href="proof/dark.jpg"><img loading="lazy" src="proof/dark.jpg" alt="dark"></a></div>
+</article>
+<article class="DONE" id="E7">
+<div><b>E7</b><i>DONE</i></div>
+<div><h3>The two stations are read one after the other, not at once.</h3><p>One is lit and its sentence said, then the other, then both.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/engines.jpg"><img loading="lazy" src="proof/engines.jpg" alt="engines"></a><a href="proof/chain.jpg"><img loading="lazy" src="proof/chain.jpg" alt="chain"></a></div>
+</article>
+<article class="DONE" id="E8">
+<div><b>E8</b><i>DONE</i></div>
+<div><h3>The moments that matter are not missed, and one knows how fast the hours go by.</h3><p>Time slows for two seconds when a link falls. The line under the clock says how much passes in a second.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/chain.jpg"><img loading="lazy" src="proof/chain.jpg" alt="chain"></a></div>
+</article>
+<article class="DONE" id="E9">
+<div><b>E9</b><i>DONE</i></div>
+<div><h3>Anything can be clicked and says what it is; a pipe can be broken in one station or in both.</h3><p>A card with a name, a sentence and the buttons; the story waits while it is open. What the visitor broke stays labelled.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/card.jpg"><img loading="lazy" src="proof/card.jpg" alt="card"></a><a href="proof/break.jpg"><img loading="lazy" src="proof/break.jpg" alt="break"></a></div>
+</article>
+<article class="DONE" id="E10">
+<div><b>E10</b><i>DONE</i></div>
+<div><h3>The end shows why one held and the other did not.</h3><p>The same five links with the time at which each fell, and the same accident with the passive safety off, one press away.</p><small>checked 2026-12-22</small></div>
+<div class="pics"><a href="proof/verdict.jpg"><img loading="lazy" src="proof/verdict.jpg" alt="verdict"></a><a href="proof/verdict-off.jpg"><img loading="lazy" src="proof/verdict-off.jpg" alt="verdict-off"></a></div>
 </article>
 <h2>Views and controls</h2>
 <article class="DONE" id="V1">
@@ -182,7 +243,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <article class="DONE" id="S1">
 <div><b>S1</b><i>DONE</i></div>
 <div><h3>It is laid out for a phone, upright and on its side.</h3><p>Two stations one above the other when upright, side by side when flat.</p><small>checked 2026-12-22 | before: U1 SPECS-2.32</small></div>
-<div class="pics"><a href="proof/phone-tall.jpg"><img loading="lazy" src="proof/phone-tall.jpg" alt="phone-tall"></a><a href="proof/phone-wide.jpg"><img loading="lazy" src="proof/phone-wide.jpg" alt="phone-wide"></a></div>
+<div class="pics"><a href="proof/phone-tall.jpg"><img loading="lazy" src="proof/phone-tall.jpg" alt="phone-tall"></a><a href="proof/phone-wide.jpg"><img loading="lazy" src="proof/phone-wide.jpg" alt="phone-wide"></a><a href="proof/phone-story.jpg"><img loading="lazy" src="proof/phone-story.jpg" alt="phone-story"></a></div>
 </article>
 <article class="DONE" id="S2">
 <div><b>S2</b><i>DONE</i></div>
@@ -200,14 +261,14 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <div class="pics"></div>
 </article>
 <h2>Sound</h2>
-<article class="WATCH" id="N1">
-<div><b>N1</b><i>WATCH</i></div>
-<div><h3>Calm, natural sound with a soothing melody; no white noise.</h3><p>A recorded surf bed and a synthesised melody. Levels and spectrum were measured; no person has listened yet.</p><small>checked 2026-12-22 | before: U5 SPECS-2.24</small></div>
+<article class="DONE" id="N1">
+<div><b>N1</b><i>DONE</i></div>
+<div><h3>Calm, natural sound with a soothing melody; no white noise.</h3><p>The owner listened on 2026-12-22: &quot;Sound is perfect&quot;.</p><small>checked 2026-12-22 | before: U5 SPECS-2.24</small></div>
 <div class="pics"></div>
 </article>
-<article class="WATCH" id="N2">
-<div><b>N2</b><i>WATCH</i></div>
-<div><h3>Each phase of an accident has its sound, and a failure has an alarm.</h3><p>Every event of the runs maps to a sound. Not yet listened to.</p><small>checked 2026-12-22 | before: SPECS-4.1 SPECS-4.2</small></div>
+<article class="DONE" id="N2">
+<div><b>N2</b><i>DONE</i></div>
+<div><h3>Each phase of an accident has its sound, and a failure has an alarm.</h3><p>Every event of the runs maps to a sound. The owner listened on 2026-12-22: &quot;Sound is perfect&quot;.</p><small>checked 2026-12-22 | before: SPECS-4.1 SPECS-4.2</small></div>
 <div class="pics"></div>
 </article>
 <h2>Process</h2>

@@ -21,10 +21,10 @@
   "status": "WATCH",
   "verified": "2026-12-22",
   "req": "A 14 year old understands it. No fluff, minimal words.",
-  "check": "One title and one sentence for each side at any moment, a name and a state on each machine. Not yet tried on a 14 year old.",
+  "check": "One title, one short sentence at a time, the rest of the picture dimmed, a chain of five links at the top. A reviewer who had not seen it was asked to be hard on it, and its ten ideas are built (E1 to E10). Not yet tried on a 14 year old.",
   "proof": [
-   "day",
-   "melt"
+   "heat",
+   "chain"
   ],
   "was": [
    "SPECS-1.3",
@@ -37,10 +37,10 @@
   "status": "DONE",
   "verified": "2026-12-22",
   "req": "Normal operation comes first, then each failure, clearly separated.",
-  "check": "Every run opens on a normal day; the failures are marks on the time line that can be clicked.",
+  "check": "The normal day is a tour of nine steps. Every accident opens on a normal day; the failures are marks on the time line that can be clicked.",
   "proof": [
    "day",
-   "loop"
+   "heat"
   ],
   "was": [
    "SPECS-1.6"
@@ -67,7 +67,7 @@
   "status": "DONE",
   "verified": "2026-12-22",
   "req": "The outcomes agree with what really happened.",
-  "check": "node src/sim/test.mjs: 1808 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.",
+  "check": "node src/sim/test.mjs: 5374 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.",
   "proof": [
    "verdict"
   ],
@@ -164,6 +164,32 @@
   "was": [
    "SPECS-3.2"
   ]
+ },
+ {
+  "id": "L6",
+  "area": "Liquids",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "Water has a top: turn the camera and the pool, the tank and the reactor are full to the back, not a thin sheet.",
+  "check": "Every open water has a surface at its level that runs back into its vessel.",
+  "proof": [
+   "tops",
+   "tank"
+  ],
+  "was": []
+ },
+ {
+  "id": "L7",
+  "area": "Liquids",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "The pipes at the right of the passive reactor are full, and it is clear why nothing moves in them.",
+  "check": "They are the emergency circuit: full of water behind a shut valve. The labels say so, and the water moves as soon as the valve opens.",
+  "proof": [
+   "standby",
+   "gravity"
+  ],
+  "was": []
  },
  {
   "id": "M1",
@@ -269,7 +295,7 @@
   "status": "DONE",
   "verified": "2026-12-22",
   "req": "Cold sea water comes in, warm water goes back, and it is clear where the heat went.",
-  "check": "Two separate lines from the sea to the condenser and back, labelled, with the second one warmer.",
+  "check": "Two separate lines from the sea to the condenser and back, labelled, with the second one warmer. The water moves all the way, from the inlet to the tubes and back.",
   "proof": [
    "sea"
   ],
@@ -283,10 +309,11 @@
   "area": "Machines and joints",
   "status": "DONE",
   "verified": "2026-12-22",
-  "req": "The passive station shows its three helpers: the pool, the roof water and the outside air.",
-  "check": "Pool above the reactor, roof tank, air going in at the shoulder, up along the steel and out at the top.",
+  "req": "The passive station shows its three helpers, the pool, the roof water and the outside air, and says how much is left and what fills them again.",
+  "check": "Pool above the reactor, roof tank with its level, water down the steel, air up along it. The pool refills itself with the rain from the shell; the roof tank lasts three days and is then filled from a hose. Labels and cards say so.",
   "proof": [
-   "roof"
+   "roof",
+   "shell"
   ],
   "was": [
    "R11",
@@ -300,7 +327,7 @@
   "status": "DONE",
   "verified": "2026-12-22",
   "req": "The wave comes from the horizon, climbs the quay, floods the engines, and is gone when the words say so.",
-  "check": "Shallow water solved over the real ground. The ground is dry again when the words say so; the engine room stays full, as it did at Fukushima.",
+  "check": "Shallow water solved over the real ground. It runs through the inlet and past the cut, floods the engines and is gone when the words say so; the engine room stays full, as it did at Fukushima.",
   "proof": [
    "wave",
    "flood",
@@ -315,11 +342,12 @@
   "area": "Accidents",
   "status": "DONE",
   "verified": "2026-12-22",
-  "req": "A roof explosion looks like one, and the damage stays.",
-  "check": "The dome is blown into 118 pieces by a rigid body simulation; the ruin, the pieces and the smoke stay for the rest of the run.",
+  "req": "A roof explosion looks like one, the pieces fall under gravity and come to rest on something, and the damage stays.",
+  "check": "118 pieces, a rigid body simulation over the real roofs, yard, quay, sea bed and hill. None hangs in the air; those that fall in the inlet lie on its bed.",
   "proof": [
    "blast",
-   "broken"
+   "broken",
+   "rubble"
   ],
   "was": [
    "SPECS-3.8"
@@ -422,6 +450,135 @@
   "was": [
    "SPECS-3.7"
   ]
+ },
+ {
+  "id": "E1",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "It is clear where to look: what the words speak of is lit, the rest is dimmed.",
+  "check": "Each chapter names its spot and its circuit; arrows run along that circuit only.",
+  "proof": [
+   "heat",
+   "engines"
+  ],
+  "was": []
+ },
+ {
+  "id": "E2",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "The whole cycle can be followed on a normal day: heat, water, steam, electricity, sea.",
+  "check": "Nine steps, one sentence each. The steps on failure act: the reaction stops, the pumps stop, the pool takes over.",
+  "proof": [
+   "heat",
+   "city",
+   "needs"
+  ],
+  "was": []
+ },
+ {
+  "id": "E3",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "When something breaks, the chain reaction that follows can be read.",
+  "check": "Five links at the top of each station. A fallen link carries its cause, and the ones it pulls down turn red after it.",
+  "proof": [
+   "chain",
+   "valve"
+  ],
+  "was": []
+ },
+ {
+  "id": "E4",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "It is clear how the passive design saves the day.",
+  "check": "Its chain stops at the first link, \"not needed\". Where the heat goes is written beside the name: the pool, then the outside air.",
+  "proof": [
+   "gravity",
+   "shell"
+  ],
+  "was": []
+ },
+ {
+  "id": "E5",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "It is clear what stops the reaction and what the water is for.",
+  "check": "The step \"Heat you cannot switch off\": rods stop the reaction in seconds, the leftover heat is what must be carried away for days.",
+  "proof": [
+   "stop"
+  ],
+  "was": []
+ },
+ {
+  "id": "E6",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "One can see that the turbine makes electricity.",
+  "check": "A city across the bay, lit while the current flows along the lines and dark when it does not.",
+  "proof": [
+   "city",
+   "dark"
+  ],
+  "was": []
+ },
+ {
+  "id": "E7",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "The two stations are read one after the other, not at once.",
+  "check": "One is lit and its sentence said, then the other, then both.",
+  "proof": [
+   "engines",
+   "chain"
+  ],
+  "was": []
+ },
+ {
+  "id": "E8",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "The moments that matter are not missed, and one knows how fast the hours go by.",
+  "check": "Time slows for two seconds when a link falls. The line under the clock says how much passes in a second.",
+  "proof": [
+   "chain"
+  ],
+  "was": []
+ },
+ {
+  "id": "E9",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "Anything can be clicked and says what it is; a pipe can be broken in one station or in both.",
+  "check": "A card with a name, a sentence and the buttons; the story waits while it is open. What the visitor broke stays labelled.",
+  "proof": [
+   "card",
+   "break"
+  ],
+  "was": []
+ },
+ {
+  "id": "E10",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-22",
+  "req": "The end shows why one held and the other did not.",
+  "check": "The same five links with the time at which each fell, and the same accident with the passive safety off, one press away.",
+  "proof": [
+   "verdict",
+   "verdict-off"
+  ],
+  "was": []
  },
  {
   "id": "V1",
@@ -544,7 +701,8 @@
   "check": "Two stations one above the other when upright, side by side when flat.",
   "proof": [
    "phone-tall",
-   "phone-wide"
+   "phone-wide",
+   "phone-story"
   ],
   "was": [
    "U1",
@@ -598,10 +756,10 @@
  {
   "id": "N1",
   "area": "Sound",
-  "status": "WATCH",
+  "status": "DONE",
   "verified": "2026-12-22",
   "req": "Calm, natural sound with a soothing melody; no white noise.",
-  "check": "A recorded surf bed and a synthesised melody. Levels and spectrum were measured; no person has listened yet.",
+  "check": "The owner listened on 2026-12-22: \"Sound is perfect\".",
   "proof": [],
   "was": [
    "U5",
@@ -611,10 +769,10 @@
  {
   "id": "N2",
   "area": "Sound",
-  "status": "WATCH",
+  "status": "DONE",
   "verified": "2026-12-22",
   "req": "Each phase of an accident has its sound, and a failure has an alarm.",
-  "check": "Every event of the runs maps to a sound. Not yet listened to.",
+  "check": "Every event of the runs maps to a sound. The owner listened on 2026-12-22: \"Sound is perfect\".",
   "proof": [],
   "was": [
    "SPECS-4.1",

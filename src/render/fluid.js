@@ -17,7 +17,12 @@ export const R = {
   roof: 9,
   cellar: 10,
   feed: 11,
+  poolup: 12,
+  pooldown: 13,
+  drain: 14,
+  inject: 15,
 };
+const NR = 16;
 const FS = 'in vec3 position; out vec2 vU; void main() { vU = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const tri = new THREE.BufferGeometry();
 tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -45,8 +50,11 @@ export class Pass {
 }
 
 const FIELD = /* glsl */ `
-uniform sampler2D tA, tB, tM, tR; uniform vec4 uR0[12]; uniform vec4 uR1[12]; uniform vec4 uQ; uniform vec4 uScale; uniform vec4 uWin; // u0,y0,w,h
+uniform sampler2D tA, tB, tM, tR; uniform vec4 uR0[${NR}]; uniform vec4 uR1[${NR}]; uniform vec4 uQ; uniform vec4 uScale; uniform vec4 uWin; // u0,y0,w,h
 int region(vec2 f) { return int(texture(tR, f).r * 255. + .5); }
+// how high the water stands in region r at x: sea water inside a pipe is not at the level of the sea
+bool inlet(int r, float x) { return r == 5 && x < 12.65; }
+float level(int r, float x) { return r == 5 && x > 12.65 ? uR1[5].z : uR0[r].x; }
 vec2 dec(vec2 a) { return a * abs(a); }
 // metres a second on the cut at field coordinate f
 vec2 velocity(vec2 f, int r) { vec4 a = texture(tA, f), b = texture(tB, f); vec2 v = dec(a.xy) * uScale.x * uR1[r].y;
@@ -62,7 +70,7 @@ const SIM =
   /* glsl */ `
 uniform sampler2D tD; uniform float uDt; in vec2 vU; out vec4 o;
 void main() { vec2 p = uWin.xy + vU * uWin.zw; int r = region(vU); if (r == 0) { o = vec4(.5, .5, 0., 0.); return; }
-  float d = (texture(tM, vU).g * 255. - 128.) / 63.5; vec2 v = velocity(vU, r); float sp = length(v), boil = uR0[r].w, lev = uR0[r].x;
+  float d = (texture(tM, vU).g * 255. - 128.) / 63.5; vec2 v = velocity(vU, r); float sp = length(v), boil = uR0[r].w, lev = level(r, p.x);
   // eddies: curl noise that grows with the speed and with boiling, and dies at the walls
   vec2 q = p * .55; float t = uTime * .22, e = .35; float amp = (.10 + sp * .16 + boil * .9) * smoothstep(0., .7, d);
   float a = no(q + vec2(0, e) + t) - no(q - vec2(0, e) + t), b = no(q + vec2(e, 0) + t) - no(q - vec2(e, 0) + t); v += vec2(a, -b) * amp * 2.6;
@@ -95,41 +103,43 @@ void main() {
     if (pool || hole || drip) { vec2 q = p * 1.5; float cr = no(q + uTime * .10) * .6 + no(q * 2.7 - uTime * .13) * .4, h = pool ? smoothstep(.30, .66, cr + .35 * smoothstep(-4., top, p.y) - .12) : .9; if (!pool) h = .45 + .55 * no(vec2(x * 9., p.y * 1.2 + uTime * 4.)); vec3 L = mix(vec3(.34, .030, .004), vec3(3.2, .98, .10), h) * (pool ? 1. : 1.1); L += vec3(2.6, .9, .1) * (pool ? smoothstep(.16, .0, top - p.y) : 0.); o = vec4(L, 1.); return; } }
   if (r == 0) discard; vec4 M = texture(tM, f); float d = (M.g * 255. - 128.) / 63.5; if (d < -.055) discard;
   vec2 uv = gl_FragCoord.xy / uRes; float zs = texture(tDepth, uv).r; if (zs < gl_FragCoord.z - 1e-6) discard;
-  vec3 V = normalize(vP - cameraPosition), W = refract(V, vec3(0, 0, 1), .752); float lev = uR0[r].x, boil = uR0[r].w, px = length(fwidth(p));
+  vec3 V = normalize(vP - cameraPosition), W = refract(V, vec3(0, 0, 1), .752); float lev = level(r, p.x), boil = uR0[r].w, px = length(fwidth(p));
   vec4 D = texture(tD, f); vec2 t2 = vec2(uWin.z, uWin.w) ; vec2 e = vec2(.16) / uWin.zw;
   // look into the depth: the same dye read further along the ray, as if it filled the bore
   vec2 par = vec2(W.x * uMirror, W.y) / max(-W.z, .3); vec4 D1 = texture(tD, f + (par * .35) / uWin.zw), D2 = texture(tD, f + (par * 1.0 + vec2(.21, .33)) / uWin.zw);
-  float wav = 0.; if (r == 5) { vec2 w = texture(tWave, (vec2(vP.x, -.6) - uWaveWin.xy) / uWaveWin.zw).rg; lev = w.r; }
-  float wob = (no(vec2(p.x * 1.3, uTime * 1.1)) - .5) * (.06 + boil * .5) + (no(vec2(p.x * 3.7, uTime * 2.3)) - .5) * (.03 + boil * .22); if (r != 5) lev += wob * smoothstep(0., .4, d);
+  bool open_ = inlet(r, p.x); if (open_) { vec2 w = texture(tWave, (vec2(vP.x, -.6) - uWaveWin.xy) / uWaveWin.zw).rg; lev = w.r; }
+  float wob = (no(vec2(p.x * 1.3, uTime * 1.1)) - .5) * (.06 + boil * .5) + (no(vec2(p.x * 3.7, uTime * 2.3)) - .5) * (.03 + boil * .22); if (!open_) lev += wob * smoothstep(0., .4, d);
   bool full = r == 3 || r == 8 || lev > 90.; float under = lev - p.y; bool wet = (r != 3 && r != 8) && (lev > 90. || under > 0.);
   vec2 g = vec2(texture(tD, f + vec2(e.x, 0)).r - texture(tD, f - vec2(e.x, 0)).r, texture(tD, f + vec2(0, e.y)).r - texture(tD, f - vec2(0, e.y)).r);
   float sp = length(velocity(f, r)); vec3 amb = uAmb;
   float edge = smoothstep(-.055, .02 + px, d);
   if (wet) {
     vec2 off = g * vec2(uMirror, 1.) * (.10 + .12 * min(sp / 5., 1.)) / (px * .7071 * uRes); float z2 = texture(tDepth, uv + off).r; if (z2 < gl_FragCoord.z) { off = vec2(0); z2 = zs; }
-    vec3 bg = texture(tScene, uv + off).rgb; float Lz = clamp(-world(uv, z2).z, 0., r == 5 ? 60. : 9.) / max(-W.z, .35);
+    vec3 bg = texture(tScene, uv + off).rgb; float Lz = clamp(-world(uv, z2).z, 0., open_ ? 60. : 9.) / max(-W.z, .35);
     float gT = texture(tM, f + vec2(g.y, g.x) * .9 / uWin.zw).b; float T = mix(uR0[r].y, uR0[r].z, gT) + (D2.g - .5) * .05 * (.3 + abs(uR0[r].z - uR0[r].y));
-    vec3 c = pal(T); if (r == 10) c = mix(c, vec3(.10, .115, .10), .75); if (r == 5 && f.x * uWin.z + uWin.x < 12.7) c = mix(c, vec3(.006, .15, .215), .7); float k = r == 5 ? .055 : r == 4 ? .20 : .26; vec3 sig = k * (1.35 - normalize(c + .02)) * 1.25; vec3 tr = exp(-sig * Lz);
-    float dep = lev > 90. ? 1. : clamp(under, 0., 30.); vec3 li = amb * (r == 5 ? exp(-dep * vec3(.16, .075, .05)) * 1.25 : vec3(1.)); 
+    vec3 c = pal(T); if (r == 10) c = mix(c, vec3(.10, .115, .10), .75); if (open_) c = mix(c, vec3(.006, .15, .215), .7); float k = open_ ? .055 : r == 4 ? .20 : .26; vec3 sig = k * (1.35 - normalize(c + .02)) * 1.25; vec3 tr = exp(-sig * Lz);
+    float dep = lev > 90. ? 1. : clamp(under, 0., 30.); vec3 li = amb * (open_ ? exp(-dep * vec3(.16, .075, .05)) * 1.25 : vec3(1.)); 
     float str = (D.r - .5) * .9 + (D1.r - .5) * .7 + (D2.g - .5) * .5; float br = 1. + str * (.62 + .75 * min(sp / 6., 1.));
     // light through moving water draws a web on what stands behind it
-    float ca = pow(1. - abs(sin((D2.r + D2.g * .7) * 9. + p.x * .7)), 5.) * .35 * exp(-Lz * .12); bg *= 1. + ca * (r == 5 || r == 6 ? 1.6 : .6);
+    float ca = pow(1. - abs(sin((D2.r + D2.g * .7) * 9. + p.x * .7)), 5.) * .35 * exp(-Lz * .12); bg *= 1. + ca * (open_ || r == 6 ? 1.6 : .6);
     vec3 col = bg * tr + c * li * br * (1. - exp(-(k * 1.5 + .12) * (Lz + .25))) * 1.35;
     col += (c * .5 + .06) * li * pow(clamp(D.r * 1.15 - .1, 0., 1.), 6.) * min(sp / 3., 1.) * 1.1;               // quick water catches the light
     if (r == 1) { vec2 q = p - uCore.xy; float a = smoothstep(uCore.z + 1.1, uCore.z - .7, abs(q.x)) * smoothstep(uCore.w + 1.2, uCore.w - .8, abs(q.y)); float gl = uFission * a * (.80 + .45 * (D1.g - .5)); col = mix(col, col * vec3(.16, .34, .80), min(gl, 1.) * .80) + vec3(.004, .105, .78) * gl; col += vec3(1.0, .23, .03) * uHeat.x * a * .6; }
-    if (r == 5) { float ray = no(vec2(p.x * uMirror * .5 + p.y * .28 + uTime * .06, uTime * .1)) * no(vec2(p.x * uMirror * 1.3 + p.y * .7 - uTime * .1, 3.)); col += amb * vec3(.10, .32, .36) * ray * exp(-dep * .13) * .8; }
+    if (open_) { float ray = no(vec2(p.x * uMirror * .5 + p.y * .28 + uTime * .06, uTime * .1)) * no(vec2(p.x * uMirror * 1.3 + p.y * .7 - uTime * .1, 3.)); col += amb * vec3(.10, .32, .36) * ray * exp(-dep * .13) * .8; }
     float line = lev > 90. ? 0. : smoothstep(.10 + px, .0, under) ; col = mix(col, (c * .6 + .32) * li * 1.3, line * .75); col += li * .10 * exp(-under * 2.2) * step(lev, 90.);
     // a fold of shade where water meets its wall
     col *= mix(.72, 1., smoothstep(-.02, .30, d)); o = vec4(col, edge); return;
   }
   // the steel shell of the passive station: tank water runs down its outside, steam turns to rain on its inside
-  if (uFilm.x + uFilm.y > .01 && (r == 7 || r == 8) && p.y > -3.6) { vec2 q = vec2(abs(p.x - 71.), p.y - 37.), R = r == 8 ? vec2(18.55, 10.85) : vec2(18.2, 10.5); float k = length(q / R), sd = q.y < 0. ? q.x - R.x : k * (k - 1.) / length(q / (R * R)); sd = r == 8 ? sd : -sd; float am = r == 8 ? uFilm.x : uFilm.y, th = r == 8 ? .34 : .26;
-    if (am > .01 && sd > -.12 && sd < th) { float s = q.y < 0. ? 24. - q.y : q.x * 1.25, n1 = no(vec2(s * 1.5 - uTime * 6., 3.)) * .6 + no(vec2(s * 4.1 - uTime * 9., 9.)) * .4; float a2 = am * smoothstep(th * (.45 + .55 * n1), 0., sd) * (r == 8 ? .92 : .35 + .6 * n1); vec3 c2 = pal(.20) * amb * 1.5 + vec3(.62, .80, .92) * amb * pow(n1, 3.) * .9; o = vec4(mix(texture(tScene, uv).rgb, c2, clamp(a2, 0., 1.)), edge); if (a2 > .15) return; } }
+  if (uFilm.x + uFilm.y > .01 && (r == 7 || r == 8) && p.y > -3.6) { vec2 q = vec2(abs(p.x - 71.), p.y - 37.), R = r == 8 ? vec2(18.55, 10.85) : vec2(18.2, 10.5); float k = length(q / R), sd = q.y < 0. ? q.x - R.x : k * (k - 1.) / length(q / (R * R)); sd = r == 8 ? sd : -sd; float am = r == 8 ? uFilm.x : uFilm.y, th = r == 8 ? .62 : .36; vec3 lit = max(amb, vec3(.30, .34, .38));
+    if (am > .01 && sd > -.12 && sd < th) { float s = q.y < 0. ? 24. - q.y : q.x * 1.25, n1 = no(vec2(s * 1.5 - uTime * 6., 3.)) * .6 + no(vec2(s * 4.1 - uTime * 9., 9.)) * .4; float a2 = am * smoothstep(th * (.45 + .55 * n1), 0., sd) * (r == 8 ? .96 : .45 + .55 * n1); vec3 c2 = pal(.16) * lit * 2.1 + vec3(.62, .80, .92) * lit * pow(n1, 3.) * 1.3; if (a2 > .12) { o = vec4(c2, clamp(a2, 0., 1.) * edge); return; } } }
   // gas: steam, fog in the containment, the air that carries the heat away
-  float den = uR1[r].x; if (den < .003) discard; vec3 bg = texture(tScene, uv).rgb; float Lz = clamp(-world(uv, zs).z, .2, r == 7 ? 22. : 4.);
+  float den = uR1[r].x; if (den < .003 && r != 8) discard; float Lz = clamp(-world(uv, zs).z, .2, r == 7 ? 22. : 4.);
   float n = clamp(.5 + (D.r - .5) * 1.15 + (D1.g - .5) * 1.1 + (D2.r - .5) * .7, 0., 1.6); float a, sh = .72 + .5 * (D.g - D1.r) + .25;
-  if (r == 7) { float up = smoothstep(-6., 46., p.y), m = no(p * .16 + vec2(D.r, D.g) * .8 + uTime * .05) * .6 + no(p * .37 - uTime * .07 + D1.rg * .6) * .4; n = mix(m, n, .28); a = 1. - exp(-den * (.30 + 1.0 * up) * (.25 + 1.5 * n) * (.35 + Lz * .075)); sh = .80 + .35 * m + .1 * D.g; if (uBlown > .5) a *= smoothstep(38., 31., p.y); } else if (r == 8) { a = den * smoothstep(.40, 1.05, n) * .38; } else a = 1. - exp(-den * n * n * (.55 + Lz * .32));
-  vec3 sc = r == 8 ? mix(vec3(.35, .75, 1.), vec3(1., .72, .5), M.b * uR0[8].z) : vec3(.93, .95, .97); vec3 col = sc * (amb * 1.05 + uGlow * .25 * float(r == 7)) * sh; if (r == 3 || r == 4) col = mix(col, col * vec3(1.04, .99, .95), M.b); o = vec4(mix(bg, col, clamp(a, 0., .97)), edge * step(.001, a)); 
+  if (r == 7) { float up = smoothstep(-6., 46., p.y), m = no(p * .16 + vec2(D.r, D.g) * .8 + uTime * .05) * .6 + no(p * .37 - uTime * .07 + D1.rg * .6) * .4; n = mix(m, n, .28); a = 1. - exp(-den * (.30 + 1.0 * up) * (.25 + 1.5 * n) * (.35 + Lz * .075)); sh = .80 + .35 * m + .1 * D.g; if (uBlown > .5) a *= smoothstep(38., 31., p.y); } else if (r == 8) { a = mix(.46, .60, den) + den * smoothstep(.45, 1.05, n) * .34; } else a = 1. - exp(-den * n * n * (.55 + Lz * .32));
+  vec3 sc = vec3(.93, .95, .97); vec3 col = sc * (amb * 1.05 + uGlow * .25 * float(r == 7)) * sh; if (r == 3 || r == 4) col = mix(col, col * vec3(1.04, .99, .95), M.b);
+  // the air in the gap: cool and blue where it comes in, warm where it leaves
+  if (r == 8) { float T = uR0[r].z * smoothstep(20., 58., p.y) * step(abs(p.x - 71.), 19.4); vec3 A = max(amb, vec3(.22, .25, .29)); col = mix(vec3(.36, .50, .62), vec3(.80, .62, .48), T * .8) * A * (.80 + .5 * den * (n - .4)); } o = vec4(col, edge * clamp(a, 0., .97));
 }`;
 
 const PSIM =
@@ -139,19 +149,19 @@ const PSIM =
 uniform sampler2D tP; uniform float uDt, uSeed; in vec2 vU; out vec4 o; // x, y, age, life
 void main() { vec4 s = texture(tP, vU); vec2 f = (s.xy - uWin.xy) / uWin.zw; int r = region(f); float d = (texture(tM, f).g * 255. - 128.) / 63.5; s.z += uDt; bool dead = s.z > s.w || r == 0 || d < .05;
   if (dead) { vec2 k = vU * 517.3 + uSeed; f = vec2(h2(k), h2(k + 17.7)); s.xy = uWin.xy + f * uWin.zw; s.z = 0.; s.w = .8 + 2.6 * h2(k + 5.1); r = region(f); d = (texture(tM, f).g * 255. - 128.) / 63.5; if (r == 0 || r == 7 || r == 10 || d < .1) s.w = 0.; o = s; return; }
-  vec2 v = velocity(f, r); float boil = uR0[r].w, lev = uR0[r].x; bool bub = h2(vU * 91.7) < .55 && boil > .02 && s.y < lev && (r != 1 || texture(tM, f).b > .42 || (abs(s.x - 74.5) < 2.9 && s.y > 4.4 && s.y < 12.6)); if (bub) v.y += (1.1 + 1.6 * h2(vU * 33.1)) * step(.0, boil); v += (vec2(no(s.xy * .8 + uTime * .4), no(s.xy * .8 + 40. - uTime * .4)) - .5) * (.4 + length(v) * .22 + boil);
+  vec2 v = velocity(f, r); float boil = uR0[r].w, lev = level(r, s.x); bool bub = h2(vU * 91.7) < .55 && boil > .02 && s.y < lev && (r != 1 || texture(tM, f).b > .42 || (abs(s.x - 74.5) < 2.9 && s.y > 4.4 && s.y < 12.6)); if (bub) v.y += (1.1 + 1.6 * h2(vU * 33.1)) * step(.0, boil); v += (vec2(no(s.xy * .8 + uTime * .4), no(s.xy * .8 + 40. - uTime * .4)) - .5) * (.4 + length(v) * .22 + boil);
   s.xy += v * uDt; if (s.y > lev - .05 && r != 3 && r != 8) s.w = 0.; o = s; }`;
 const PV =
   T_ +
   FIELD +
   /* glsl */ `
 in vec3 position; in float gl_id; uniform sampler2D tP; uniform float uN, uMirror, uSize, uPx; uniform vec3 uCam; uniform mat4 viewMatrix, projectionMatrix; out vec2 vQ; out float vA, vK; flat out int vR; out float vG;
-void main() { int i = gl_InstanceID, n = int(uN); ivec2 c = ivec2(i % n, i / n); vec4 s = texelFetch(tP, c, 0); vec2 f = (s.xy - uWin.xy) / uWin.zw; int r = region(f); vec2 v = velocity(f, r); float sp = length(v), boil = uR0[r].w; vR = r; vG = texture(tM, f).b; vec2 id = (vec2(c) + .5) / uN; bool bub = h2(id * 91.7) < .55 && boil > .02 && s.y < uR0[r].x && (r != 1 || texture(tM, f).b > .42 || (abs(s.x - 74.5) < 2.9 && s.y > 4.4 && s.y < 12.6)); vK = bub ? 1. : 0.;
-  float a = s.w > 0. ? smoothstep(0., .25, s.z) * smoothstep(s.w, s.w - .4, s.z) : 0.; bool gas = r == 3 || r == 8 || s.y > uR0[r].x; float dist = length(vec3(s.x * uMirror, s.y, 0.) - uCam), pxm = dist * uPx; float dn = gas ? uR1[r].x : 1.; vA = a * (bub ? min(boil * 1.6, 1.) * .8 : gas ? min(dn, 1.) * .16 : smoothstep(r == 5 && s.x < 12.8 ? .9 : .12, r == 5 && s.x < 12.8 ? 4. : 1.6, sp) * .5);
+void main() { int i = gl_InstanceID, n = int(uN); ivec2 c = ivec2(i % n, i / n); vec4 s = texelFetch(tP, c, 0); vec2 f = (s.xy - uWin.xy) / uWin.zw; int r = region(f); vec2 v = velocity(f, r); float sp = length(v), boil = uR0[r].w; vR = r; vG = texture(tM, f).b; vec2 id = (vec2(c) + .5) / uN; bool bub = h2(id * 91.7) < .55 && boil > .02 && s.y < level(r, s.x) && (r != 1 || texture(tM, f).b > .42 || (abs(s.x - 74.5) < 2.9 && s.y > 4.4 && s.y < 12.6)); vK = bub ? 1. : 0.;
+  float a = s.w > 0. ? smoothstep(0., .25, s.z) * smoothstep(s.w, s.w - .4, s.z) : 0.; bool gas = r == 3 || r == 8 || s.y > level(r, s.x); float dist = length(vec3(s.x * uMirror, s.y, 0.) - uCam), pxm = dist * uPx; float dn = gas ? uR1[r].x : 1.; vA = a * (bub ? min(boil * 1.6, 1.) * .8 : gas ? min(dn, 1.) * .16 : smoothstep(r == 5 && s.x < 12.8 ? .9 : .12, r == 5 && s.x < 12.8 ? 4. : 1.6, sp) * .5);
   vec2 dir = sp > .02 ? v / sp : vec2(1, 0); float w = (bub ? .05 + .09 * h2(id * 7.3) : gas ? .16 : .016 + .014 * h2(id * 3.1)) * uSize; float w0 = w; w = max(w, pxm * (bub ? 1.1 : .62)); if (!bub) vA *= clamp(w0 / w, .30, 1.); if (r == 8) { w = max(.03, pxm * .5); vA *= mix(1.1, .22, smoothstep(.04, .15, pxm)); } float len = bub ? w : w + min(sp * (r == 8 ? .28 : gas ? .06 : .055), r == 8 ? 3.2 : 1.5); vec2 q = position.xy; vQ = q; vec2 e = dir * q.x * len + vec2(-dir.y, dir.x) * q.y * w; vec3 P = vec3((s.x + e.x) * uMirror, s.y + e.y, -.03); if (vA < .01) P.y = -999.; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`;
 const PF = /* glsl */ `
 precision highp float; precision highp int; in vec2 vQ; in float vA, vK, vG; flat in int vR; uniform vec3 uAmb; out vec4 o;
-void main() { float q = dot(vQ, vQ); if (q > 1.) discard; float a = vK > .5 ? (smoothstep(.35, .85, q) * smoothstep(1., .85, q) * .8 + .16 + .7 * smoothstep(.10, .0, dot(vQ - vec2(-.35, .4), vQ - vec2(-.35, .4)))) : pow(1. - q, 1.5); vec3 tint = vR == 8 ? mix(vec3(.45, .80, 1.), vec3(1., .74, .52), vG) : vec3(.82, .92, 1.); o = vec4((tint * uAmb + tint * (vR == 8 ? .25 : .06)) * vA * a, 0.); }`;
+void main() { float q = dot(vQ, vQ); if (q > 1.) discard; float a = vK > .5 ? (smoothstep(.35, .85, q) * smoothstep(1., .85, q) * .8 + .16 + .7 * smoothstep(.10, .0, dot(vQ - vec2(-.35, .4), vQ - vec2(-.35, .4)))) : pow(1. - q, 1.5); vec3 tint = vR == 8 ? vec3(.86, .92, .96) : vec3(.82, .92, 1.); o = vec4((tint * uAmb + tint * (vR == 8 ? .25 : .06)) * vA * a, 0.); }`;
 
 export class Fluid {
   constructor(renderer, f, unit, shared, quality = 1) {
@@ -178,8 +188,8 @@ export class Fluid {
           magFilter: THREE.NearestFilter,
         }),
     );
-    this.R0 = Array.from({ length: 12 }, () => new THREE.Vector4(99, 0, 0, 0));
-    this.R1 = Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0));
+    this.R0 = Array.from({ length: NR }, () => new THREE.Vector4(99, 0, 0, 0));
+    this.R1 = Array.from({ length: NR }, () => new THREE.Vector4(0, 0, 0, 0));
     this.Q = new THREE.Vector4();
     const base = (this.base = {
       tA: { value: f.A },

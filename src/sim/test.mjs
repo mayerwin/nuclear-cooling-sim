@@ -348,7 +348,7 @@ const checkRun = (name, r, full = true) => {
       e.id,
     );
   }
-  between(r.chapters.length, 5, 8, `${name}: 5 to 8 chapters`);
+  between(r.chapters.length, 5, name === 'normal' ? 11 : 10, `${name}: 5 to 10 (the tour 11) chapters`);
   ok(r.chapters[0].t === 0, `${name}: the story starts on a normal day`);
   for (const [i, c] of r.chapters.entries()) {
     ok(

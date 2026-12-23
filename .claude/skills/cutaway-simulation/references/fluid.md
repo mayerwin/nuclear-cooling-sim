@@ -44,6 +44,11 @@ Any mixture still obeys continuity. On top:
    written each frame by `World.apply`. That function is the whole bridge from
    model to picture. Keep it in one place.
 
+5. **Tops** (`src/render/tops.js`): the section is a sheet. As soon as the camera
+   rises the viewer sees that. Every open water (vessel, pool, tank, roof) needs
+   a flat surface at its level that runs back into the vessel, with the same
+   colour and ripples.
+
 ## Colour
 
 `pal(t)` is the only function that makes a colour, and it takes a temperature.
@@ -59,6 +64,10 @@ pipes that meet can never disagree.
   depth and fall back to no offset.
 - Very fast flows in thin pipes alias into noise. Fade the streaks by their size
   in pixels.
+- A pipe that waits is full of water, still, behind a shut valve. Drawn empty,
+  or full only to the level of the vessel beside it, it reads as a mistake.
+- A circuit that crosses from the field to something else (the open sea, tubes)
+  must be fed right up to the joint, or the flow seems to stop half way.
 - Keep the field's units (m/s per unit of area flow) in its JSON.
 
 ## Open water
@@ -66,4 +75,6 @@ pipes that meet can never disagree.
 `src/render/sea.js` is a separate thing: shallow-water equations on a 400 x 108
 grid over the site's real height map (rasterised from the same meshes at start
 up). A wave is a changed height at the far edge. It climbs the quay, goes round
-buildings and drains by itself.
+buildings and drains by itself. Where the world is cut the water must run out,
+not bounce: with a wall there the wave climbed the slot between the buildings to
+three times its height. The cut face of the wave is a sheet of its own.

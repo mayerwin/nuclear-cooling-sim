@@ -17,8 +17,11 @@ const act = (t, who, change, id, kind, text) => ({ t, who, change, id, kind, tex
 // off: what the right station says instead when its passive safety is switched off
 const page = (at, title, active, passive, off = passive) => ({ at, title, active, passive, off });
 
-const NORMAL_A = 'Pumps carry the reactor’s heat to a boiler, a turbine and the sea.';
-const NORMAL_P = 'The same job, but a big pool of water waits above the reactor.';
+// one sentence for both stations; off: when the passive safety is switched off
+// play: a small run of its own that the picture shows while the sentence is read, so the tour can act
+const step = (at, look, title, one, off, play) => ({ at, title, one, off, look, play, active: '', passive: '' });
+// how every accident opens: what to expect, in one breath
+const calm = (next) => step(0, 'day', 'A normal day', 'Both stations run at full power. ' + next);
 
 export const SCENARIOS = [
   {
@@ -31,37 +34,64 @@ export const SCENARIOS = [
     site: {},
     timeline: [],
     chapters: [
-      page(
-        0,
-        'A normal day',
-        'The fuel heats water. Pumps push that water through the boiler.',
-        'The same here: hot fuel, moving water, a boiler full of steam.',
+      step(0, 'day', 'A normal day', 'Two nuclear stations by the sea. Both make electricity in the same way. Here is how.'),
+      step(
+        9,
+        'heat',
+        'The fuel makes heat',
+        'Atoms split inside the metal rods. That heats the water around them to more than 300 °C.',
       ),
-      page(
-        12,
-        'Heat becomes electricity',
-        'Steam spins the turbine and makes power for a million homes.',
-        'Steam spins the turbine and makes power for a million homes.',
+      step(
+        18,
+        'carry',
+        'Water carries it away',
+        'A pump pushes the hot water to the boiler, where it turns other water into steam. Then it comes back for more.',
       ),
-      page(
-        24,
+      step(29, 'power', 'Steam makes electricity', 'The steam spins a turbine, and the turbine turns a generator.'),
+      step(37, 'city', 'Light for a city', 'The current runs along the power lines and lights the city across the bay.'),
+      step(
+        45,
+        'sink',
         'The sea takes the rest',
-        'Two thirds of the heat goes to the sea, carried by large pumps.',
-        'Two thirds of the heat goes to the sea, carried by large pumps.',
+        'Cold sea water turns the used steam back into water, and the circle starts again.',
       ),
-      page(
-        36,
-        'Heat you cannot stop',
-        'After the off switch the fuel still makes heat, so pumps must keep running.',
-        'After the off switch the fuel still makes heat, but no pump is needed.',
-        'After the off switch the fuel still makes heat, and only pumps are left to carry it.',
+      step(
+        54,
+        'decay',
+        'Heat you cannot switch off',
+        'Control rods drop and stop the chain reaction. But the fuel goes on making heat for days, so its water must keep moving.',
+        undefined,
+        { run: 'stop', who: 'active', at: 0, rate: 1 },
       ),
-      page(
-        48,
-        'What if power fails?',
-        'Its safety pumps need power lines, diesel engines or batteries.',
-        'Its safety needs only water above the reactor, gravity and air.',
-        'Its passive safety is switched off, so now it needs power just the same.',
+      step(
+        66,
+        'needs',
+        'Active: it needs power',
+        'Cut the power lines, and the pumps that move the water stop. Then diesel engines in the basement must take over.',
+        undefined,
+        { run: 'cut', who: 'active', at: 0, rate: 1.7 },
+      ),
+      step(
+        78,
+        'waits',
+        'Passive: it needs gravity',
+        'Cut its power, and a valve opens by itself. Hot water rises into the pool, cool water sinks back. No pump.',
+        'Its passive safety is switched off, so this station now needs pumps just the same.',
+        { run: 'cut', who: 'passive', at: 0, rate: 1 },
+      ),
+      step(
+        90,
+        'shell',
+        'The water comes back',
+        'After hours the pool boils. Its steam turns to rain on the steel shell and falls back in. Roof water and air cool the shell.',
+        'Without its pool, roof water and air draught, nothing here cools the fuel when the pumps stop.',
+        { run: 'boil', who: 'passive', at: 20000, rate: 20 },
+      ),
+      step(
+        102,
+        'yours',
+        'Now break something',
+        'Cut the power, send a wave, burst a pipe. The chain at the top shows what fails, and what fails next.',
       ),
     ],
   },
@@ -97,9 +127,9 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      page(0, 'A normal day', NORMAL_A, NORMAL_P),
+      calm('In a moment every power line goes dead.'),
       page(
-        14,
+        10,
         'The lights go out',
         'The backup engines fail too, so every electric pump slows to a stop.',
         'With no power, valves spring open and hot water climbs to the pool.',
@@ -121,6 +151,12 @@ export const SCENARIOS = [
         'Batteries run flat',
         'The last pump stops, so the boiler will dry out and stop cooling.',
         'Its batteries are not needed. Gravity never runs flat.',
+      ),
+      page(
+        ['active', 'low'],
+        'The water boils away',
+        'Nothing refills the reactor. Its water boils off until the fuel sticks out.',
+        'The pool takes the heat, so the water in this reactor stays.',
       ),
       page(
         ['active', 'melt'],
@@ -175,16 +211,22 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      page(0, 'A normal day', NORMAL_A, NORMAL_P),
+      calm('In a moment the ground will shake.'),
       page(
-        12,
+        10,
         'The earthquake',
         'The reactor stops, the power lines fall and diesel engines take over.',
         'The reactor stops, valves spring open and the pool starts to cool it.',
       ),
       page(
+        2960,
+        'The wave is coming',
+        'The engines in the basement still drive the pumps.',
+        'The pool is cooling the reactor. No engine is running.',
+      ),
+      page(
         3018,
-        'The wave',
+        'The engines drown',
         'Sea water drowns the engines and batteries, so every pump stops.',
         'The basement floods here too, but nothing down there does the cooling.',
       ),
@@ -193,6 +235,12 @@ export const SCENARIOS = [
         'The boiler runs dry',
         'No pump fills the boiler, so the reactor now boils off its own water.',
         'The pool grows hot, but it can take heat for days by boiling.',
+      ),
+      page(
+        ['active', 'low'],
+        'The water boils away',
+        'Nothing refills the reactor. Its water boils off until the fuel sticks out.',
+        'This reactor stays full. The pool boils in its place.',
       ),
       page(
         ['active', 'melt'],
@@ -248,7 +296,7 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      page(0, 'A normal day', NORMAL_A, NORMAL_P),
+      calm('In a moment their largest pipe tears open.'),
       page(
         10,
         'The pipe tears open',
@@ -381,11 +429,11 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      page(0, 'A normal day', NORMAL_A, NORMAL_P),
+      calm('In a moment the pumps that fill the boilers stop.'),
       page(
-        22,
+        10,
         'A valve sticks open',
-        'Water leaks out through a stuck valve, but a lamp says it is closed.',
+        'Pressure jumps, a valve opens and sticks. Water leaks out, but a lamp says it is closed.',
         'The same valve sticks. Low pressure opens the way to the pool.',
       ),
       page(
@@ -393,6 +441,12 @@ export const SCENARIOS = [
         'An honest mistake',
         'The gauges say the reactor is too full, so the crew turns the water down.',
         'Nobody has to decide. The pool and spare tanks act by themselves.',
+      ),
+      page(
+        ['active', 'low'],
+        'The water leaks away',
+        'More water leaks out than comes in, and no gauge shows how little is left.',
+        'Spare tanks replace what leaks out, so the water here stays.',
       ),
       page(
         ['active', 'uncover'],
@@ -432,7 +486,7 @@ export const SCENARIOS = [
     title: 'The cracked pool',
     year: 2007,
     place: 'Kashiwazaki, Japan, but far stronger',
-    hook: 'A giant earthquake breaks the backups on the left and cracks the pool on the right.',
+    hook: 'A giant earthquake breaks the backups of one station and cracks the pool of the other.',
     lesson: 'Damage costs the passive station most of its margin, but gravity still finds a way.',
     site: { quake: [{ t: 10, dur: 90, amp: 1 }] },
     timeline: [
@@ -471,9 +525,9 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      page(0, 'A normal day', NORMAL_A, NORMAL_P),
+      calm('In a moment a giant earthquake hits.'),
       page(
-        16,
+        10,
         'The ground shakes',
         'The quake wrecks the engines, so only a steam-driven pump is left.',
         'The pool cracks, and the water it needs pours onto the floor.',
@@ -495,6 +549,12 @@ export const SCENARIOS = [
         'The last resort',
         'The boiler is empty, so the reactor starts to boil off its own water.',
         'Valves let the pressure out, so the last of the pool can fall in.',
+      ),
+      page(
+        ['active', 'low'],
+        'The water boils away',
+        'Nothing refills the reactor. Its water boils off until the fuel sticks out.',
+        'The last of the pool has fallen in. It is just enough to cover the fuel.',
       ),
       page(
         ['active', 'melt'],
@@ -522,9 +582,9 @@ export const SCENARIOS = [
     title: 'The runaway reactor',
     year: 1986,
     place: 'Chernobyl, Ukraine',
-    hook: 'A night test goes wrong. The left is now a Soviet RBMK, a different kind of reactor.',
+    hook: 'A night test goes wrong. The active station is now a Soviet RBMK, a different kind of reactor.',
     lesson: 'This was a design flaw, not lost cooling. In the other reactors here, losing water stops the reaction.',
-    note: 'The left station stands in for a Soviet RBMK reactor. It had graphite, no strong building, and is a different kind from all the other stories.',
+    note: 'The active station stands in for a Soviet RBMK reactor. It had graphite, no strong building, and is a different kind from all the other stories.',
     site: {},
     reactor: 'rbmk',
     power: 0.07,
@@ -618,7 +678,7 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      page(0, 'A normal day', NORMAL_A, NORMAL_P),
+      calm('In a moment weeds block the cooling water from the sea.'),
       page(
         10,
         'The sea is gone',
@@ -721,7 +781,7 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      page(0, 'A normal day', NORMAL_A, NORMAL_P),
+      calm('Under the control room, a worker lights a candle.'),
       page(
         10,
         'A candle and cables',
@@ -814,15 +874,15 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      page(0, 'A normal day', NORMAL_A, NORMAL_P),
+      calm('In a moment everything goes wrong at once.'),
       page(
-        12,
+        10,
         'All at once',
         'No power lines, no engines, no batteries: every pump stops for good.',
         'The pool cracks and its cooler breaks off. This station is hurt too.',
       ),
       page(
-        908,
+        850,
         'Then the wave',
         'The basement floods, but there is nothing left down there to lose.',
         'Its cooler is gone, and the cracked pool is draining onto the floor.',
@@ -838,6 +898,12 @@ export const SCENARIOS = [
         'The last resort',
         'The reactor boils off its own water, and nothing replaces it.',
         'Valves let the pressure out, so what is left of the pool can fall in.',
+      ),
+      page(
+        ['active', 'low'],
+        'The water boils away',
+        'Nothing refills the reactor. Its water boils off until the fuel sticks out.',
+        'What was left of the pool has fallen in. It is just enough to cover the fuel.',
       ),
       page(
         ['active', 'melt'],
@@ -861,4 +927,54 @@ export const SCENARIOS = [
   },
 ];
 
-export const scenarioById = (id) => SCENARIOS.find((s) => s.id === id);
+// What each chapter looks at: names from src/ui/director.js.
+const LOOK = {
+  blackout: ['day', 'dark', 'steampump', 'rainflat', 'flat', 'bare', 'melt', 'blast', 'end'],
+  tsunami: ['day', 'quake', 'wave', 'wave', 'dry', 'bare', 'meltrain', 'melt', 'blast', 'end'],
+  pipebreak: ['day', 'burst', 'refill', 'floor', 'clog', 'meltrain', 'thump', 'end'],
+  stuckvalve: ['day', 'valve', 'mistake', 'bare', 'bare', 'bare', 'hand', 'thump', 'end'],
+  quake: ['day', 'crack', 'steampump', 'flat', 'resort', 'bare', 'meltrain', 'blast', 'end'],
+  runaway: ['day', 'reactor', 'reactor', 'blast', 'end', 'end', 'end'],
+  heatsink: ['day', 'seagone', 'wires', 'sky', 'sky', 'refill', 'end'],
+  fire: ['day', 'fire', 'wires', 'dry', 'hand', 'sky', 'end'],
+  everything: ['day', 'crack', 'wave', 'dry', 'resort', 'bare', 'meltrain', 'blast', 'end'],
+};
+for (const s of SCENARIOS)
+  if (LOOK[s.id])
+    s.chapters.forEach((c, i) => {
+      c.look = LOOK[s.id][i];
+    });
+
+// Short runs behind the steps of the tour: nobody picks them, the picture borrows them.
+const lines = act(
+  2,
+  'both',
+  (p) => {
+    p.grid = 0;
+  },
+  'gridLost',
+  'crit',
+  'Every power line to the station goes dead.',
+);
+const ASIDES = [
+  {
+    id: 'stop',
+    length: 60,
+    timeline: [
+      act(
+        2.5,
+        'both',
+        (p) => {
+          scram(p);
+        },
+        'button',
+        'warn',
+        'The crew presses the stop button.',
+      ),
+    ],
+  },
+  { id: 'cut', length: 90, timeline: [lines] },
+  { id: 'boil', length: 30000, timeline: [lines] },
+].map((s) => ({ ...s, title: s.id, site: {}, chapters: [step(0, 'day', s.id, s.id)] }));
+
+export const scenarioById = (id) => SCENARIOS.find((s) => s.id === id) || ASIDES.find((s) => s.id === id);

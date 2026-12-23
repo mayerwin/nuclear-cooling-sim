@@ -1,4 +1,5 @@
-// Hands on the picture: turn, move, zoom, keys, and pipes that can be clicked.
+// Hands on the picture: turn, move, zoom, keys, and everything that can be clicked.
+import { thingAt } from './things.js';
 const TYPED = 'input,select,textarea,[contenteditable]';
 export class Controls {
   constructor(app, el) {
@@ -49,7 +50,8 @@ export class Controls {
       el.setPointerCapture(e.pointerId);
       this.p.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button });
       if (this.p.size === 1) this.moved = 0;
-      app.panels.el.pop.hidden = true;
+      app.panels.drop();
+      app.panels.el.tip.hidden = true;
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     });
     el.addEventListener('pointermove', (e) => {
@@ -86,7 +88,7 @@ export class Controls {
       el.classList.remove('drag');
       if (q && e.type === 'pointerup' && this.moved < 6 && this.p.size === 0 && q.b === 0) {
         const h = this.find(e.clientX, e.clientY, e.pointerType === 'touch' ? 14 : 5);
-        if (h && app.started) app.panels.ask(h.unit, h.pipe, e.clientX, e.clientY);
+        if (h && app.started) app.panels.ask(h, e.clientX, e.clientY);
       }
     };
     el.addEventListener('pointerup', up);
@@ -150,6 +152,7 @@ export class Controls {
     if (!this.app.started || e.pointerType === 'touch') return;
     const h = this.find(e.clientX, e.clientY, 4),
       tip = this.app.panels.el.tip;
+    this.tipAt = performance.now();
     this.el.classList.toggle('pipe', !!h);
     tip.hidden = !h || !this.app.panels.el.pop.hidden;
     if (h) {
@@ -158,13 +161,17 @@ export class Controls {
       tip.style.top = e.clientY + 16 + 'px';
     }
   }
-  /** The pipe under a pixel, if any. */
+  /** The pipe or the machine under a pixel, if any. */
   find(x, y, slack) {
     const { rig, world } = this.app;
     if (!world.D) return null;
     const h = rig.pick(x, y);
     if (!h) return null;
     const m = (slack * 2 * h.view.cam.position.z * Math.tan((rig.cams[0].fov * Math.PI) / 360)) / innerHeight;
-    return world.pipeAt(h.x, h.y, m, rig.focus === 'both' ? null : rig.focus);
+    const p = world.pipeAt(h.x, h.y, m, rig.focus === 'both' ? null : rig.focus);
+    if (p) return p;
+    const unit = h.x < 0 ? 'active' : 'passive',
+      t = (rig.focus === 'both' || rig.focus === unit) && thingAt(unit, Math.abs(h.x), h.y);
+    return t ? { unit, thing: t, name: t[0] } : null;
   }
 }

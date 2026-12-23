@@ -4,8 +4,9 @@ import { Rig, VIEWS } from './view/rig.js';
 import { Player, SCENARIOS } from './player.js';
 import { Labels } from './ui/labels.js';
 import { Tape } from './ui/tape.js';
-import { Panels, ICON } from './ui/panels.js';
+import { Panels, ICON, PIPE } from './ui/panels.js';
 import { Controls } from './ui/controls.js';
+import { Director, need } from './ui/director.js';
 import { Sound } from './audio.js';
 import { Quality } from './quality.js';
 
@@ -18,8 +19,7 @@ const canvas = $('#view'),
   rig = new Rig(),
   player = new Player(),
   sound = new Sound({ assets: new URL('assets/audio/', document.baseURI).href });
-const labels = new Labels($('#labels'), $('#lines')),
-  tape = new Tape($('#tape'));
+const labels = new Labels($('#labels'), $('#lines'));
 const app = (window.app = {
   world,
   rig,
@@ -30,46 +30,44 @@ const app = (window.app = {
   ready: false,
   started: false,
   auto: true,
+  want: 'both',
   $,
   body,
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
-const panels = (app.panels = new Panels(app));
+const tape = new Tape($('#tape'), app),
+  director = (app.director = new Director(app)),
+  panels = (app.panels = new Panels(app));
+labels.lit = (kind, u, y) => director.lit(kind, u, y);
 app.controls = new Controls(app, canvas);
 
 // ---- the story picks the view, until the visitor takes the camera -----------------------------
-const LOOK = [
-  [/steam pipe/i, 'station'],
-  [/building tears|roof blows/i, 'roof'],
-  [/pipe (bursts|tears|snaps|gives)/i, 'reactor'],
-  [/becomes electricity/, 'power'],
-  [/sea takes the rest/, 'backup'],
-  [/cannot stop/, 'core'],
-  [/What if power/, 'reactor'],
-  [/lights go out|sea is gone|candle|controls burn|Engines|engines arrive/i, 'power'],
-  [/bare|melt|bottom|Water at last|Water covers|wins the race|emergency button|pumps slow/i, 'core'],
-  [
-    /boiler|boilers|pump|pool|valve|resort|drains|Drinking|honest|Counting|Batteries|Boiling|by hand|relief|night test/i,
-    'reactor',
-  ],
-  [/wave/i, 'station'],
-];
-app.viewFor = (c) => {
-  for (const [r, v] of LOOK) if (r.test(c.title)) return v;
-  return 'station';
+/** Point the cameras at what the chapter talks about. */
+const aim = () => {
+  const l = director.look,
+    v = app.air || l.v;
+  rig.go(v, app.want === 'both' && l.f && !app.air ? l.f : app.want);
+  $('#tip').hidden = true;
+  panels.drop();
+  panels.sync();
 };
+app.aim = aim;
 app.go = (view, focus, own = true) => {
   if (own) app.auto = false;
-  rig.go(view, focus);
+  if (focus) app.want = focus;
+  if (app.auto) return aim();
+  rig.go(view, app.want);
+  $('#tip').hidden = true;
   panels.sync();
 };
-app.follow = () => {
+/** Back to the story. broke: go straight to what has just been broken. */
+app.follow = (broke) => {
   app.auto = true;
-  app.air = null;
+  app.air = '';
   rig.reset();
   rig.view = '';
-  rig.go(app.viewFor(player.chapters[player.ci]), rig.focus);
-  panels.sync();
+  if (broke === true) director.see(player.chapters.find((c) => c.t >= player.t - 0.01));
+  aim();
 };
 
 // ---- what happens is heard and seen ------------------------------------------------------------
@@ -98,29 +96,32 @@ player.on.event = (e) => {
   world.event(e);
 };
 player.on.chapter = (c, i, first) => {
-  panels.story(c, first);
-  if (app.started && app.auto && !app.air) {
-    rig.go(app.viewFor(c), rig.focus);
-    panels.sync();
-  }
+  director.chapter(c, first || player.jumped);
+  panels.story(c, i);
+  if (app.started && app.auto && !app.air) aim();
   if (app.started && !first) sound.cue('chapter');
 };
 player.on.load = () => {
   panels.timeline();
+  labels.broke(player.breaks, (k) => PIPE[k][0]);
   world.restart(player.run, player.t);
 };
 player.on.seek = (was) => world.seek(player.run, player.t, was);
 player.on.play = () => panels.sync();
 player.on.end = () => {
   panels.sync();
-  setTimeout(() => {
-    if (player.done) {
-      sound.cue('success');
-      panels.verdict();
-    }
-  }, 2600);
+  setTimeout(
+    () => {
+      if (player.done) {
+        sound.cue('success');
+        panels.verdict();
+      }
+    },
+    1000 * Math.max(3, need(player.chapters[player.ci])),
+  );
 };
 player.on.load();
+director.chapter(player.chapters[0]);
 
 // ---- the loop ---------------------------------------------------------------------------------------
 let last = 0;
@@ -145,17 +146,18 @@ function frame(now) {
   if (app.auto && app.started) {
     const w = snap.site.waveT,
       x = player.t - player.boom,
-      air = w > 9 && w < 170 ? 'site' : x > -28 && x < 420 ? 'blast' : '';
+      // from the air while the wave comes in, then down to the engines; the blast is seen from afar
+      air = w > 9 && w < 68 ? 'site' : x > (player.sc.reactor ? -1.4 : -28) && x < 420 ? 'blast' : '';
     if (air !== app.air) {
       app.air = air;
-      rig.go(air || app.viewFor(player.chapters[player.ci]), rig.focus);
-      panels.sync();
+      aim();
     }
   }
   panels.pads(rig);
   const moving = player.playing || !app.started;
   rig.shake = app.reduced || !quality.on.shake ? 0 : world.shake;
   const views = rig.update(dt, innerWidth, innerHeight, now / 1000);
+  director.update(dt, views);
   world.frame(moving ? live : 0, snap, views, { t: player.t, speed: player.speed || 1, run: player.run });
   const cut = $('#cut'),
     k = rig.split ? Math.min(1, rig.k) * (1 - Math.abs(rig.f)) : 0;
@@ -164,13 +166,15 @@ function frame(now) {
     const q = rig.views[1].px;
     cut.className = rig.tall ? 'h' : '';
     cut.style.cssText = rig.tall
-      ? `left:0;right:0;height:50px;top:${q[1] - 25}px;opacity:${k}`
-      : `top:0;bottom:0;width:70px;left:${q[0] - 35}px;opacity:${k}`;
+      ? `left:0;right:0;height:64px;top:${q[1] - 32}px;opacity:${k}`
+      : `top:0;bottom:0;width:124px;left:${q[0] - 62}px;opacity:${k};--b:${Math.round((panels.pb || 0) + 14)}px`;
   }
   const talk = app.started && !body.classList.contains('cine');
+  labels.t = player.t;
   labels.update(dt, rig, world, snap, talk);
   if (talk) tape.update(dt, snap, player.off);
   panels.tick(dt);
+  body.dataset.only = app.auto && rig.focus !== 'both' ? rig.focus[0] : '';
   sound.update(dt, {
     active: snap.active,
     passive: snap.passive,
@@ -211,12 +215,14 @@ async function begin() {
     world.fill = 0;
   }
   await wait(quick ? 0.1 : 0.45);
+  // the stations are already rising when the picture of the start clears
+  const up = quick ? null : world.animate('reveal', 1, 5);
+  if (!quick) await wait(0.9);
   $('#start').classList.add('go');
   setTimeout(() => $('#start').remove(), 1100);
   if (!quick) {
-    await wait(0.4);
     sound.cue('cut');
-    await world.animate('reveal', 1, 4.6);
+    await up;
     await world.animate('fill', 1, 2.2);
   }
   const id = Q.get('scenario');
@@ -225,7 +231,9 @@ async function begin() {
   if (Q.get('view')) app.go(Q.get('view'), Q.get('focus') || 'both');
   body.classList.remove('cine');
   panels.sync();
-  panels.story(player.chapters[player.ci], true);
+  director.chapter(player.chapters[player.ci]);
+  if (app.auto) aim();
+  panels.story(player.chapters[player.ci], player.ci);
 }
 $('#go').addEventListener('click', begin, { once: true });
 $('#go').focus({ preventScroll: true });

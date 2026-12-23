@@ -74,9 +74,12 @@ main, push.
 src/sim/       model.js the physics, scenarios.js what goes wrong, run.js plays and keeps a run
 src/player.js  time: which run, where in it, how fast
 src/render/    world.js reads the model and sets everything drawn; surface.js solids, fluid.js the
-               section, sea.js, fx.js smoke, fire and pieces, machines.js tubes and fuel, stage.js the camera's eye
+               section, tops.js the water behind it, sea.js, fx.js smoke, fire and pieces, breaks.js where
+               pipes tear, machines.js tubes and fuel, city.js and power.js the lights and the lines,
+               arrows.js the way of the heat, stage.js the camera's eye and the light on one thing
 src/view/      rig.js camera and views
-src/ui/        words, labels, table, sheets, hands
+src/ui/        tape.js the chain, director.js where to look, things.js the cards, panels.js words and
+               sheets, labels.js, controls.js hands
 tools/world/   layout.py THE drawing, fields.py the flow, textures and light packing
 tools/blender/ the steel (kit, nuclear, shell, hall, coast), bake.py the light, fx_*.py the effects
 ```

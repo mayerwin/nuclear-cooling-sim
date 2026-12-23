@@ -33,6 +33,7 @@ export const HOURS_72 = 259200;
 export const WAVE_TRAVEL = 60; // s from the moment the wave is seen to its arrival at the wall
 const WALL = 8; // m, sea wall top above the normal sea
 const PLAY = 100; // s, a whole run at the recommended pace
+const LOW = 0.8; // of the reactor's water: from here on anyone can see it sink
 
 const NL = LERP.length,
   NF = NL + STEP.length;
@@ -64,6 +65,20 @@ class Track {
     this.t[this.n++] = t;
     for (let i = 0; i < NL; i++) v[k++] = o[LERP[i]];
     for (let i = 0; i < STEP.length; i++) v[k++] = o[STEP[i]];
+  }
+  /** When the fuel stands out of the water: [[from, to], ...]. Gaps of under two minutes do not count. */
+  bare() {
+    const k = LERP.indexOf('level'),
+      out = [];
+    for (let i = 0; i < this.n; i++) {
+      if (this.v[i * NF + k] >= FUEL_TOP) continue;
+      const last = out[out.length - 1],
+        t = this.t[i],
+        to = i + 1 < this.n ? this.t[i + 1] : Infinity;
+      if (last && t - last[1] < 120) last[1] = to;
+      else out.push([t, to]);
+    }
+    return out;
   }
   trim() {
     this.t = this.t.slice(0, this.n);
@@ -138,6 +153,7 @@ function play(sc, kind, duration, disablePassive, breaks) {
       const dt = Math.min(next - s.t, chooseDt(s));
       advance(s, dt);
       if (s.level < min.level) min.level = s.level;
+      if (s.level < LOW && s.seen.low === undefined) s.seen.low = s.t;
       if (s.tClad > min.tClad) min.tClad = s.tClad;
       if (s.passive && s.mPool / POOL0 < min.pool) min.pool = s.mPool / POOL0;
       if (s.pC > min.pCtmt) min.pCtmt = s.pC;
@@ -307,6 +323,7 @@ const HEAD = {
   dieselStart: [2, 'Engines to the rescue'],
   fireOut: [2, 'The fire is out'],
   roofEmpty: [3, 'The roof tank empties'],
+  low: [5.5, 'The water sinks'],
 };
 const BREAK = {
   hotleg: 'A big pipe bursts',
@@ -332,18 +349,27 @@ function chapters(run, sc, changed, ev, res) {
         t = res[t[0]].s.seen[t[1]];
         if (t === undefined) continue;
       }
-      out.push({ t, title: c.title, active: c.active, passive: run.disablePassive ? c.off : c.passive });
+      const one = c.one && (run.disablePassive && c.off ? c.off : c.one);
+      out.push({
+        t,
+        title: c.title,
+        active: c.active,
+        passive: run.disablePassive ? c.off : c.passive,
+        one,
+        look: c.look,
+        play: c.play,
+      });
     }
     return out.sort((a, b) => a.t - b.t);
   }
   // candidates: the breaks, what started it, and the model's own diary
   const list = [],
     first = sc.timeline.length ? sc.timeline[0].t : Infinity,
-    side = (e) => (e.unit === 'active' ? 'left' : 'right'),
+    side = (e) => e.unit,
     melt = (e) =>
       ev.some((q) => q.id === 'melt' && q.unit !== e.unit && q.t < e.t)
-        ? `Now the ${side(e)} melts too`
-        : `Meltdown on the ${side(e)}`;
+        ? `Now the ${side(e)} one melts`
+        : `The ${side(e)} one melts`;
   for (const e of ev) {
     const pipe = e.id.startsWith('break-') ? e.id.slice(6) : null,
       h = pipe ? [9.9, BREAK[pipe]] : e.t === first && sc.chapters[1] ? [9.6, sc.chapters[1].title] : HEAD[e.id];
@@ -353,6 +379,17 @@ function chapters(run, sc, changed, ev, res) {
         w: h[0],
         title: e.id === 'melt' && e.unit !== 'both' ? melt(e) : h[1],
         e,
+      });
+  }
+  // the slow part between "the last pump stopped" and "the fuel is bare", if there is one
+  for (const u of ['active', 'passive']) {
+    const { low, uncover } = res[u].s.seen;
+    if (uncover !== undefined && uncover - low > 600)
+      list.push({
+        t: low,
+        w: HEAD.low[0],
+        title: HEAD.low[1],
+        e: { id: 'low', unit: u, text: 'Nothing refills the reactor. Its water boils off until the fuel sticks out.' },
       });
   }
   list.sort((a, b) => b.w - a.w || a.t - b.t);
@@ -367,6 +404,7 @@ function chapters(run, sc, changed, ev, res) {
   const start = {
     t: 0,
     title: sc.reactor ? 'The night test' : 'A normal day',
+    look: 'day',
     active: text('active', 0),
     passive: run.disablePassive ? 'All is normal, but its passive safety has been switched off.' : text('passive', 0),
   };
@@ -377,23 +415,30 @@ function chapters(run, sc, changed, ev, res) {
     out.push({
       t: c.t,
       title: c.title,
+      look: c.w === 9.6 ? sc.chapters[1].look : c.e.id,
+      // the station that was hit is read first
+      first: c.e.unit === 'passive' ? 'p' : 'a',
       active: both || (c.e.unit === 'active' && c.w !== 9.6) ? c.e.text : text('active', at),
       passive: both || (c.e.unit === 'passive' && c.w !== 9.6) ? c.e.text : text('passive', at),
     });
   }
+  // a break that the station shrugs off is a result too, and is told as one
+  const fine =
+    pick.length < 2 && ['active', 'passive'].every((u) => run.verdict[u].outcome === 'safe' && run.verdict[u].minLevel > LOW);
   for (const [dt, title] of [
-    [86400, 'One day later'],
+    [86400, fine ? 'Nothing else fails' : 'One day later'],
     [3600, 'One hour later'],
     [28800, 'Eight hours later'],
     [172800, 'Two days later'],
   ]) {
     if (out.length >= 4) break;
     const t = from + dt;
-    if (t < run.duration - 3600) out.push({ t, title, active: text('active', t), passive: text('passive', t) });
+    if (t < run.duration - 3600) out.push({ t, title, look: 'end', active: text('active', t), passive: text('passive', t) });
   }
   out.push({
     t: run.duration,
     title: 'Three days later',
+    look: 'end',
     active: text('active', run.duration),
     passive: text('passive', run.duration),
   });
@@ -555,7 +600,7 @@ export function simulate(id, { disablePassive = false, breaks = [] } = {}) {
   if (!sc) throw new Error('no scenario called ' + id);
   const cuts = breaks.filter((b) => b && PIPES.includes(b.pipe) && (b.unit === 'active' || b.unit === 'passive'));
   const changed = (disablePassive && id !== 'normal') || cuts.length > 0;
-  const duration = id === 'normal' && !cuts.length ? 3600 : HOURS_72;
+  const duration = sc.length || (id === 'normal' && !cuts.length ? 3600 : HOURS_72);
   const res = { active: play(sc, 'active', duration, false, cuts), passive: play(sc, 'passive', duration, disablePassive, cuts) };
 
   const run = {
@@ -584,7 +629,7 @@ export function simulate(id, { disablePassive = false, breaks = [] } = {}) {
       unit: 'passive',
       kind: 'warn',
       id: 'passiveOff',
-      text: 'In this run the passive safety of the right station is switched off.',
+      text: 'In this run the passive safety is switched off.',
     });
   if (sc.site.wave)
     ev.push({
@@ -609,6 +654,7 @@ export function simulate(id, { disablePassive = false, breaks = [] } = {}) {
   const rank = (e) => (e.id === 'explosion' || e.id === 'flood' || e.id === 'quake' ? 0 : 1);
   run.events = ev.sort((a, b) => a.t - b.t || rank(a) - rank(b));
 
+  run.bare = { active: res.active.track.bare(), passive: res.passive.track.bare() };
   run.chapters = chapters(run, sc, changed, run.events, res);
   const p = pacer(run, sc, run.chapters, run.events);
   run.pace = p.pace;

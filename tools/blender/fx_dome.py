@@ -8,6 +8,9 @@
 # seeds, warped by one continuous noise field of (d, s), so neighbours share their faces exactly and
 # the dome is whole until it moves.
 # Blender's frame is z up: (x, y, z) here is (x, -z, y) there.
+#
+# The pieces fall on the station as it is built (coast.height, layout.json): the hall's roof, the yard, the
+# quay, the sea bed, the hill. A flat disc for the ground once left stones hanging over the inlet.
 import bpy, sys, os, math, gzip, json, argparse, time
 import numpy as np
 from mathutils import Quaternion, Vector
@@ -15,7 +18,8 @@ from mathutils import Quaternion, Vector
 SPRING = 37.0
 INNER = np.array([19.6, 13.0, 19.6])
 OUTER = np.array([21.6, 15.0, 21.6])
-FPS, FRAMES, FREE = 30, 150, 10
+FPS, FRAMES, FREE = 30, 190, 10
+AXIS = 71.0                             # the station's own u is AXIS - x: the active one is the mirror image
 SEG, ROWS = 0.48, 4                     # crack resolution along an edge (m), rows through the thickness
 FLAG = dict(outer=0, broken=1, inner=2, section=3)
 
@@ -24,6 +28,10 @@ p.add_argument('--out', required=True)
 p.add_argument('--work', default='')
 p.add_argument('--seed', type=int, default=7)
 A = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import coast
+LAY = json.load(open(os.path.join(HERE, '..', '..', 'assets', 'world', 'layout.json')))
 rng = np.random.default_rng(A.seed)
 
 
@@ -259,6 +267,52 @@ def ring_mesh(r0, r1, y0, y1, n=96):
     return v, t
 
 
+def site(ground):
+    """What the pieces can land on, in the station's own u, height y and depth d."""
+    H, Q = LAY['HALL'], LAY['QUAY']
+    n = [0]
+
+    def block(u0, u1, y0, y1, d0, d1):
+        n[0] += 1
+        v = [(AXIS - u, d, y) for u in (u1, u0) for d in (d0, d1) for y in (y0, y1)]
+        t = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+        body(add_mesh('block%d' % n[0], v, t), 'PASSIVE', 'CONVEX_HULL', **ground)
+
+    def drum(u, r, y0, y1):
+        a = np.arange(28) / 28 * math.tau
+        v = [(AXIS - u + r * math.cos(q), r * math.sin(q), y) for y in (y0, y1) for q in a]
+        t = [(0, i, i + 1) for i in range(1, 27)] + [(28, 28 + i, 29 + i) for i in range(1, 27)]
+        n[0] += 1
+        body(add_mesh('drum%d' % n[0], v, t), 'PASSIVE', 'CONVEX_HULL', **ground)
+
+    us, ds = np.arange(-60, 201, 1.5), np.r_[-3, np.arange(0, 131, 1.5)]
+    level = lambda u, d: LAY['BED_Y'] + 0.4 if abs(u) < Q[1] - 0.5 else coast.height(u, d)
+    v = [(AXIS - u, d, level(u, max(d, 0))) for d in ds for u in us]
+    m = len(us)
+    t = []
+    for j in range(len(ds) - 1):
+        for i in range(m - 1):
+            a, b, c, e = j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i
+            t += [(a, c, b), (a, e, c)]
+    body(add_mesh('land', v, t), 'PASSIVE', 'MESH', **ground)
+    for s in (1, -1):                                                        # both quays: the inlet lies between them
+        a, b = sorted((s * Q[0], s * (Q[1] + 0.6)))
+        block(a, b, LAY['BED_Y'], 0, -3, 62)
+        a, b = sorted((s * 12.4, s * 13.9))
+        block(a, b, -1, LAY['SEAWALL_TOP'], -3, 62)
+    block(H['u0'] - 0.3, H['u1'] + 0.3, 0, H['y1'], -3, 23)                    # the turbine hall and its roof
+    block(50, 66, 0, 9.5, 38, 50)
+    block(74, 88, 0, 6.4, 39, 48)
+    block(19.6, 37, 0, 4.4, 24.4, 28.4)                                      # transformers
+    drum(95.2, 0.95, 0, 56)                                                  # the vent stack (its foot is close enough)
+    drum(LAY['CORE']['u'], 4.75, 1.0, 21.4)                                  # inside: reactor, boiler, tank, crane
+    drum(LAY['SGU'], 4.6, 12, 36)
+    k = LAY['TANK']
+    block(k['u0'] - 0.3, k['u1'] + 0.3, -4, k['y1'] + 0.9, 0, 5.8)
+    for d in (5.4, 8.0):
+        block(AXIS - 17.6, AXIS + 17.6, 39.3, 40.9, d, d + 0.75)
+
+
 def simulate(shards, centre, volume, stays, push, frames=FRAMES, landed=None):
     global rng
     rng = np.random.default_rng(A.seed + 1)
@@ -273,15 +327,15 @@ def simulate(shards, centre, volume, stays, push, frames=FRAMES, landed=None):
     w.point_cache.frame_start, w.point_cache.frame_end = 1, FRAMES + 1
 
     ground = dict(friction=0.9, restitution=0.05, use_margin=True, collision_margin=0.0)
-    body(add_mesh('ground', *ring_mesh(22.0, 160, -8, 0)), 'PASSIVE', 'MESH', **ground)
+    site(ground)
     body(add_mesh('wall', *ring_mesh(INNER[0], OUTER[0], -4, SPRING)), 'PASSIVE', 'MESH', **ground)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -9))
     o = bpy.context.object
     o.scale = (44, 44, 10)
     body(o, 'PASSIVE', 'BOX', **ground)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -6.2, 40))      # nothing crosses the cut
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -5.02, 40))      # nothing crosses the cut
     o = bpy.context.object
-    o.scale = (300, 10, 120)
+    o.scale = (400, 10, 160)
     body(o, 'PASSIVE', 'BOX', friction=0.0, restitution=0.0)
 
     obs = []
@@ -382,7 +436,8 @@ for turn in range(9):
         push += fix * FPS / FREE * [1.0, 0.7, 1.0]
 P, Q, launch, start = simulate(shards, centre, volume, stays, push)
 hit = np.diff(P[..., 1], 2, axis=0) * FPS * FPS > 25                # the frame each shard first strikes something low
-low = P[1:-1, :, 1] < 6
+low = P[1:-1, :, 1] < 34                                             # below the standing ring: ground, roof or sea bed
+low &= np.arange(1, FRAMES - 1)[:, None] > start + FREE + 4
 landed = np.where((hit & low).any(0), (hit & low).argmax(0) + 2, FRAMES)
 P, Q, launch, start = simulate(shards, centre, volume, stays, push, FRAMES, landed)
 
@@ -433,5 +488,9 @@ json.dump(dict(
 r = np.hypot(P[-1, :, 0], P[-1, :, 2])
 move = np.linalg.norm(P[-1] - P[-16], axis=1) * 2
 print('FX dome: %d verts, %d tris, %.2f MB, %.2f packed' % (nv, len(idx), len(blob) / 1e6, len(packed) / 1e6))
+u, d = AXIS - P[-1, :, 0], -P[-1, :, 2]
+where = np.where(abs(u) < 12.4, 'sea', np.where((u > 15) & (u < 49) & (d < 23.5), 'hall', np.where(np.hypot(u - AXIS, d) < 21.6, 'inside', 'yard')))
+print('FX dome: come to rest:', {k: int(((where == k) & ~stays).sum()) for k in ('sea', 'hall', 'inside', 'yard')},
+      'lowest %.1f, on the hall at %s' % (P[-1, :, 1].min(), np.round(P[-1, (where == 'hall') & ~stays, 1], 1)))
 print('FX dome: end: %d outside r 22, %d inside, max r %.0f, still moving (>0.3 m/s): %d, max %.1f m/s, z>0: %d' % (
     ((r > 21.6) & ~stays).sum(), ((r <= 21.6) & ~stays).sum(), r.max(), (move > 0.3).sum(), move.max(), (P[-1, :, 2] > 0).sum()), flush=True)

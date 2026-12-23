@@ -18,14 +18,18 @@ import cv2
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as sla
-from shapely.geometry import box
+import shapely
+from shapely.geometry import LineString, box
 from shapely.ops import unary_union
 import layout as L, section as S
 
 HX = 0.125
 W, H = int(L.WIN['w'] / HX), int(L.WIN['h'] / HX)
 SS = 8
-REG = dict(primary=1, sgwater=2, steam=3, condenser=4, sea=5, store=6, ctmt=7, air=8, roof=9, cellar=10, feed=11)
+REG = dict(
+    primary=1, sgwater=2, steam=3, condenser=4, sea=5, store=6, ctmt=7, air=8, roof=9, cellar=10, feed=11,
+    poolup=12, pooldown=13, drain=14, inject=15,
+)  # the last four stand full of water behind a shut valve: each has a level and two ends of its own
 
 
 def raster(g):
@@ -227,6 +231,16 @@ def build(kind, png=None):
             pin.append((far, val))
     gp = np.clip(P.carry(fp, heat, pin, diff=0.03), 0, 1.02)
     g[P.on] = gp[P.on]
+    # a standby pipe is a body of water of its own; g is how far along it one is, 0 at the reactor
+    for n in ('poolup', 'pooldown', 'drain', 'inject'):
+        if n not in pipes:
+            continue
+        q = pipes[n]
+        m = (cover(S.pipe_poly(q).buffer(0.12)) > 0.02) & P.on & (U > ru + 4.45)
+        region[m] = REG[n]
+        ln = LineString(S.rounded(q['pts'], q['bend']))
+        a = shapely.line_locate_point(ln, shapely.points(U[m], Y[m]), normalized=True)
+        g[m] = a if n == 'poolup' else 1 - a
     upper = box(ru - 4.1, 12.6, ru + 4.1, 20.0)
     if kind == 'passive':
         up, dn = pipes['poolup'], pipes['pooldown']

@@ -1,6 +1,8 @@
 // The words and the buttons.
 import { VIEWS } from '../view/rig.js';
 import { SCENARIOS } from '../player.js';
+import { pipeNow } from './things.js';
+import { links, linkIcon, linkName } from './tape.js';
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 export const ICON = {
   play: svg('<path d="M8 5l11 7-11 7z" fill="currentColor"/>'),
@@ -19,17 +21,41 @@ export const ICON = {
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const people = (n) => (n >= 1000 ? (Math.round(n / 1000) * 1000).toLocaleString('en') : n > 0 ? 'some' : 'nobody');
+const ONLY = { pool: 'passive', drain: 'passive', inject: 'active' };
+// how fast time runs, in a few round steps
+const PACES = [2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400];
+const pace = (v) => {
+  let b = PACES[0];
+  for (const p of PACES) if (Math.abs(Math.log(p / v)) < Math.abs(Math.log(b / v))) b = p;
+  return b < 60
+    ? b + ' seconds'
+    : b < 3600
+      ? b === 60
+        ? '1 minute'
+        : b / 60 + ' minutes'
+      : b === 3600
+        ? '1 hour'
+        : b / 3600 + ' hours';
+};
+const hrs = (t) =>
+  t < 100
+    ? Math.max(2, Math.round(t)) + ' seconds'
+    : t < 5400
+      ? Math.round(t / 60) + ' minutes'
+      : (t < 36000 ? (t / 3600).toFixed(1).replace('.0', '') : Math.round(t / 3600)) + ' hours';
 export const PIPE = {
   hotleg: ['Hot pipe', 'Carries hot water from the reactor to the boiler.'],
   coldleg: ['Cold pipe', 'Brings cooled water back to the reactor.'],
   steam: ['Steam pipe', 'Carries steam from the boiler to the turbine.'],
   feed: ['Boiler water pipe', 'Brings water back to the boiler.'],
   sea: ['Sea water pipe', 'Brings cold sea water in and takes the waste heat out.'],
-  pool: ['Pool pipe', 'Lets hot reactor water rise to the pool and sink back, with no pump.'],
-  drain: ['Pool drain', 'Lets the pool fall into the reactor.'],
+  pool: ['Pool pipe', 'Part of the standby circuit. Hot reactor water rises to the pool, cools and sinks back, with no pump.'],
+  drain: ['Pool drain', 'Part of the standby circuit. Lets the pool fall into the reactor by its own weight.'],
   inject: ['Emergency pipe', 'Carries spare water to the reactor, if the pump runs.'],
   containment: ['Reactor building', 'The last wall between the fuel and the outside.'],
 };
+const SHELL =
+  'Two walls. Steam inside turns back to water on the inner one, which is steel. Roof water and outside air run through the gap and take the heat away.';
 
 export class Panels {
   constructor(app) {
@@ -41,8 +67,10 @@ export class Panels {
       story: $('#story'),
       a: $('#story .a'),
       p: $('#story .p'),
+      one: $('#story .one'),
       h: $('#story h2'),
       clock: $('#story .clock'),
+      fast: $('#story .fast'),
       pop: $('#pop'),
       tip: $('#tip'),
       bar: $('#bar'),
@@ -64,6 +92,11 @@ export class Panels {
 <button class="btn ico" data-a="labels" aria-label="Labels" title="Labels">${ICON.tag}</button><button class="btn ico" data-a="mute" aria-label="Sound" title="Sound">${ICON.sound}</button><button class="btn ico" data-a="set" aria-label="Settings" title="Settings">${ICON.gear}</button><button class="btn ico" data-a="help" aria-label="Help" title="Help">${ICON.help}</button>`;
     this.b = {};
     for (const e of this.foot.querySelectorAll('[data-a]')) this.b[e.dataset.a] = e;
+    for (const b of this.el.story.querySelectorAll('.nav'))
+      b.onclick = () => {
+        app.player.chapter(+b.dataset.d);
+        app.sound.cue('ui');
+      };
     this.foot.addEventListener('click', (e) => {
       const t = e.target.closest('button');
       if (!t) return;
@@ -133,9 +166,12 @@ export class Panels {
     b.mute.innerHTML = sound.muted ? ICON.mute : ICON.sound;
     b.labels.setAttribute('aria-pressed', labels.on);
     b.follow.hidden = !!auto;
+    document.body.classList.toggle('own', !auto);
     b.pick.textContent = p.id === 'normal' ? 'Break something' : p.sc.title;
-    for (const e of this.foot.querySelectorAll('[data-v]')) e.setAttribute('aria-pressed', e.dataset.v === rig.view);
-    for (const e of this.foot.querySelectorAll('[data-f]')) e.setAttribute('aria-pressed', e.dataset.f === rig.focus);
+    for (const e of this.foot.querySelectorAll('[data-v]')) e.setAttribute('aria-pressed', !auto && e.dataset.v === rig.view);
+    // the story may show one station for a while: the switch says what is on the screen
+    for (const e of this.foot.querySelectorAll('[data-f]'))
+      e.setAttribute('aria-pressed', e.dataset.f === (auto ? rig.focus : this.app.want));
   }
   timeline() {
     const p = this.app.player;
@@ -158,18 +194,26 @@ export class Panels {
     this.close();
     this.sync && this.b && this.sync();
   }
-  story(c, first) {
+  story(c, i = 0) {
     const e = this.el;
     if (!c) return;
     e.h.textContent = c.title;
     e.a.textContent = c.active;
     e.p.textContent = c.passive;
+    e.one.textContent = c.one || '';
+    e.story.classList.toggle('solo', !!c.one);
+    const n = this.app.player.chapters.length;
+    this.step = c.one && i > 0 && i < n - 1 ? `Step ${i} of ${n - 2}` : '';
+    this.txt = '';
+    e.nav = e.nav || [...e.story.querySelectorAll('.nav')];
+    e.nav[0].disabled = i === 0;
+    e.nav[1].disabled = i === n - 1;
     e.story.classList.remove('swap');
     void e.story.offsetWidth;
     e.story.classList.add('swap');
-    this.b.pick.classList.toggle('call', this.app.player.id === 'normal' && /What if power/.test(c.title));
+    this.b.pick.classList.toggle('call', c.look === 'yours');
   }
-  tick() {
+  tick(dt = 0) {
     const p = this.app.player;
     if (!this.fill || document.body.classList.contains('cine')) return;
     const f = p.frac(p.t);
@@ -185,21 +229,31 @@ export class Panels {
         ? ''
         : el < 1
           ? 'before'
-          : el < 100
-            ? Math.round(el) + ' seconds in'
-            : el < 5400
-              ? Math.round(el / 60) + ' minutes in'
-              : el < 172000
-                ? Math.round(el / 3600) + ' hours in'
-                : (el / 86400).toFixed(1).replace('.0', '') + ' days in';
-    const txt = `Day ${Math.floor(day) + 1}, ${hh}` + (since ? `, ${since}` : '');
+          : el < 1.5
+            ? '1 second in'
+            : el < 172000
+              ? hrs(el) + ' in'
+              : (el / 86400).toFixed(1).replace('.0', '') + ' days in';
+    const txt = this.step || `Day ${Math.floor(day) + 1}, ${hh}` + (since ? `, ${since}` : '');
     if (txt !== this.txt) this.el.clock.textContent = this.txt = txt;
+    // how fast the three days go by; it may change once a second at most
+    this.paced = (this.paced || 0) - dt;
+    if (this.paced < 0) {
+      const v = p.playing && !p.done && !this.step && t > 1 ? p.speed || 0 : 0,
+        say = v < 1.45 ? '' : v < 42 ? 'Real speed × ' + parseInt(pace(v)) : '1 second = ' + pace(v);
+      if (say !== this.say) {
+        this.el.fast.textContent = this.say = say;
+        this.el.fast.classList.toggle('ff', v > 420);
+        this.paced = 1;
+      }
+    }
     const ci = p.ci;
     if (ci !== this.ci || this.dots !== this.dd) {
       this.dots.forEach((d, i) => d.classList.toggle('done', i <= ci));
       this.ci = ci;
       this.dd = this.dots;
     }
+    if (this.now && !this.el.pop.hidden) this.now();
     this.time.setAttribute('aria-valuenow', Math.round(f * 100));
     this.time.setAttribute('aria-valuetext', txt);
   }
@@ -222,7 +276,8 @@ export class Panels {
       const W = document.createRange();
       rig.words = [
         box(this.el.tape, 1),
-        ...[this.el.a, this.el.p, this.el.h, this.el.clock]
+        ...[...this.el.tape.querySelectorAll('.tag')].filter((e) => e.textContent && e.offsetWidth).map((e) => box(e, 1)),
+        ...[this.el.a, this.el.p, this.el.one, this.el.h, this.el.clock, this.el.fast]
           .filter((e) => e.textContent)
           .map((e) => {
             W.selectNodeContents(e);
@@ -238,8 +293,10 @@ export class Panels {
       : tall
         ? this.pt + 4
         : rig.focus === 'both' && rig.view === 'station'
-          ? H * 0.07
-          : Math.min(this.pt || 0, H * 0.24) * (rig.focus === 'both' ? 0.86 : 0.5);
+          ? this.pt * 0.95
+          : rig.view === 'site'
+            ? this.pt * 0.92
+            : Math.min(this.pt || 0, H * 0.24) * 0.86;
     rig.pad.bottom = c ? H * 0.1 : tall ? this.pb : Math.min(this.pb || 0, H * 0.3) * (rig.view === 'station' ? 0.62 : 0.98);
   }
   sheet(html, cls = '') {
@@ -272,8 +329,16 @@ export class Panels {
     });
     return e;
   }
-  close() {
+  /** Put the little card away; the story goes on if the card had stopped it. */
+  drop() {
+    if (this.el.pop.hidden) return;
     this.el.pop.hidden = true;
+    if (this.held) this.app.player.playing = true;
+    this.held = false;
+    this.sync();
+  }
+  close() {
+    this.drop();
     if (!this.open) return;
     this.open.remove();
     this.open = null;
@@ -285,7 +350,7 @@ export class Panels {
     const p = this.app.player;
     const e = this
       .sheet(`<div class="box"><header><h2>What goes wrong?</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cards">${SCENARIOS.map((s) => `<button class="card" data-s="${s.id}" ${s.id === p.id ? 'aria-current="true"' : ''}><h3>${esc(s.title)}</h3><span class="w">${esc((s.year ? s.year + ', ' : '') + s.place)}</span><p>${esc(s.hook)}</p></button>`).join('')}
-<button class="card opt" role="switch" aria-checked="${p.off}" data-off><span><b>Switch off the passive safety</b><small>No pool, no falling water, no air draught on the right. See how much they matter.</small></span><i class="tog"></i></button></div><p style="color:var(--dim);font-size:15px;margin:14px 2px 0">Or click any pipe in the picture, or the dome, to break it yourself.</p></div>`);
+<button class="card opt" role="switch" aria-checked="${p.off}" data-off><span><b>Switch off the passive safety</b><small>No pool, no falling water, no air draught in the passive station. See how much they matter.</small></span><i class="tog"></i></button></div><p style="color:var(--dim);font-size:15px;margin:14px 2px 0">Or click any pipe in the picture, or the walls of a reactor building, to break it yourself.</p></div>`);
     e.addEventListener('click', (x) => {
       const c = x.target.closest('[data-s]'),
         o = x.target.closest('[data-off]');
@@ -303,6 +368,7 @@ export class Panels {
         this.app.follow();
       }
     });
+    if (p.off) e.querySelector('[data-off]').classList.add('on');
     const old = this.close.bind(this);
     this.close = () => {
       this.close = old;
@@ -315,44 +381,150 @@ export class Panels {
       }
     };
   }
+  /** The five links of one station with what became of each: [words, tone, when]. */
+  fate(unit) {
+    const { player: p } = this.app,
+      { run, off } = p,
+      passive = unit === 'passive',
+      own = passive && !off,
+      v = run.verdict[unit],
+      seen = (id) => run.events.find((e) => e.id === id && (e.unit === unit || e.unit === 'both')),
+      from = p.first,
+      after = (t) => (t - from < 5 ? 'at once' : 'after ' + hrs(t - from)),
+      bad = [[], []]; // when the first two links were down
+    let mains = true;
+    for (let i = 0; i < p.T.length; i += 4) {
+      const s = run.sample(p.T[i])[unit],
+        L = links(s, passive, off);
+      if (!s.grid) mains = false;
+      for (const k of [0, 1])
+        if (L[k][1] === 'crit') {
+          const b = bad[k][bad[k].length - 1];
+          if (b && b[2] === i - 4) {
+            b[1] = p.T[i];
+            b[2] = i;
+          } else bad[k].push([p.T[i], p.T[i], i]);
+        }
+    }
+    const power = bad[0][0]
+        ? bad[0].every((b) => b[1] < run.duration - 60)
+          ? ['lines lost, engines ran', 'warn']
+          : ['lost ' + after(bad[0][0][0]), 'crit']
+        : mains
+          ? ['stayed on', 'ok']
+          : ['engines ran', 'warn'],
+      gaps = bad[1].filter((b) => b[1] - b[0] > 150),
+      stop = gaps[gaps.length - 1],
+      over = stop && stop[1] < run.duration - 60,
+      open = seen('poolOpen');
+    const move =
+      v.outcome !== 'safe' && run.scenario.reactor && !passive
+        ? ['slowed down for the test', 'warn']
+        : stop
+          ? over
+            ? [`stopped for ${hrs(stop[1] - stop[0])}, then ${own ? 'worked again' : 'restarted'}`, 'warn']
+            : ['the last one stopped ' + after(stop[0]), 'crit']
+          : own
+            ? seen('drainOpen')
+              ? ['the pool fell in by itself', 'ok']
+              : open
+                ? ['a valve opened by itself', 'ok']
+                : ['was not needed', 'ok']
+            : ['never stopped', 'ok'];
+    const bare = run.bare[unit].filter((b) => b[1] - b[0] > 5),
+      long = bare.find((b) => b[1] - b[0] > 600);
+    const water =
+      v.tUncovered !== null && long
+        ? ['fuel bare ' + after(long[0]), 'crit']
+        : bare.length
+          ? [`fuel bare for ${hrs(bare[0][1] - bare[0][0])}`, 'warn']
+          : own && seen('poolBoil') && v.minLevel > 0.9
+            ? ['the pool boiled, this stayed', 'ok']
+            : v.minLevel > 0.9
+              ? ['stayed full', 'ok']
+              : [`never below ${Math.round(v.minLevel * 100)}%`, v.minLevel > 0.62 ? 'ok' : 'warn'];
+    const fuel =
+      v.tMelt !== null
+        ? ['melted ' + after(v.tMelt), 'crit']
+        : v.outcome === 'damaged'
+          ? ['damaged', 'warn']
+          : v.tUncovered === null
+            ? ['never bare, never melted', 'ok']
+            : ['did not melt', 'ok'];
+    const burst = v.tExplosion !== null ? v.tExplosion : null,
+      split = seen('ctmtFail') || seen('break-containment');
+    const walls =
+      burst !== null
+        ? ['blown open ' + after(burst), 'crit']
+        : split
+          ? ['torn open ' + after(split.t), 'crit']
+          : v.releasedPBq > 0.01
+            ? ['let radiation out', 'crit']
+            : ['stayed closed', 'ok'];
+    return [power, move, water, fuel, walls];
+  }
   verdict() {
     const p = this.app.player,
       v = p.run.verdict,
       i = SCENARIOS.findIndex((s) => s.id === p.id),
       nx = SCENARIOS[i + 1] || SCENARIOS[1];
-    const hrs = (t) =>
-      t === null || t === undefined
-        ? 'never'
-        : t < 100
-          ? Math.max(1, Math.round(t)) + ' seconds'
-          : t < 5400
-            ? Math.round(t / 60) + ' minutes'
-            : Math.round(t / 3600) + ' hours';
-    const col = (x, n) =>
-      `<div class="col ${x.outcome === 'safe' ? 'ok' : x.outcome === 'damaged' ? 'warn' : 'crit'}"><h3>${n}</h3><div class="big">${esc(x.headline)}</div><dl><dt>Fuel out of the water</dt><dd>${x.tUncovered === null ? 'never' : 'after ' + hrs(x.tUncovered)}</dd><dt>Fuel melted</dt><dd>${x.tMelt === null ? 'never' : 'after ' + hrs(x.tMelt)}</dd><dt>Radiation released</dt><dd>${x.releasedPBq < 1e-3 ? 'none' : x.releasedPBq < 0.5 ? 'a little' : x.releasedPBq.toFixed(x.releasedPBq < 10 ? 1 : 0) + ' PBq'}</dd><dt>People who must leave</dt><dd>${people(x.evacuated)}</dd>${x.like ? `<dt>Comparable to</dt><dd>${esc(x.like)}</dd>` : ''}</dl></div>`;
+    // a number nobody knows is worth nothing: set it against one that people have heard of
+    const share = (q) => {
+      const x = q / 15;
+      return q < 1e-3
+        ? 'none'
+        : x < 0.01
+          ? 'very little'
+          : x < 1.5
+            ? `${x < 0.1 ? Math.round(x * 100) : Math.round(x * 10) * 10}% of Fukushima`
+            : `${Math.round(x)} times Fukushima`;
+    };
+    const col = (unit, n) => {
+      const x = v[unit],
+        own = unit === 'passive' && !p.off,
+        F = this.fate(unit),
+        held = own && F[0][1] === 'crit' && F[1][1] !== 'crit' && F[3][1] === 'ok';
+      return `<div class="col ${x.outcome === 'safe' ? 'ok' : x.outcome === 'damaged' ? 'warn' : 'crit'}"><h3>${n}</h3><div class="big">${esc(x.headline)}</div><ol class="fate">${F.map(
+        ([t, c], k) =>
+          (k === 1 && held ? '<li class="held"><em>The chain stops here</em></li>' : '') +
+          `<li class="${c}"><i>${linkIcon(k, own)}</i><span>${linkName(k, own)}</span><b>${t}</b></li>`,
+      ).join(
+        '',
+      )}</ol><dl><dt>Radiation let out</dt><dd>${share(x.releasedPBq)}</dd><dt>People who must leave</dt><dd>${people(x.evacuated)}</dd>${x.like ? `<dt>Comparable to</dt><dd>${esc(x.like)}</dd>` : ''}</dl></div>`;
+    };
+    const lesson = p.off
+      ? v.passive.outcome === 'safe'
+        ? 'This time pumps were enough for both. Without power they would not have been.'
+        : 'Take away the pool, the roof water and the air draught, and this station fails like any other.'
+      : p.breaks.length && v.passive.outcome !== 'safe'
+        ? 'Passive is strong, not magic. Break the right thing, and it fails too.'
+        : p.sc.lesson;
     const e = this.sheet(
-      `<div class="box"><header><h2>Three days later</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cols">${col(v.active, 'Active, cooled by pumps')}${col(v.passive, 'Passive, cooled by gravity and air')}</div><p class="lesson">${esc(p.sc.lesson)}</p><div class="row" style="flex-wrap:wrap"><button class="btn hot" data-n>Next: ${esc(nx.title)}</button><button class="btn" data-o>Choose another</button><button class="btn" data-r>Watch again</button></div></div>`,
+      `<div class="box"><header><h2>Three days later</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cols">${col('active', 'Active, cooled by pumps')}${col('passive', p.off ? 'Passive safety switched off' : 'Passive, cooled by gravity and air')}</div><p class="lesson">${esc(lesson)}</p><div class="row" style="flex-wrap:wrap"><button class="btn hot" data-n>Next: ${esc(nx.title)}</button>${p.id === 'normal' ? '' : `<button class="btn" data-t>Same accident, passive safety ${p.off ? 'on' : 'off'}</button>`}<button class="btn" data-o>Choose another</button><button class="btn" data-r>Watch again</button></div></div>`,
       'end',
     );
     e.id = 'end';
-    e.querySelector('[data-n]').onclick = () => {
+    const play = (id, keep) => {
       this.was = true;
       this.close();
-      p.load(nx.id);
+      p.load(id, { keep });
       p.playing = true;
       this.app.follow();
     };
+    e.querySelector('[data-n]').onclick = () => {
+      p.off = false;
+      play(nx.id, false);
+    };
+    if (p.id !== 'normal')
+      e.querySelector('[data-t]').onclick = () => {
+        p.off = !p.off;
+        play(p.id, true);
+      };
     e.querySelector('[data-o]').onclick = () => {
       this.close();
       this.pick();
     };
-    e.querySelector('[data-r]').onclick = () => {
-      this.was = true;
-      this.close();
-      p.load(p.id, { keep: true });
-      p.playing = true;
-      this.app.follow();
-    };
+    e.querySelector('[data-r]').onclick = () => play(p.id, true);
     e.querySelector('[data-n]').focus({ preventScroll: true });
   }
   settings() {
@@ -406,31 +578,62 @@ export class Panels {
       .sheet(`<div class="box"><header><h2>How to look around</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="help">
 <section><h3>Move</h3><p>Drag to turn, scroll or pinch to zoom, right drag or two fingers to move sideways. W A S D also moves. R puts the camera back.</p></section>
 <section><h3>Play</h3><p>Space pauses. Left and right arrows jump between chapters. Drag along the time line to go anywhere in the three days.</p></section>
-<section><h3>Break</h3><p>Click a pipe or the dome to break it. Everything after that moment is worked out again.</p></section>
-<section><h3>Colours</h3><p>Water is blue when cool and turns orange as it gets hot. Violet light is the chain reaction. A red glow is fuel above 550 °C.</p></section>
+<section><h3>Ask and break</h3><p>Click any machine to read what it is and what it does right now. Click a pipe or a wall to break it: everything after that moment is worked out again.</p></section>
+<section><h3>The chain at the top</h3><p>Electricity turns pumps, pumps move water, water cools the fuel, and the walls hold everything in. When one link falls it takes the next with it. A tag says what knocked it over. In the passive station gravity does the work of the pumps, so the first link may break. Click a link to go there.</p></section>
+<section><h3>Does the water run out?</h3><p>The pool inside refills itself: its steam turns to rain on the steel shell and runs back. The roof tank does not. It empties slowly on purpose, because the leftover heat is small, and lasts three days. Then a fire hose refills it, or air alone carries what is left.</p></section>
+<section><h3>What stops the reaction?</h3><p>Not water. Control rods stop the chain reaction in about two seconds. Water is there for the heat that is left in the fuel: 6% of full power at first, 1.5% after an hour, 0.4% after three days.</p></section>
+<section><h3>Colours</h3><p>Water is blue when cool and turns orange as it gets hot. Yellow sparks are electricity. White arrows show which way things flow. Violet light is the chain reaction. A red glow is fuel above 550 °C.</p></section>
 <section><h3>What is calculated</h3><p>Heat, water, steam, pressure, burning fuel cladding and hydrogen are worked out for both stations over three days, with real heat figures. Water in the picture follows a computed flow field scaled by those numbers. The great wave is a real shallow water calculation.</p></section>
 <section><h3>What is simplified</h3><p>One loop stands for several. Machines are arranged on one plane and pipes are drawn wide so you can see inside. The size of a release is an estimate, set against Fukushima and Chernobyl. No real station looks exactly like these two.</p></section>
-<section><h3>Fair play</h3><p>The left station resembles most reactors running today. The right one resembles the newest designs, such as the AP1000. Modern pump cooled stations have more backups than this one. Passive safety is not magic either: crack the building or switch it off, and it can fail too.</p></section>
+<section><h3>Fair play</h3><p>The active station resembles most reactors running today. The passive one resembles the newest designs, such as the AP1000. Modern pump cooled stations have more backups than this one. Passive safety is not magic either: crack the building or switch it off, and it can fail too.</p></section>
 <section><h3>Sources and credits</h3><p>Accident figures follow the public IAEA, UNSCEAR and NRC reports on Three Mile Island, Chernobyl and Fukushima. Surface scans and sky by Poly Haven (CC0). Type is Barlow (OFL). Surf recording: see <a href="assets/audio/CREDITS.md" target="_blank" rel="noopener">credits</a>. Drawn with three.js, modelled and lit in Blender. <a href="https://github.com/mayerwin/nuclear-cooling-sim" target="_blank" rel="noopener">Source code</a>. <a href="docs/requirements.html" target="_blank" rel="noopener">What was asked, and the proof</a>.</p></section></div></div>`);
   }
-  /** The little card beside a pipe. */
-  ask(unit, pipe, x, y) {
-    const [n, d] = PIPE[pipe],
-      e = this.el.pop;
-    e.innerHTML = `<h3>${n}</h3><p>${d}</p><button class="btn hot">Break it</button>`;
+  /** The little card beside whatever was clicked: what it is, what it does now, and what to do with it.
+   *  The story waits while it is read. */
+  ask({ unit, pipe, thing }, x, y) {
+    this.drop();
+    const { app } = this,
+      p = app.player,
+      e = this.el.pop,
+      [n, d] = thing ? [thing[0], thing[3]] : PIPE[pipe],
+      say = thing ? thing[4] : pipeNow[pipe],
+      what = pipe === 'containment' && unit === 'passive' ? SHELL : d,
+      only = ONLY[pipe];
+    e.innerHTML = `<button class="x" data-x aria-label="Close">${ICON.close}</button><h3>${n}</h3><p>${what}</p><p class="now"></p>${only ? `<p class="only">Only the ${only} station has this pipe.</p>` : ''}<div class="row">${
+      thing
+        ? '<button class="btn" data-l>Look closer</button>'
+        : only
+          ? '<button class="btn hot" data-b="one">Break it</button>'
+          : '<button class="btn hot" data-b="both">Break it in both</button><button class="btn" data-b="one">Only here</button>'
+    }</div>`;
+    const now = e.querySelector('.now');
+    this.now = () => {
+      const t = 'Now: ' + say(p.sample()[unit]);
+      if (now.textContent !== t) now.textContent = t;
+    };
+    this.now();
     e.hidden = false;
-    const w = 264,
-      h = e.offsetHeight;
-    e.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 14)) + 'px';
+    this.held = p.playing && !p.done;
+    p.playing = false;
+    this.sync();
+    // beside the thing, not on it
+    const w = e.offsetWidth,
+      h = e.offsetHeight,
+      gap = innerWidth < 700 ? 14 : 46;
+    e.style.left = Math.max(8, x + gap + w < innerWidth - 8 ? x + gap : x - gap - w) + 'px';
     e.style.top = Math.max(8, Math.min(innerHeight - h - 8, y - h / 2)) + 'px';
-    const b = e.querySelector('button');
-    b.focus({ preventScroll: true });
-    b.onclick = () => {
-      e.hidden = true;
-      const p = this.app.player;
-      p.break(unit, pipe);
-      this.app.follow();
-      if (this.app.rig.focus !== 'both' && this.app.rig.focus !== unit) this.app.go(this.app.rig.view, unit, false);
+    e.querySelector('.row button').focus({ preventScroll: true });
+    e.onclick = (q) => {
+      const b = q.target.closest('button');
+      if (!b) return;
+      const br = b.dataset.b;
+      this.drop();
+      if (b.hasAttribute('data-l')) app.go(thing[5], unit);
+      else if (br) {
+        if (app.want !== unit) app.want = 'both';
+        p.break(br === 'both' ? 'both' : unit, pipe);
+        app.follow(true);
+      }
     };
   }
 }

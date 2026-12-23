@@ -1,6 +1,7 @@
 // Steam, smoke, fire, jets, and the dome that comes apart. Everything here is
 // switched by the model's numbers; the one-shots start with the model's events.
 import * as THREE from 'three';
+import { BREAKS } from './breaks.js';
 import { texture, json, gunzip } from './load.js';
 import { LIGHT } from './surface.js';
 
@@ -89,19 +90,6 @@ const HF =
   'precision highp float; uniform vec3 uAmb; uniform float uSeed; in vec2 vU; out vec4 o; float h(float n) { return fract(sin(n * 12.9898 + uSeed) * 43758.5); } void main() { vec2 q = (vU - .5) * 2.; float a = atan(q.y, q.x) / 6.2832 * 11. + 11., i = floor(a), f = fract(a), r = mix(h(mod(i, 11.)), h(mod(i + 1., 11.)), f) * .42 + .42, d = length(q); if (d > r + .14) discard; float e = smoothstep(r - .02, r + .02, d); vec3 c = mix(vec3(.012, .030, .040) + vec3(.03, .10, .13) * uAmb * smoothstep(.1, r, d), vec3(.42, .43, .45) * uAmb * (.5 + .7 * h(i + 3.)), e); o = vec4(c, 1. - smoothstep(r + .03, r + .09, d)); }';
 const HV =
   'uniform vec3 uPos; uniform float uR; out vec2 vU; void main() { vU = position.xy + .5; gl_Position = projectionMatrix * viewMatrix * vec4(uPos + vec3(position.xy * 2. * uR, 0.), 1.); }';
-// where each pipe gives way: point, direction, how wide, what comes out
-export const BREAKS = {
-  hotleg: [67.2, 15.3, 0.35, 1, 1.0, 'hot'],
-  coldleg: [66.0, 7.0, 1, 0.25, 0.9, 'hot'],
-  steam: [48.6, 24.3, -0.15, 1, 0.8, 'hot'],
-  feed: [46.1, 11.5, 1, 0.1, 0.6, 'wet'],
-  sea: [23.3, 1.2, 1, 0.35, 0.9, 'wet'],
-  pool: [80.3, 22.5, -1, 0.2, 0.6, 'wet'],
-  drain: [83.0, 14.6, -1, 0.15, 0.55, 'wet'],
-  inject: [81.7, 3.6, -1, 0.3, 0.6, 'wet'],
-  containment: [86.6, 43.4, 1, 0.8, 2.6, 'air'],
-  crack: [82.3, 24.2, -1, 0.1, 0.42, 'wet'],
-};
 
 const DV =
   'in vec4 meta; uniform sampler2D tT; uniform float uX; out vec3 vP, vN, vR; out float vF; vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); } void main() { int s = int(meta.x + .5); vec4 a = texelFetch(tT, ivec2(s, 0), 0), q = normalize(texelFetch(tT, ivec2(s, 1), 0)), r = texelFetch(tT, ivec2(s, 2), 0); vec3 w = rot(q, position) + a.xyz; w.x += uX; vP = w; vN = rot(q, normal); vR = position + r.xyz; vF = meta.y; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }';
@@ -111,6 +99,40 @@ const DF =
   'uniform sampler2D tC, tK; uniform vec3 uGlow; in vec3 vP, vN, vR; in float vF; out vec4 o; void main() { vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; bool br = vF > .5 && vF < 1.5, sec = vF > 2.5; vec3 b = abs(N); vec2 t = b.y > .6 ? vR.xz : b.x > .6 ? vR.zy : vR.xy; vec3 c = br || sec ? texture(tK, t / 2.6).rgb * vec3(.84, .81, .77) * (br ? .82 : 1.) : texture(tC, t / 7.).rgb * vec3(1.2, 1.18, 1.13); float nl = max(dot(N, uSunDir), 0.); vec3 E = uDay * (nl * 1.02 + .34 + .22 * N.y); if (vF > 1.5 && vF < 2.5) E *= .62; if (vP.y < 36.) E *= .8; c *= E + uGlow * .06 * max(0., -N.y + .3); if (br) { float r = smoothstep(.93, .96, sin(vR.x * 8.) * .5 + .5) * smoothstep(.8, .9, sin(vR.z * 8. + vR.y * 5.) * .5 + .5); c = mix(c, vec3(.20, .09, .05) * E, r); } float hz = 1. - exp(-max(length(vP - cameraPosition) - 230., 0.) * .00085); o = vec4(mix(c, env(vec3(0., .06, -1.), .55) * uSky, hz * .6), 1.); }';
 
 export class FX {
+  /** Drops from a point: thrown, pulled down, gone at the floor. */
+  drops(un, pos, dir, { n = 900, floor = 0, speed = 11, spread = 0.35 }) {
+    const g = new THREE.InstancedBufferGeometry();
+    g.index = this.quad.index;
+    g.setAttribute('position', this.quad.attributes.position);
+    g.instanceCount = n;
+    const u = {
+        ...this.w.shared,
+        uAmb: un.light.uAmb,
+        uPos: { value: pos },
+        uDir: { value: dir },
+        uAmt: { value: 0 },
+        uFloor: { value: floor },
+        uSpeed: { value: speed },
+        uSpread: { value: spread },
+      },
+      m = new THREE.Mesh(
+        g,
+        new THREE.ShaderMaterial({
+          glslVersion: THREE.GLSL3,
+          vertexShader: JV,
+          fragmentShader: JF,
+          uniforms: u,
+          transparent: true,
+          depthTest: false,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+    m.renderOrder = 13;
+    m.frustumCulled = false;
+    m.visible = false;
+    return { m, u };
+  }
   constructor(world) {
     this.w = world;
     this.scene = world.stage.glass;
@@ -288,35 +310,15 @@ export class FX {
       meshes.push(hole);
       const J = { unit, pipe, at, kind, meshes, hole };
       if (kind !== 'air') {
-        const g = new THREE.InstancedBufferGeometry();
-        g.index = this.quad.index;
-        g.setAttribute('position', this.quad.attributes.position);
-        g.instanceCount = kind === 'wet' ? 900 : 260;
-        J.u = {
-          ...this.w.shared,
-          uAmb: un.light.uAmb,
-          uPos: { value: pos },
-          uDir: { value: dir },
-          uAmt: { value: 0 },
-          uFloor: { value: u > 49 ? -4 : 0 },
-          uSpeed: { value: kind === 'wet' ? 11 : 15 },
-          uSpread: { value: kind === 'wet' ? 0.35 : 0.55 },
-        };
-        const d = new THREE.Mesh(
-          g,
-          new THREE.ShaderMaterial({
-            glslVersion: THREE.GLSL3,
-            vertexShader: JV,
-            fragmentShader: JF,
-            uniforms: J.u,
-            transparent: true,
-            depthTest: false,
-            depthWrite: false,
-            side: THREE.DoubleSide,
-          }),
-        );
-        d.renderOrder = 13;
-        meshes.push(d);
+        const wet = kind === 'wet',
+          d = this.drops(un, pos, dir, {
+            n: wet ? 900 : 260,
+            floor: u > 49 ? -4 : 0,
+            speed: wet ? 11 : 15,
+            spread: wet ? 0.35 : 0.55,
+          });
+        J.u = d.u;
+        meshes.push(d.m);
       }
       if (kind !== 'wet') {
         J.puff = new Plume(this, 'steam', 14);
@@ -360,6 +362,21 @@ export class FX {
     lamp(P.pool, W.units[1]);
     lamp(P.reliefA, W.units[0]);
     lamp(P.reliefP, W.units[1]);
+    if (!this.pour)
+      this.pour = [-1, 1].map((s) => {
+        const d = this.drops(W.units[1], new THREE.Vector3(71 + s * 5.2, 48.6, -0.1), new THREE.Vector3(-s * 0.5, -1, 0), {
+          n: 260,
+          floor: 47.5,
+          speed: 2.2,
+          spread: 0.5,
+        });
+        this.scene.add(d.m);
+        return d;
+      });
+    for (const d of this.pour) {
+      d.m.visible = on > 0 && p.qFilm > 0.02;
+      d.u.uAmt.value = clamp(0.4 + p.qFilm);
+    }
     P.roof.show(on * clamp(p.qFilm * 1.3 + (p.qAir - 0.25) * 0.35) * 0.85, dt, 1);
     P.pool.show(on * clamp(p.poolBoil * 1.4) * 0.8, dt, 1.3);
     P.reliefA.show(on * clamp(a.qRelief * 2) * 0.85, dt, 2.2);
