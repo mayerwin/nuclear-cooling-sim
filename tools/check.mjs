@@ -1,20 +1,25 @@
 /* The gate. Run it before every push; it fails loudly.
  *
- *   node tools/check.mjs [paper] [start] [runs] [views] [phone]      (default: all)
+ *   node tools/check.mjs [paper] [start] [runs] [views] [phone] [films] [small] [hands]      (default: all)
  *
- * paper   no browser: the stamp, the physics tests, no em dash in any copy
+ * paper   no browser: the stamp, the physics tests, nothing impossible, every line recorded, no em dash
  * start   nothing heavy before the button; the way in works; the size of the page
  * runs    every accident, sampled along its three days, with the passive safety on and off
  * views   every view and focus: no caption on another, on the words or off the screen
  * phone   the same, upright and on its side
+ * films   every beat of every guided film: the captions, the words, the right station in the picture
+ * small   the same for a few films on a small screen and on a phone
+ * hands   the guided film with the sound on: the voice keeps time, and every way out of it and back works
  * Any console error, page error or failed request fails the run. Pictures go to build/check.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { mkdirSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+const run = promisify(execFile);
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
-const all = ['paper', 'start', 'runs', 'views', 'phone'],
+const all = ['paper', 'start', 'runs', 'views', 'phone', 'films', 'small', 'hands'],
   parts = process.argv.slice(2).filter((a) => all.includes(a));
 if (!parts.length) parts.push(...all);
 const OUT = 'build/check',
@@ -28,30 +33,36 @@ const fail = (s) => {
 
 if (parts.includes('paper')) {
   say('paper');
+  const papers = [];
   for (const [name, args] of [
     ['stamp', ['tools/stamp.mjs', '--check']],
     ['physics', ['src/sim/test.mjs']],
+    ['nothing impossible', ['src/sim/audit.mjs']],
+    ['narrator', ['tools/narrate.mjs', '--check']],
   ])
-    try {
-      const o = execFileSync(process.execPath, args, { encoding: 'utf8' });
-      say('  ' + name + ': ' + o.trim().split('\n').pop());
-    } catch (e) {
-      fail(
-        name +
-          ': ' +
-          String(e.stdout || e)
-            .trim()
-            .split('\n')
-            .slice(-4)
-            .join(' / '),
-      );
-    }
+    papers.push(
+      run(process.execPath, args).then(
+        (o) => say('  ' + name + ': ' + o.stdout.trim().split('\n').pop()),
+        (e) =>
+          fail(
+            name +
+              ': ' +
+              String(e.stdout || e)
+                .trim()
+                .split('\n')
+                .slice(-4)
+                .join(' / '),
+          ),
+      ),
+    );
+  await Promise.all(papers);
   const copy = [
     'index.html',
     'README.md',
     'src/main.js',
     'src/sim/scenarios.js',
     'src/sim/run.js',
+    'src/story/narration.js',
     ...readdirSync('src/ui').map((f) => 'src/ui/' + f),
   ].filter(existsSync);
   for (const f of copy)
@@ -101,7 +112,7 @@ if (parts.some((p) => p !== 'paper')) {
         },
         hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3;
       const L = [...document.querySelectorAll('.lab.on')].map(R),
-        W = ['#story .a', '#story .p', '#story h2', '#story .clock', '#foot']
+        W = ['#story .a', '#story .p', '#story h2', '#story .clock', '#story .one', '#story .sides', '#foot']
           .map((q) => document.querySelector(q))
           .filter((e) => e && e.textContent.trim() && e.offsetWidth)
           .map(R),
@@ -182,7 +193,7 @@ if (parts.some((p) => p !== 'paper')) {
   }
   if (parts.includes('runs')) {
     say('runs');
-    const p = await open('quick', { name: 'runs' });
+    const p = await open('quick&guided=0', { name: 'runs' });
     const ids = await p.evaluate(() => import('./src/sim/run.js').then((m) => m.SCENARIOS.map((s) => s.id)));
     for (const off of [false, true])
       for (const id of ids) {
@@ -237,7 +248,7 @@ if (parts.some((p) => p !== 'paper')) {
       [1600, 900],
       [1280, 720],
     ]) {
-      const p = await open('quick&scenario=tsunami&t=30000', { name: `${w}x${h}`, w, h });
+      const p = await open('quick&guided=0&scenario=tsunami&t=30000', { name: `${w}x${h}`, w, h });
       await p.evaluate(() => {
         app.player.playing = false;
       });
@@ -263,7 +274,7 @@ if (parts.some((p) => p !== 'paper')) {
       [390, 844],
       [844, 390],
     ]) {
-      const p = await open('quick&scenario=blackout&t=60000', { name: `phone ${w}x${h}`, w, h, touch: true, dpr: 2 });
+      const p = await open('quick&guided=0&scenario=blackout&t=60000', { name: `phone ${w}x${h}`, w, h, touch: true, dpr: 2 });
       await p.evaluate(() => {
         app.player.playing = false;
       });
@@ -282,6 +293,157 @@ if (parts.some((p) => p !== 'paper')) {
         }
       await p.context().close();
     }
+  }
+  for (const part of ['films', 'small']) {
+    if (!parts.includes(part)) continue;
+    say(part);
+    for (const [w, h, touch, some] of [
+      [1600, 900],
+      [1280, 720, false, ['tsunami', 'pipebreak', 'everything']],
+      [390, 844, true, ['normal', 'tsunami', 'everything']],
+      [844, 390, true, ['normal', 'tsunami', 'everything']],
+    ]) {
+      if ((part === 'films') !== !some) continue;
+      const name = `film ${w}x${h}`,
+        p = await open('quick', { name, w, h, touch, dpr: touch ? 2 : 1 });
+      const ids = some || (await p.evaluate(() => import('./src/sim/run.js').then((m) => m.SCENARIOS.map((s) => s.id))));
+      for (const id of ids) {
+        const n = await p.evaluate((i) => {
+          app.player.load(i);
+          app.follow();
+          return app.player.film.B.length;
+        }, id);
+        for (let i = 0; i < n; i++) {
+          await p.evaluate((k) => {
+            const P = app.player,
+              b = P.film.B[k];
+            P.playing = true;
+            P.put(Math.max(b.x0, b.x1 - 1.6));
+            app.rig.snap = true;
+          }, i);
+          await settle(p, 480);
+          const s = await p.evaluate(() => {
+            const P = app.player;
+            P.playing = false;
+            return { i: P.bi, side: P.beat.side, f: app.rig.focus };
+          });
+          if (s.i !== i) fail(`${name} ${id} beat ${i}: the film stands at beat ${s.i}`);
+          if (/active|passive/.test(s.side) && s.f !== s.side) fail(`${name} ${id} beat ${i}: shows ${s.f}, speaks of ${s.side}`);
+          for (const c of await crowd(p)) fail(`${name} ${id} beat ${i}: ${c}`);
+        }
+        await shot(p, `film-${w}-${id}`);
+        say(`  ${w}x${h} ${id}: ${n} beats`);
+      }
+      await p.context().close();
+    }
+  }
+  if (parts.includes('hands')) {
+    say('hands');
+    const p = await open('scenario=tsunami', { name: 'hands' });
+    await p.click('#go');
+    await p.waitForFunction(() => app.started, null, { timeout: 60000 });
+    const is = async (what, f, arg) => {
+      if (!(await p.evaluate(f, arg))) fail('hands: ' + what);
+    };
+    await settle(p, 4000);
+    // the voice speaks, and keeps the time of the film
+    await is('the voice does not speak', () => app.voice.talking && !app.voice.el.paused && app.voice.el.currentTime > 1);
+    await is('the voice is not in time', () => Math.abs(app.voice.el.currentTime - (app.player.x - app.player.beat.vx)) < 0.35);
+    await is('the plant is not quieter under the voice', () => app.sound._under.gain.value < 0.9);
+    // it goes back in time for the other station
+    const turn = await p.evaluate(() => app.player.film.B.findIndex((b) => b.side === 'passive'));
+    await p.evaluate((i) => app.player.put(app.player.film.B[i].x0 - 0.5), turn);
+    const t0 = await p.evaluate(() => app.player.t);
+    await settle(p, 3500);
+    await is(
+      'the clock does not run back for the other station',
+      (t) => app.player.beat.side === 'passive' && app.player.t < t,
+      t0,
+    );
+    await is('the passive station is not in the picture', () => app.rig.focus === 'passive');
+    // pause and go on
+    await p.keyboard.press(' ');
+    await settle(p, 400);
+    await is('the voice speaks on while paused', () => !app.player.playing && app.voice.el.paused);
+    const x0 = await p.evaluate(() => app.player.x);
+    await settle(p, 500);
+    await is('the film runs on while paused', (x) => app.player.x === x, x0);
+    await p.keyboard.press(' ');
+    await settle(p, 900);
+    await is('the film does not go on', (x) => app.player.x > x + 0.3, x0);
+    // take the camera, and give it back
+    await p.mouse.move(800, 400);
+    await p.mouse.down();
+    await p.mouse.move(900, 420, { steps: 6 });
+    await p.mouse.up();
+    await settle(p, 300);
+    await is('the film does not wait for a visitor who looks around', () => !app.auto && !app.player.playing);
+    await shot(p, 'hands-own');
+    await p.keyboard.press('r');
+    await settle(p, 300);
+    await is('R does not give the camera back', () => app.auto);
+    // the switch between the stations
+    await p.evaluate(() => (app.player.playing = true));
+    await p.click('#story .sides button:first-child');
+    await settle(p, 500);
+    await is(
+      'the switch does not show the active station',
+      () => app.player.beat.side === 'active' && app.rig.focus === 'active',
+    );
+    await p.keyboard.press('ArrowRight');
+    await settle(p, 200);
+    await is('the right arrow does not go to the next beat', () => app.player.beat.side === 'passive');
+    // out of the film and back
+    const t1 = await p.evaluate(() => app.player.t);
+    await p.keyboard.press('g');
+    await settle(p, 1200);
+    await is('G does not leave the film', () => !app.player.guided && app.rig.focus === 'both' && app.voice.el.paused);
+    await is('the moment is lost on the way out', (t) => Math.abs(app.player.t - t) < 3600, t1);
+    await shot(p, 'hands-both');
+    await p.click('#foot [data-g]');
+    await settle(p, 500);
+    await is('the button does not lead back', () => app.player.guided && app.auto);
+    // a broken pipe makes a film of its own, without the voice
+    await p.evaluate(() => app.player.break('active', 'coldleg'));
+    await settle(p, 1500);
+    await is('a broken pipe makes no film', () => app.player.changed && app.player.film.B.length > 2 && !app.voice.talking);
+    await is(
+      'the film does not go to the break',
+      () => app.player.beat.side === 'active' && /^break-/.test(app.player.chapters[app.player.ci].id || 'break-'),
+    );
+    await shot(p, 'hands-break');
+    // the end, the countdown, and the next story
+    await p.evaluate(() => {
+      app.player.load('blackout');
+      app.follow();
+      app.player.put(app.player.film.len - 0.6);
+    });
+    await p.waitForSelector('#end', { timeout: 6000 }).catch(() => fail('hands: no sheet at the end'));
+    await settle(p, 2300);
+    await is('no countdown to the next story', () => /1[0-9]/.test(document.querySelector('#end .cd').textContent));
+    await shot(p, 'hands-end');
+    await p.mouse.move(300, 300);
+    await p.mouse.wheel(0, 40);
+    await settle(p, 300);
+    await is('the countdown does not stop for a visitor', () => !document.querySelector('#end .cd').textContent);
+    await p.click('#end [data-n]');
+    await settle(p, 900);
+    await is('the next story does not start', () => app.player.id !== 'blackout' && app.player.playing && app.player.guided);
+    // the tour ends in the blackout
+    await p.evaluate(() => {
+      app.player.load('normal');
+      app.follow();
+      app.player.put(app.player.film.len - 0.5);
+    });
+    await settle(p, 2600);
+    await is('the tour does not lead into the blackout', () => app.player.id === 'blackout' && app.player.playing);
+    // the narrator can be switched off
+    await p.evaluate(() => app.panels.settings());
+    await p.click('[data-voice]');
+    await p.keyboard.press('Escape');
+    await settle(p, 1200);
+    await is('the narrator cannot be switched off', () => app.voice.el.paused && app.player.playing);
+    await p.context().close();
   }
   await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 2500))]);
 }

@@ -54,9 +54,9 @@ export const LOOKS = {
   rainflat: { v: 'backup|roof', a: ['battery'], p: ['shell'], path: ['rain', 'film', 'air'] },
   flat: { v: 'backup|reactor', a: ['battery'], p: ['poolloop'], path: ['pool'] },
   melt: { v: 'core', a: ['core'], p: ['core'], path: ['pool', 'drain'] },
-  meltrain: { v: 'core|roof', a: ['core'], p: ['shell'], path: ['rain', 'film', 'air'] },
+  meltrain: { v: 'core|passive', a: ['core'], p: ['shell', 'core'], path: ['rain', 'film', 'air'] },
   blast: { v: 'station', a: ['building'], p: ['building'], path: ['rain', 'film', 'air'] },
-  quake: { v: 'station', a: ['diesel'], p: ['poolloop'], path: ['pool'] },
+  quake: { v: 'backup|reactor', a: ['diesel'], p: ['poolloop'], path: ['pool'] },
   wave: { v: 'backup', a: ['diesel', 'seapump'], p: ['diesel', 'seapump'], path: [] },
   dry: { v: 'reactor', a: ['boiler'], p: ['poolloop'], path: ['pool'] },
   burst: { v: 'reactor', a: ['burst', 'fuel'], p: ['burst', 'fuel'], path: [] },
@@ -67,13 +67,16 @@ export const LOOKS = {
   valve: { v: 'reactor', a: ['relief'], p: ['relief', 'pool'], path: ['pool'] },
   mistake: { v: 'reactor', a: ['spare'], p: ['poolloop'], path: ['pool', 'drain'] },
   bare: { v: 'core|reactor', a: ['core'], p: ['poolloop'], path: ['pool', 'drain'] },
-  crack: { v: 'backup|reactor', a: ['diesel'], p: ['pool', 'floor'], path: ['pool'] },
+  crack: { v: 'backup|reactor', a: ['diesel'], p: ['pool', 'pooltear', 'floor'], path: ['pool'] },
   resort: { v: 'reactor', a: ['core'], p: ['relief', 'poolloop'], path: ['drain'] },
   reactor: { v: 'core', a: ['core'], p: ['core'], path: ['loop'] },
   fire: { v: 'backup', a: ['diesel'], p: ['diesel'], path: [] },
   wires: { v: 'reactor', a: ['mainpump'], p: ['poolloop'], path: ['pool'] },
   seagone: { v: 'backup|reactor', a: ['seapipes'], p: ['poolloop'], path: ['pool'] },
   sky: { v: 'reactor|roof', a: ['boiler'], p: ['shell'], path: ['rain', 'film', 'air'] },
+  // the spare water that boils away into the sky
+  spend: { v: 'reactor|roof', a: ['spare', 'boiler'], p: ['shell'], path: ['feed', 'rain', 'film', 'air'] },
+  after: { v: 'station|roof', a: ['core', 'diesel'], p: ['shell'], path: ['rain', 'film', 'air'] },
   hand: { v: 'reactor', a: ['spare', 'core'], p: ['poolloop'], path: ['inject', 'pool'] },
   roof: { v: 'station|roof', a: ['building'], p: ['roof', 'shell'], path: ['air', 'film'] },
   split: { v: 'roof', a: ['shell'], p: ['shell'], path: ['rain'] },
@@ -137,13 +140,14 @@ export class Director {
   chapter(c, jumped = false) {
     this.c = c;
     this.next = LOOKS[c.look] || LOOKS.day;
-    this.hold = c.hold && !jumped && this.app.auto ? HOLD : 0;
+    this.hold = c.hold && !jumped && this.app.auto && !this.app.player.guided ? HOLD : 0;
     if (!this.hold) this.look = this.next;
     this.clock = 0;
     if (jumped) this.alarm = null;
   }
   /** Look at what this chapter talks about, even before its page turns. */
   see(c) {
+    if (!c) return;
     this.look = this.next = LOOKS[c.look] || LOOKS.day;
     this.hold = 0;
   }
@@ -161,6 +165,7 @@ export class Director {
     if (!c || !app.started || !app.auto || app.air || this.hold > 0) return '';
     if (c.one) return this.look.a || this.look.p ? 'one' : '';
     const f = app.rig.focus;
+    if (app.player.guided) return f === 'both' ? '' : f[0];
     if (f !== 'both') return f[0];
     if (this.alarm) return this.alarm.k;
     const [x, y, p, q] = c.first === 'p' ? ['p', 'a', c.passive, c.active] : ['a', 'p', c.active, c.passive],
@@ -210,12 +215,14 @@ export class Director {
     const u = app.world.stage.fin.u,
       q = app.world.stage.res.value,
       W = innerWidth,
-      H = innerHeight;
+      H = innerHeight,
+      one = !rig.split || rig.k * (1 - Math.abs(rig.f)) < 0.02; // the two halves make one picture: light may cross the middle
     u.uDim.value = this.dim;
     [A, P].forEach((L, s) => {
       const v = rig.split ? rig.views[s] : views[0],
         h = u.uHalf.value[s];
       h.set(v.px[0] / W, 1 - (v.px[1] + v.px[3]) / H, (v.px[0] + v.px[2]) / W, 1 - v.px[1] / H);
+      if (one) h.set(0, 0, 1, 1);
       h.set(h.x * q.x, h.y * q.y, h.z * q.x, h.w * q.y);
       for (let i = 0; i < 3; i++) {
         const b = this.box[s * 3 + i],

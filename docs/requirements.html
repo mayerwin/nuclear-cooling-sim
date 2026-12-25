@@ -12,7 +12,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 @media (max-width: 860px) { article { grid-template-columns: 56px 1fr; } .pics { grid-column: 2; } }
 </style></head><body><main>
 <h1>What was asked, and the proof</h1>
-<p>54 lines: 51 done, 3 to watch, 0 open. Pictures come from the shipped page. <a href="../">Back to the stations</a></p>
+<p>59 lines: 55 done, 4 to watch, 0 open. Pictures come from the shipped page. <a href="../">Back to the stations</a></p>
 <h2>Purpose</h2>
 <article class="DONE" id="P1">
 <div><b>P1</b><i>DONE</i></div>
@@ -36,7 +36,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="P5">
 <div><b>P5</b><i>DONE</i></div>
-<div><h3>The outcomes agree with what really happened.</h3><p>node src/sim/test.mjs: 5374 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.</p><small>checked 2026-12-22 | before: SPECS-1.8 SPECS-2.9</small></div>
+<div><h3>The outcomes agree with what really happened.</h3><p>node src/sim/test.mjs: 5386 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.</p><small>checked 2026-12-24 | before: SPECS-1.8 SPECS-2.9</small></div>
 <div class="pics"><a href="proof/verdict.jpg"><img loading="lazy" src="proof/verdict.jpg" alt="verdict"></a></div>
 </article>
 <h2>Liquids</h2>
@@ -152,6 +152,16 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <div><h3>In the passive station steam becomes rain on the cold steel and runs back to the core.</h3><p>Film on the shell, water standing on the floor up to the pipe.</p><small>checked 2026-12-22 | before: SPECS-3.7</small></div>
 <div class="pics"><a href="proof/rain.jpg"><img loading="lazy" src="proof/rain.jpg" alt="rain"></a></div>
 </article>
+<article class="DONE" id="A10">
+<div><b>A10</b><i>DONE</i></div>
+<div><h3>Nothing burns under water: the wave puts the fire at the engines out.</h3><p>The model ends a fire as soon as water covers the floor. Before the wave the engine room burns, after it the room is full of water and dark.</p><small>checked 2026-12-24</small></div>
+<div class="pics"><a href="proof/film-burn.jpg"><img loading="lazy" src="proof/film-burn.jpg" alt="film-burn"></a><a href="proof/film-out.jpg"><img loading="lazy" src="proof/film-out.jpg" alt="film-out"></a><a href="proof/film-drown.jpg"><img loading="lazy" src="proof/film-drown.jpg" alt="film-drown"></a></div>
+</article>
+<article class="DONE" id="A11">
+<div><b>A11</b><i>DONE</i></div>
+<div><h3>All ten accidents agree with themselves: picture, words, labels and clock.</h3><p>node src/sim/audit.mjs looks for 24 things that cannot be true together, in every accident, with the passive safety on and off. Every beat of every film was also read against its words.</p><small>checked 2026-12-24</small></div>
+<div class="pics"><a href="proof/film-night.jpg"><img loading="lazy" src="proof/film-night.jpg" alt="film-night"></a><a href="proof/film-out.jpg"><img loading="lazy" src="proof/film-out.jpg" alt="film-out"></a></div>
+</article>
 <h2>Guidance</h2>
 <article class="DONE" id="E1">
 <div><b>E1</b><i>DONE</i></div>
@@ -203,6 +213,16 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <div><h3>The end shows why one held and the other did not.</h3><p>The same five links with the time at which each fell, and the same accident with the passive safety off, one press away.</p><small>checked 2026-12-22</small></div>
 <div class="pics"><a href="proof/verdict.jpg"><img loading="lazy" src="proof/verdict.jpg" alt="verdict"></a><a href="proof/verdict-off.jpg"><img loading="lazy" src="proof/verdict-off.jpg" alt="verdict-off"></a></div>
 </article>
+<article class="DONE" id="E11">
+<div><b>E11</b><i>DONE</i></div>
+<div><h3>Both stations can be followed and compared: by default a narrated film shows one, then the same moment again in the other.</h3><p>The active station fills the screen, the clock runs back in sight, and the passive station goes through the same minutes. A switch names the station; blue marks on the time line show where the passive one plays.</p><small>checked 2026-12-24</small></div>
+<div class="pics"><a href="proof/film-active.jpg"><img loading="lazy" src="proof/film-active.jpg" alt="film-active"></a><a href="proof/film-back.jpg"><img loading="lazy" src="proof/film-back.jpg" alt="film-back"></a><a href="proof/film-passive.jpg"><img loading="lazy" src="proof/film-passive.jpg" alt="film-passive"></a></div>
+</article>
+<article class="DONE" id="E12">
+<div><b>E12</b><i>DONE</i></div>
+<div><h3>It plays like an exhibit: all the stories one after the other, and it waits when a visitor touches it.</h3><p>The gate drives it: pause, look around, change station, break a pipe, leave the film and come back. After the end sheet the next story starts by itself unless somebody does something.</p><small>checked 2026-12-24</small></div>
+<div class="pics"><a href="proof/film-wave.jpg"><img loading="lazy" src="proof/film-wave.jpg" alt="film-wave"></a><a href="proof/film-end.jpg"><img loading="lazy" src="proof/film-end.jpg" alt="film-end"></a></div>
+</article>
 <h2>Views and controls</h2>
 <article class="DONE" id="V1">
 <div><b>V1</b><i>DONE</i></div>
@@ -242,8 +262,8 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <h2>Phones and speed</h2>
 <article class="DONE" id="S1">
 <div><b>S1</b><i>DONE</i></div>
-<div><h3>It is laid out for a phone, upright and on its side.</h3><p>Two stations one above the other when upright, side by side when flat.</p><small>checked 2026-12-22 | before: U1 SPECS-2.32</small></div>
-<div class="pics"><a href="proof/phone-tall.jpg"><img loading="lazy" src="proof/phone-tall.jpg" alt="phone-tall"></a><a href="proof/phone-wide.jpg"><img loading="lazy" src="proof/phone-wide.jpg" alt="phone-wide"></a><a href="proof/phone-story.jpg"><img loading="lazy" src="proof/phone-story.jpg" alt="phone-story"></a></div>
+<div><h3>It is laid out for a phone, upright and on its side.</h3><p>Two stations one above the other when upright, side by side when flat. In the film one station has the screen to itself, which suits a phone best.</p><small>checked 2026-12-24 | before: U1 SPECS-2.32</small></div>
+<div class="pics"><a href="proof/phone-tall.jpg"><img loading="lazy" src="proof/phone-tall.jpg" alt="phone-tall"></a><a href="proof/phone-wide.jpg"><img loading="lazy" src="proof/phone-wide.jpg" alt="phone-wide"></a><a href="proof/phone-story.jpg"><img loading="lazy" src="proof/phone-story.jpg" alt="phone-story"></a><a href="proof/phone-film.jpg"><img loading="lazy" src="proof/phone-film.jpg" alt="phone-film"></a><a href="proof/phone-film-wide.jpg"><img loading="lazy" src="proof/phone-film-wide.jpg" alt="phone-film-wide"></a></div>
 </article>
 <article class="DONE" id="S2">
 <div><b>S2</b><i>DONE</i></div>
@@ -269,6 +289,11 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <article class="DONE" id="N2">
 <div><b>N2</b><i>DONE</i></div>
 <div><h3>Each phase of an accident has its sound, and a failure has an alarm.</h3><p>Every event of the runs maps to a sound. The owner listened on 2026-12-22: &quot;Sound is perfect&quot;.</p><small>checked 2026-12-22 | before: SPECS-4.1 SPECS-4.2</small></div>
+<div class="pics"></div>
+</article>
+<article class="WATCH" id="N3">
+<div><b>N3</b><i>WATCH</i></div>
+<div><h3>A beautiful voice tells the story.</h3><p>143 lines recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. A speech recogniser read every line back correctly and the gate checks that voice and film keep time. The owner has not listened yet.</p><small>checked 2026-12-24</small></div>
 <div class="pics"></div>
 </article>
 <h2>Process</h2>

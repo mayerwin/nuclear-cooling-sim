@@ -422,7 +422,7 @@ checkRun('everything and a torn building', torn);
     fwd.every((v, i) => v === back[fwd.length - 1 - i]),
     'the same moment reads the same, forwards and backwards',
   );
-  near(r.sample(0).site.day, 0.55, 1e-9, 'the day starts in the early afternoon');
+  near(r.sample(0).site.day, 0.615, 1e-9, 'the day starts at the hour of the earthquake, 14:46');
   ok(r.sample(60).site.quake > 0.5 && r.sample(5).site.quake === 0, 'the ground shakes when it should');
   ok(
     r.sample(2900).site.waveT === -1 && r.sample(2990).site.waveT > 0 && r.sample(2930).site.sea < -2,

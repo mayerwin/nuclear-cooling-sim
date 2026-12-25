@@ -9,6 +9,7 @@ import { Controls } from './ui/controls.js';
 import { Director, need } from './ui/director.js';
 import { Sound } from './audio.js';
 import { Quality } from './quality.js';
+import { Voice } from './voice.js';
 
 const $ = (s, r = document) => r.querySelector(s),
   body = document.body,
@@ -19,12 +20,15 @@ const canvas = $('#view'),
   rig = new Rig(),
   player = new Player(),
   sound = new Sound({ assets: new URL('assets/audio/', document.baseURI).href });
+const voice = new Voice(new URL('assets/audio/voice/', document.baseURI).href);
+player.guided = Q.get('guided') !== '0';
 const labels = new Labels($('#labels'), $('#lines'));
 const app = (window.app = {
   world,
   rig,
   player,
   sound,
+  voice,
   labels,
   quality,
   ready: false,
@@ -45,19 +49,47 @@ app.controls = new Controls(app, canvas);
 /** Point the cameras at what the chapter talks about. */
 const aim = () => {
   const l = director.look,
-    v = app.air || l.v;
-  rig.go(v, app.want === 'both' && l.f && !app.air ? l.f : app.want);
+    v = app.air || l.v,
+    one = l.f && !app.air ? l.f : 'both';
+  if (player.guided) rig.go(v, /^(active|passive)$/.test(player.beat.side) ? player.beat.side : one);
+  else rig.go(v, app.want === 'both' ? one : app.want);
   $('#tip').hidden = true;
   panels.drop();
   panels.sync();
 };
 app.aim = aim;
-app.go = (view, focus, own = true) => {
-  if (own) app.auto = false;
+/** The visitor takes the camera. A film waits meanwhile; play or "Follow the story" goes on with it. */
+app.own = () => {
+  app.auto = false;
+  if (player.guided) player.playing = false;
+  panels.sync();
+};
+app.go = (view, focus) => {
+  app.own();
   if (focus) app.want = focus;
-  if (app.auto) return aim();
-  rig.go(view, app.want);
+  rig.go(view, focus || (player.guided ? rig.focus : app.want));
   $('#tip').hidden = true;
+  panels.sync();
+};
+/** Free mode: which station is in the picture. The camera stays with whoever has it. */
+app.look = (focus) => {
+  app.want = focus;
+  if (app.auto) aim();
+  else rig.go(rig.view, focus);
+  panels.sync();
+};
+/** The guided film, or both clocks running side by side with one or two stations in the picture. */
+app.lead = (on, focus = 'both') => {
+  app.want = focus;
+  app.auto = true;
+  app.air = '';
+  rig.reset();
+  player.guide(on, rig.focus);
+  if (!on) {
+    director.chapter(player.chapters[player.ci], true);
+    aim();
+  }
+  player.playing = true;
   panels.sync();
 };
 /** Back to the story. broke: go straight to what has just been broken. */
@@ -66,7 +98,7 @@ app.follow = (broke) => {
   app.air = '';
   rig.reset();
   rig.view = '';
-  if (broke === true) director.see(player.chapters.find((c) => c.t >= player.t - 0.01));
+  if (broke === true && !player.guided) director.see(player.chapters.find((c) => c.t >= player.t - 0.01));
   aim();
 };
 
@@ -96,28 +128,45 @@ player.on.event = (e) => {
   world.event(e);
 };
 player.on.chapter = (c, i, first) => {
+  if (player.guided) {
+    if (app.started && !first) sound.cue('chapter');
+    return;
+  }
   director.chapter(c, first || player.jumped);
   panels.story(c, i);
   if (app.started && app.auto && !app.air) aim();
   if (app.started && !first) sound.cue('chapter');
 };
+player.on.beat = (b) => {
+  director.chapter(player.chapters[b.c], true);
+  panels.beat(b);
+  app.air = b.air || '';
+  if (app.started && app.auto) aim();
+};
 player.on.load = () => {
   panels.timeline();
-  labels.broke(player.breaks, (k) => PIPE[k][0]);
+  labels.broke(player.breaks, (k) => PIPE[k][0], player.run.events.find((e) => e.id === 'poolSnap')?.t);
   world.restart(player.run, player.t);
 };
 player.on.seek = (was) => world.seek(player.run, player.t, was);
 player.on.play = () => panels.sync();
 player.on.end = () => {
   panels.sync();
+  const tour = player.loop;
   setTimeout(
     () => {
-      if (player.done) {
-        sound.cue('success');
-        panels.verdict();
+      if (!player.done) return;
+      // the tour ends with the power being taken away
+      if (tour) {
+        player.load('blackout');
+        player.playing = true;
+        app.follow();
+        return;
       }
+      sound.cue('success');
+      panels.verdict(player.guided);
     },
-    1000 * Math.max(3, need(player.chapters[player.ci])),
+    1000 * (player.guided ? 0.9 : Math.max(3, need(player.chapters[player.ci]))),
   );
 };
 player.on.load();
@@ -140,14 +189,28 @@ function frame(now) {
   last = now;
   const live = app.freeze ? 0 : dt;
   size();
-  if (app.started) player.step(live);
+  if (app.started) {
+    voice.muted = sound.muted;
+    voice.tick(live, player, live > 0 && player.playing && !player.done);
+    sound.talk(voice.talking);
+    player.step(live);
+  }
   const snap = player.sample();
   if (app.poke) app.poke(snap);
   if (app.auto && app.started) {
     const w = snap.site.waveT,
       x = player.t - player.boom,
+      b = player.guided && player.beat,
       // from the air while the wave comes in, then down to the engines; the blast is seen from afar
-      air = w > 9 && w < 68 ? 'site' : x > (player.sc.reactor ? -1.4 : -28) && x < 420 ? 'blast' : '';
+      air = b
+        ? b.air === 'blast' && x > 420
+          ? ''
+          : b.air || ''
+        : w > 9 && w < 68
+          ? 'site'
+          : x > (player.sc.reactor ? -1.4 : -28) && x < 420
+            ? 'blast'
+            : '';
     if (air !== app.air) {
       app.air = air;
       aim();
@@ -193,10 +256,12 @@ async function begin() {
   $('#go').hidden = true;
   $('#load').hidden = false;
   try {
+    voice.unlock();
     sound.init();
   } catch {
     /* no audio here */
   }
+  const takes = voice.takes();
   try {
     await world.load('assets/', (p) => {
       $('#load i').style.transform = `scaleX(${p.toFixed(3)})`;
@@ -206,7 +271,8 @@ async function begin() {
       '<span>This page needs a browser with WebGL 2. ' + (e && e.message ? String(e.message).slice(0, 120) : '') + '</span>';
     throw e;
   }
-  world.restart(player.run, 0);
+  player.takes = await takes;
+  player.load(player.id);
   app.ready = true;
   panels.pads(rig);
   const quick = Q.has('quick');
@@ -231,9 +297,11 @@ async function begin() {
   if (Q.get('view')) app.go(Q.get('view'), Q.get('focus') || 'both');
   body.classList.remove('cine');
   panels.sync();
-  director.chapter(player.chapters[player.ci]);
+  if (!player.guided) {
+    director.chapter(player.chapters[player.ci]);
+    panels.story(player.chapters[player.ci], player.ci);
+  }
   if (app.auto) aim();
-  panels.story(player.chapters[player.ci], player.ci);
 }
 $('#go').addEventListener('click', begin, { once: true });
 $('#go').focus({ preventScroll: true });

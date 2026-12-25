@@ -52,15 +52,18 @@ node tools/serve.mjs . 8099     static server; the tools expect 8099
 node tools/stamp.mjs            after any edit under src/ or assets/: writes the hash of every
                                 module and of the data into index.html (--check fails if stale)
 node tools/look.mjs "<query>" <outdir> '<steps>'     open the page, do things, save pictures
-node tools/check.mjs [paper] [start] [runs] [views] [phone]     THE GATE, about two minutes a part
+node tools/check.mjs [paper] [start] [runs] [views] [phone] [films] [small] [hands]     THE GATE, a minute or two a part
 node tools/proof.mjs [name ...]     the pictures of the register, into docs/proof
 node tools/reqpage.mjs          rebuild docs/requirements.html
 node src/sim/test.mjs           the physics checks alone, 20 s
+node src/sim/audit.mjs          looks for things that cannot be true together, in every accident
+node tools/narrate.mjs          records the lines of src/story/narration.js that changed (--check: all there?)
 prettier --write "src/**/*.{js,mjs,css}" "tools/*.mjs"     the format of the source
 ```
 
 The page's query: `quick` (no start screen), `scenario=`, `t=` seconds,
-`view=`, `focus=active|both|passive`, `quality=high|medium|low`. In the console
+`view=`, `focus=active|both|passive`, `quality=high|medium|low`, `guided=0` (both
+clocks run side by side, no narrator; the default is the guided film). In the console
 `app` holds everything: `app.player.load('tsunami', { t: 3000 })`,
 `app.go('core', 'passive')`, `app.rig.snap = true` (no camera travel).
 
@@ -72,7 +75,9 @@ main, push.
 
 ```
 src/sim/       model.js the physics, scenarios.js what goes wrong, run.js plays and keeps a run
-src/player.js  time: which run, where in it, how fast
+src/story/     narration.js what the narrator says, film.js the beats: one station, then the same moment again
+src/voice.js   plays the recordings and keeps film and voice together
+src/player.js  time: which run, where in it, how fast; free, or along the film
 src/render/    world.js reads the model and sets everything drawn; surface.js solids, fluid.js the
                section, tops.js the water behind it, sea.js, fx.js smoke, fire and pieces, breaks.js where
                pipes tear, machines.js tubes and fuel, city.js and power.js the lights and the lines,
@@ -83,6 +88,10 @@ src/ui/        tape.js the chain, director.js where to look, things.js the cards
 tools/world/   layout.py THE drawing, fields.py the flow, textures and light packing
 tools/blender/ the steel (kit, nuclear, shell, hall, coast), bake.py the light, fx_*.py the effects
 ```
+
+The narrator is Google Cloud text to speech, voice `en-GB-Chirp3-HD-Zephyr`. Recording
+needs gcloud signed in and `GCP_PROJECT`; only changed lines are sent. Listen, or have a
+speech recogniser read them back, before you ship.
 
 `World.apply` in `src/render/world.js` is the only bridge from the model to the
 picture.
@@ -134,6 +143,13 @@ against a run taken under the same load.
   model's `status`, which has hysteresis.
 - Sampling a height or a level across a wall with a linear filter draws
   curtains. `texelFetch` the wet neighbours.
+- The words of a story live twice: `scenarios.js` (free mode, read) and
+  `narration.js` (guided, spoken). Change both, then record.
+- Under the tools (frame limiter off, a busy laptop) Chrome 159 now and then ends a page
+  itself: "Target crashed", 0xc0000005, always at the same instruction, a deliberate write to
+  zero. Three pages at once do it nearly every time, one page rarely; the page of
+  2026-12-22 did it too. Not seen with the frame limiter on, so set `PW_LIMIT=1` unless you
+  measure speed. The cause is not known.
 - An effect must be right when someone jumps into the middle of it: test it one
   second, one minute and one day after its event.
 - Light layers are stored as sqrt(x / 3). Two bakes on one GPU take longer than

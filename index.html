@@ -7,10 +7,10 @@
 <meta name="description" content="Two nuclear stations go through the same accidents, side by side. One is cooled by pumps, the other by gravity, water and air. Cut open, in 3D, in your browser.">
 <meta property="og:title" content="When the power fails"><meta property="og:description" content="Two nuclear stations, the same disaster. One needs pumps, the other needs only gravity.">
 <meta property="og:image" content="https://mayerwin.github.io/nuclear-cooling-sim/assets/share.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a0f13">
-<meta name="data-version" content="2e5aaa0a">
+<meta name="data-version" content="c079b1f2">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="src/ui/style.css?v=124a129c">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","./src/audio.js":"./src/audio.js?v=1706d809","./src/player.js":"./src/player.js?v=f28c3f87","./src/quality.js":"./src/quality.js?v=24fad910","./src/render/arrows.js":"./src/render/arrows.js?v=56ee0874","./src/render/breaks.js":"./src/render/breaks.js?v=d63428a1","./src/render/city.js":"./src/render/city.js?v=93f96557","./src/render/fluid.js":"./src/render/fluid.js?v=ffd25575","./src/render/fx.js":"./src/render/fx.js?v=32d645cf","./src/render/load.js":"./src/render/load.js?v=69fd6af7","./src/render/machines.js":"./src/render/machines.js?v=2d1229dd","./src/render/merge.js":"./src/render/merge.js?v=aca62bff","./src/render/power.js":"./src/render/power.js?v=0bd95a35","./src/render/sea.js":"./src/render/sea.js?v=a872c3e7","./src/render/stage.js":"./src/render/stage.js?v=1dab6fdf","./src/render/surface.js":"./src/render/surface.js?v=466d803a","./src/render/tops.js":"./src/render/tops.js?v=053b25e5","./src/render/world.js":"./src/render/world.js?v=cf2eb6bc","./src/sim/model.js":"./src/sim/model.js?v=d3bfca2e","./src/sim/run.js":"./src/sim/run.js?v=4765c5fb","./src/sim/scenarios.js":"./src/sim/scenarios.js?v=8c5340e4","./src/ui/controls.js":"./src/ui/controls.js?v=65e382cb","./src/ui/director.js":"./src/ui/director.js?v=e7508633","./src/ui/labels.js":"./src/ui/labels.js?v=e4757fbf","./src/ui/panels.js":"./src/ui/panels.js?v=256a4df2","./src/ui/tape.js":"./src/ui/tape.js?v=8c84a7be","./src/ui/things.js":"./src/ui/things.js?v=3d20f4e3","./src/view/rig.js":"./src/view/rig.js?v=43f37817"}}</script>
+<link rel="stylesheet" href="src/ui/style.css?v=281a947b">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","./src/audio.js":"./src/audio.js?v=7b9865ef","./src/player.js":"./src/player.js?v=2b7b1a15","./src/quality.js":"./src/quality.js?v=24fad910","./src/render/arrows.js":"./src/render/arrows.js?v=56ee0874","./src/render/breaks.js":"./src/render/breaks.js?v=d63428a1","./src/render/city.js":"./src/render/city.js?v=93f96557","./src/render/fluid.js":"./src/render/fluid.js?v=ffd25575","./src/render/fx.js":"./src/render/fx.js?v=77139b91","./src/render/load.js":"./src/render/load.js?v=69fd6af7","./src/render/machines.js":"./src/render/machines.js?v=2d1229dd","./src/render/merge.js":"./src/render/merge.js?v=aca62bff","./src/render/power.js":"./src/render/power.js?v=0bd95a35","./src/render/sea.js":"./src/render/sea.js?v=a872c3e7","./src/render/stage.js":"./src/render/stage.js?v=8db92780","./src/render/surface.js":"./src/render/surface.js?v=466d803a","./src/render/tops.js":"./src/render/tops.js?v=053b25e5","./src/render/world.js":"./src/render/world.js?v=cf2eb6bc","./src/sim/model.js":"./src/sim/model.js?v=edee1d69","./src/sim/run.js":"./src/sim/run.js?v=f24347ee","./src/sim/scenarios.js":"./src/sim/scenarios.js?v=619fc961","./src/story/film.js":"./src/story/film.js?v=adeac26b","./src/story/narration.js":"./src/story/narration.js?v=2f057725","./src/ui/controls.js":"./src/ui/controls.js?v=fa5e9a2c","./src/ui/director.js":"./src/ui/director.js?v=353df865","./src/ui/labels.js":"./src/ui/labels.js?v=536fcdfd","./src/ui/panels.js":"./src/ui/panels.js?v=bdcda4d1","./src/ui/tape.js":"./src/ui/tape.js?v=36111593","./src/ui/things.js":"./src/ui/things.js?v=1c60140f","./src/view/rig.js":"./src/view/rig.js?v=43f37817","./src/voice.js":"./src/voice.js?v=c7f8cce3"}}</script>
 </head>
 <body class="cine">
 <canvas id="view" aria-label="Two nuclear stations on a coast, cut open"></canvas>
@@ -25,9 +25,9 @@
 <div id="start">
   <h1>When the power fails</h1>
   <p>Two nuclear stations, the same disaster. One is cooled by pumps. The other needs only gravity, water and air. Cut them open and see which one holds.</p>
-  <div><button class="btn hot" id="go">Start</button><div id="load" hidden><span>Building two power stations</span><div class="bar"><i></i></div></div></div>
+  <div><button class="btn hot" id="go">Start</button><small class="hear">With a narrator. Turn your sound on.</small><div id="load" hidden><span>Building two power stations</span><div class="bar"><i></i></div></div></div>
 </div>
 <noscript>This page needs JavaScript and WebGL 2.</noscript>
-<script type="module" src="src/main.js?v=398c4f73"></script>
+<script type="module" src="src/main.js?v=c7a242ed"></script>
 </body>
 </html>

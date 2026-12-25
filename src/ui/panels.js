@@ -18,6 +18,7 @@ export const ICON = {
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   home: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   film: svg('<path d="M4 6h16v12H4zM10 9.500l5 2.500-5 2.500z"/>'),
+  voice: svg('<path d="M9 5.500a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM6 10.500a6 6 0 0 0 12 0M12 16.500V20M9 20h6"/>'),
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const people = (n) => (n >= 1000 ? (Math.round(n / 1000) * 1000).toLocaleString('en') : n > 0 ? 'some' : 'nobody');
@@ -77,7 +78,7 @@ export class Panels {
       tape: $('#tape'),
     };
     this.foot.innerHTML = `<button class="btn ico" data-a="play" aria-label="Pause">${ICON.pause}</button><button class="btn ico" data-a="again" aria-label="Start this story again" title="Start again">${ICON.again}</button><button class="btn narrow" data-a="rate" title="Speed">1x</button><button class="btn hot" data-a="pick">Break something</button><span class="grow"></span>
-<span class="seg narrow" role="group" aria-label="Station">${[
+<span class="seg narrow" role="group" aria-label="How to watch"><button class="btn" data-g title="A narrator shows one station after the other">${ICON.film}Guided</button>${[
       ['active', 'Active'],
       ['both', 'Both'],
       ['passive', 'Passive'],
@@ -90,6 +91,27 @@ export class Panels {
         '',
       )}</span><button class="btn" data-a="follow" title="Let the story choose the view"><span>Follow<span class="more"> the story</span></span></button><span class="grow"></span>
 <button class="btn ico" data-a="labels" aria-label="Labels" title="Labels">${ICON.tag}</button><button class="btn ico" data-a="mute" aria-label="Sound" title="Sound">${ICON.sound}</button><button class="btn ico" data-a="set" aria-label="Settings" title="Settings">${ICON.gear}</button><button class="btn ico" data-a="help" aria-label="Help" title="Help">${ICON.help}</button>`;
+    // which station is on the screen, and a way to see the same moment in the other one
+    const sides = document.createElement('span');
+    sides.className = 'sides';
+    sides.hidden = true;
+    sides.innerHTML = [
+      ['active', 'Active station', 0],
+      ['passive', 'Passive station', 1],
+    ]
+      .map(([k, n, own]) => `<button data-s="${k}"><i>${linkIcon(1, own)}</i>${n}</button>`)
+      .join('');
+    sides.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      app.sound.cue('ui');
+      app.player.side(b.dataset.s);
+      if (!app.auto) app.follow();
+      app.player.playing = true;
+      this.sync();
+    };
+    this.el.story.querySelector('.m').prepend(sides);
+    this.el.sides = sides;
     this.b = {};
     for (const e of this.foot.querySelectorAll('[data-a]')) this.b[e.dataset.a] = e;
     for (const b of this.el.story.querySelectorAll('.nav'))
@@ -101,7 +123,9 @@ export class Panels {
       const t = e.target.closest('button');
       if (!t) return;
       if (t.dataset.v) app.go(t.dataset.v);
-      else if (t.dataset.f) app.go(app.rig.view, t.dataset.f, false);
+      else if (t.hasAttribute('data-g')) app.lead(true);
+      else if (t.dataset.f && app.player.guided) app.lead(false, t.dataset.f);
+      else if (t.dataset.f) app.look(t.dataset.f);
       else this.act(t.dataset.a);
     });
     const at = (e) => {
@@ -111,16 +135,16 @@ export class Panels {
     this.time.addEventListener('pointerdown', (e) => {
       const d = e.target.closest('.dot');
       if (d) {
-        app.player.seek(app.player.chapters[+d.dataset.i].t);
+        app.player.to(+d.dataset.i);
         this.sync();
         return;
       }
       this.time.setPointerCapture(e.pointerId);
       this.drag = true;
-      app.player.seek(app.player.time(at(e)));
+      app.player.go(at(e));
     });
     this.time.addEventListener('pointermove', (e) => {
-      if (this.drag) app.player.seek(app.player.time(at(e)));
+      if (this.drag) app.player.go(at(e));
     });
     for (const n of ['pointerup', 'pointercancel'])
       this.time.addEventListener(n, () => {
@@ -129,10 +153,10 @@ export class Panels {
     this.time.addEventListener('keydown', (e) => {
       const p = app.player;
       if (e.target.closest('.dot') && (e.key === 'Enter' || e.key === ' ')) {
-        p.seek(p.chapters[+e.target.dataset.i].t);
+        p.to(+e.target.dataset.i);
         e.preventDefault();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        p.seek(p.time(p.frac(p.t) + (e.key === 'ArrowRight' ? 0.01 : -0.01)));
+        p.go(p.pos + (e.key === 'ArrowRight' ? 0.01 : -0.01));
         e.preventDefault();
         e.stopPropagation();
       }
@@ -144,14 +168,18 @@ export class Panels {
     if (a === 'play') {
       if (p.done) p.load(p.id, { keep: true });
       else p.playing = !p.playing;
+      // the film goes on where it was, with its own camera
+      if (p.guided && p.playing && !this.app.auto) this.app.follow();
     } else if (a === 'again') {
       p.load(p.id, {});
       p.playing = true;
       this.app.follow();
     } else if (a === 'rate') p.rate = p.rate === 1 ? 2 : p.rate === 2 ? 0.5 : 1;
     else if (a === 'pick') this.pick();
-    else if (a === 'follow') this.app.follow();
-    else if (a === 'labels') labels.on = !labels.on;
+    else if (a === 'follow') {
+      this.app.follow();
+      if (p.guided) p.playing = true;
+    } else if (a === 'labels') labels.on = !labels.on;
     else if (a === 'mute') sound.setMuted(!sound.muted);
     else if (a === 'set') this.settings();
     else if (a === 'help') this.help();
@@ -171,20 +199,30 @@ export class Panels {
     for (const e of this.foot.querySelectorAll('[data-v]')) e.setAttribute('aria-pressed', !auto && e.dataset.v === rig.view);
     // the story may show one station for a while: the switch says what is on the screen
     for (const e of this.foot.querySelectorAll('[data-f]'))
-      e.setAttribute('aria-pressed', e.dataset.f === (auto ? rig.focus : this.app.want));
+      e.setAttribute('aria-pressed', !p.guided && e.dataset.f === (auto ? rig.focus : this.app.want));
+    this.foot.querySelector('[data-g]').setAttribute('aria-pressed', p.guided);
   }
   timeline() {
     const p = this.app.player;
     this.time.innerHTML =
-      '<div class="rail"></div><div class="fill"></div>' +
+      '<div class="rail"></div>' +
+      // where the film shows the passive station
+      (p.guided ? p.film.B : [])
+        .filter((b) => b.side === 'passive')
+        .map(
+          (b) =>
+            `<i class="pas" style="left:${((b.x0 / p.film.len) * 100).toFixed(2)}%;width:${(((b.x1 - b.x0) / p.film.len) * 100).toFixed(2)}%"></i>`,
+        )
+        .join('') +
+      '<div class="fill"></div>' +
       p.events
         .filter((e) => e.kind === 'crit')
-        .map((e) => `<i class="ev crit" style="left:${(p.frac(e.t) * 100).toFixed(2)}%"></i>`)
+        .map((e) => `<i class="ev crit" style="left:${(p.spot(e) * 100).toFixed(2)}%"></i>`)
         .join('') +
       p.chapters
         .map(
           (c, i) =>
-            `<button class="dot" tabindex="0" data-i="${i}" data-t="${esc(c.title)}" aria-label="${esc(c.title)}" style="left:${(p.frac(c.t) * 100).toFixed(2)}%"></button>`,
+            `<button class="dot" tabindex="0" data-i="${i}" data-t="${esc(c.title)}" aria-label="${esc(c.title)}" style="left:${(p.mark(i) * 100).toFixed(2)}%"></button>`,
         )
         .join('') +
       '<div class="head"></div>';
@@ -202,12 +240,34 @@ export class Panels {
     e.p.textContent = c.passive;
     e.one.textContent = c.one || '';
     e.story.classList.toggle('solo', !!c.one);
-    const n = this.app.player.chapters.length;
+    e.sides.hidden = true;
+    this.page(c, i, i === 0, i === this.app.player.chapters.length - 1);
+  }
+  /** One beat of the film: one station, one sentence, and the same words the narrator says. */
+  beat(b) {
+    const e = this.el,
+      p = this.app.player,
+      c = p.chapters[b.c],
+      two = b.side === 'active' || b.side === 'passive';
+    e.a.textContent = e.p.textContent = '';
+    e.h.textContent = b.title || c.title;
+    e.one.textContent = b.say;
+    e.story.classList.add('solo');
+    e.sides.hidden = !two;
+    for (const s of e.sides.children) s.setAttribute('aria-pressed', s.dataset.s === b.side);
+    this.again = b.back && b.side !== 'both' ? b.x0 + b.lead + 1.6 : 0;
+    this.page(c, b.c, p.bi === 0, p.bi === p.film.B.length - 1);
+  }
+  page(c, i, first, last) {
+    const e = this.el,
+      n = this.app.player.chapters.length;
+    this.pn = 0; // the captions make room for these words at once, and while they slide in
+    this.slide = performance.now() + 900;
     this.step = c.one && i > 0 && i < n - 1 ? `Step ${i} of ${n - 2}` : '';
     this.txt = '';
     e.nav = e.nav || [...e.story.querySelectorAll('.nav')];
-    e.nav[0].disabled = i === 0;
-    e.nav[1].disabled = i === n - 1;
+    e.nav[0].disabled = first;
+    e.nav[1].disabled = last;
     e.story.classList.remove('swap');
     void e.story.offsetWidth;
     e.story.classList.add('swap');
@@ -216,12 +276,12 @@ export class Panels {
   tick(dt = 0) {
     const p = this.app.player;
     if (!this.fill || document.body.classList.contains('cine')) return;
-    const f = p.frac(p.t);
+    const f = p.pos;
     this.fill.style.transform = `scaleX(${f.toFixed(4)})`;
     this.head.style.left = (f * 100).toFixed(2) + '%';
     const t = p.t,
       el = t - 10,
-      day = 0.55 + t / 86400,
+      day = (p.sc.site.clock ?? 0.55) + t / 86400,
       m = Math.floor((day % 1) * 1440),
       hh = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     const since =
@@ -239,12 +299,20 @@ export class Panels {
     // how fast the three days go by; it may change once a second at most
     this.paced = (this.paced || 0) - dt;
     if (this.paced < 0) {
-      const v = p.playing && !p.done && !this.step && t > 1 ? p.speed || 0 : 0,
-        say = v < 1.45 ? '' : v < 42 ? 'Real speed × ' + parseInt(pace(v)) : '1 second = ' + pace(v);
+      const re = p.guided && p.x < this.again,
+        v = p.playing && !p.done && !this.step && t > 1 ? p.speed || 0 : 0,
+        say = re
+          ? 'The same moment again'
+          : v < 1.45
+            ? ''
+            : v < 42
+              ? 'Real speed × ' + parseInt(pace(v))
+              : '1 second = ' + pace(v);
       if (say !== this.say) {
         this.el.fast.textContent = this.say = say;
-        this.el.fast.classList.toggle('ff', v > 420);
-        this.paced = 1;
+        this.el.fast.classList.toggle('ff', !re && v > 420);
+        this.el.fast.classList.toggle('re', re);
+        this.paced = re ? 0 : 1;
       }
     }
     const ci = p.ci;
@@ -264,7 +332,7 @@ export class Panels {
       key = innerWidth + 'x' + H;
     if (!c && (key !== this.pk || --this.pn < 0)) {
       this.pk = key;
-      this.pn = 30;
+      this.pn = performance.now() < this.slide ? 3 : 30;
       const t = this.el.tape.offsetHeight,
         s = this.el.story.getBoundingClientRect();
       this.pt = t;
@@ -276,6 +344,8 @@ export class Panels {
       const W = document.createRange();
       rig.words = [
         box(this.el.tape, 1),
+        ...(this.el.sides.hidden ? [] : [box(this.el.sides, -1)]),
+        ...(this.el.nav || []).filter((e) => !e.disabled).map((e) => box(e, -1)),
         ...[...this.el.tape.querySelectorAll('.tag')].filter((e) => e.textContent && e.offsetWidth).map((e) => box(e, 1)),
         ...[this.el.a, this.el.p, this.el.one, this.el.h, this.el.clock, this.el.fast]
           .filter((e) => e.textContent)
@@ -297,7 +367,11 @@ export class Panels {
           : rig.view === 'site'
             ? this.pt * 0.92
             : Math.min(this.pt || 0, H * 0.24) * 0.86;
-    rig.pad.bottom = c ? H * 0.1 : tall ? this.pb : Math.min(this.pb || 0, H * 0.3) * (rig.view === 'station' ? 0.62 : 0.98);
+    rig.pad.bottom = c
+      ? H * 0.1
+      : tall
+        ? this.pb
+        : Math.min(this.pb || 0, H * (small ? 0.36 : 0.3)) * (rig.view === 'station' ? (small ? 0.8 : 0.62) : 0.98);
   }
   sheet(html, cls = '') {
     this.close();
@@ -463,7 +537,8 @@ export class Panels {
             : ['stayed closed', 'ok'];
     return [power, move, water, fuel, walls];
   }
-  verdict() {
+  /** on: the next story starts by itself after a while, unless the visitor does something. */
+  verdict(on = false) {
     const p = this.app.player,
       v = p.run.verdict,
       i = SCENARIOS.findIndex((s) => s.id === p.id),
@@ -500,7 +575,7 @@ export class Panels {
         ? 'Passive is strong, not magic. Break the right thing, and it fails too.'
         : p.sc.lesson;
     const e = this.sheet(
-      `<div class="box"><header><h2>Three days later</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cols">${col('active', 'Active, cooled by pumps')}${col('passive', p.off ? 'Passive safety switched off' : 'Passive, cooled by gravity and air')}</div><p class="lesson">${esc(lesson)}</p><div class="row" style="flex-wrap:wrap"><button class="btn hot" data-n>Next: ${esc(nx.title)}</button>${p.id === 'normal' ? '' : `<button class="btn" data-t>Same accident, passive safety ${p.off ? 'on' : 'off'}</button>`}<button class="btn" data-o>Choose another</button><button class="btn" data-r>Watch again</button></div></div>`,
+      `<div class="box"><header><h2>Three days later</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cols">${col('active', 'Active, cooled by pumps')}${col('passive', p.off ? 'Passive safety switched off' : 'Passive, cooled by gravity and air')}</div><p class="lesson">${esc(lesson)}</p><div class="row" style="flex-wrap:wrap"><button class="btn hot" data-n>Next: ${esc(nx.title)}<span class="cd"></span></button>${p.id === 'normal' ? '' : `<button class="btn" data-t>Same accident, passive safety ${p.off ? 'on' : 'off'}</button>`}<button class="btn" data-o>Choose another</button><button class="btn" data-r>Watch again</button></div></div>`,
       'end',
     );
     e.id = 'end';
@@ -526,9 +601,27 @@ export class Panels {
     };
     e.querySelector('[data-r]').onclick = () => play(p.id, true);
     e.querySelector('[data-n]').focus({ preventScroll: true });
+    if (!on) return;
+    let n = 20;
+    const cd = e.querySelector('.cd'),
+      stop = () => {
+        clearInterval(id);
+        cd.textContent = '';
+      },
+      id = setInterval(() => {
+        if (!e.isConnected) return clearInterval(id);
+        if (document.hidden) return;
+        cd.textContent = --n > 0 ? n : '';
+        if (n <= 0) {
+          stop();
+          e.querySelector('[data-n]').click();
+        }
+      }, 1000);
+    for (const k of ['pointerdown', 'keydown', 'wheel']) e.addEventListener(k, stop, { passive: true });
   }
   settings() {
     const q = this.app.quality,
+      voice = this.app.voice,
       w = this.app.world,
       S = [
         ['sea', 'Moving sea', 'Waves, and the great wave itself'],
@@ -547,7 +640,7 @@ export class Panels {
         .map(([k, n]) => `<button class="btn" data-q="${k}">${n}</button>`)
         .join(
           '',
-        )}</span><span class="fps" style="color:var(--dim)"></span></div>${S.map(([k, n, d]) => `<button class="opt" role="switch" data-k="${k}" aria-checked="${q.on[k]}"><span><b>${n}</b><small>${d}</small></span><i class="tog"></i></button>`).join('')}</div>`,
+        )}</span><span class="fps" style="color:var(--dim)"></span></div><button class="opt" role="switch" data-voice aria-checked="${voice.on}"><span><b>Narrator</b><small>A voice reads the words of the guided story</small></span><i class="tog"></i></button>${S.map(([k, n, d]) => `<button class="opt" role="switch" data-k="${k}" aria-checked="${q.on[k]}"><span><b>${n}</b><small>${d}</small></span><i class="tog"></i></button>`).join('')}</div>`,
     );
     const mark = () =>
       e.querySelectorAll('[data-q]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.q === (q.auto ? 'auto' : q.tier)));
@@ -558,7 +651,9 @@ export class Panels {
     }, 400);
     e.addEventListener('click', (x) => {
       const a = x.target.closest('[data-q]'),
-        k = x.target.closest('[data-k]');
+        k = x.target.closest('[data-k]'),
+        o = x.target.closest('[data-voice]');
+      if (o) o.setAttribute('aria-checked', (voice.on = !voice.on));
       if (a) {
         q.auto = a.dataset.q === 'auto';
         q.set(q.auto ? (q.phone ? 'low' : 'high') : a.dataset.q);
@@ -576,8 +671,8 @@ export class Panels {
   help() {
     this
       .sheet(`<div class="box"><header><h2>How to look around</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="help">
-<section><h3>Move</h3><p>Drag to turn, scroll or pinch to zoom, right drag or two fingers to move sideways. W A S D also moves. R puts the camera back.</p></section>
-<section><h3>Play</h3><p>Space pauses. Left and right arrows jump between chapters. Drag along the time line to go anywhere in the three days.</p></section>
+<section><h3>Move</h3><p>The guided story waits while you look around; play goes on with it. Drag to turn, scroll or pinch to zoom, right drag or two fingers to move sideways. W A S D also moves. R puts the camera back.</p></section>
+<section><h3>Play</h3><p>Guided is a film: a narrator shows what happens in the active station, then goes back and shows the same moment in the passive one. Active, Both and Passive let the clock run and leave the comparing to you. G switches. Space pauses, left and right arrows go one step back or on. Drag along the time line to go anywhere in the three days.</p></section>
 <section><h3>Ask and break</h3><p>Click any machine to read what it is and what it does right now. Click a pipe or a wall to break it: everything after that moment is worked out again.</p></section>
 <section><h3>The chain at the top</h3><p>Electricity turns pumps, pumps move water, water cools the fuel, and the walls hold everything in. When one link falls it takes the next with it. A tag says what knocked it over. In the passive station gravity does the work of the pumps, so the first link may break. Click a link to go there.</p></section>
 <section><h3>Does the water run out?</h3><p>The pool inside refills itself: its steam turns to rain on the steel shell and runs back. The roof tank does not. It empties slowly on purpose, because the leftover heat is small, and lasts three days. Then a fire hose refills it, or air alone carries what is left.</p></section>
@@ -586,7 +681,7 @@ export class Panels {
 <section><h3>What is calculated</h3><p>Heat, water, steam, pressure, burning fuel cladding and hydrogen are worked out for both stations over three days, with real heat figures. Water in the picture follows a computed flow field scaled by those numbers. The great wave is a real shallow water calculation.</p></section>
 <section><h3>What is simplified</h3><p>One loop stands for several. Machines are arranged on one plane and pipes are drawn wide so you can see inside. The size of a release is an estimate, set against Fukushima and Chernobyl. No real station looks exactly like these two.</p></section>
 <section><h3>Fair play</h3><p>The active station resembles most reactors running today. The passive one resembles the newest designs, such as the AP1000. Modern pump cooled stations have more backups than this one. Passive safety is not magic either: crack the building or switch it off, and it can fail too.</p></section>
-<section><h3>Sources and credits</h3><p>Accident figures follow the public IAEA, UNSCEAR and NRC reports on Three Mile Island, Chernobyl and Fukushima. Surface scans and sky by Poly Haven (CC0). Type is Barlow (OFL). Surf recording: see <a href="assets/audio/CREDITS.md" target="_blank" rel="noopener">credits</a>. Drawn with three.js, modelled and lit in Blender. <a href="https://github.com/mayerwin/nuclear-cooling-sim" target="_blank" rel="noopener">Source code</a>. <a href="docs/requirements.html" target="_blank" rel="noopener">What was asked, and the proof</a>.</p></section></div></div>`);
+<section><h3>Sources and credits</h3><p>Accident figures follow the public IAEA, UNSCEAR and NRC reports on Three Mile Island, Chernobyl and Fukushima. Surface scans and sky by Poly Haven (CC0). Type is Barlow (OFL). The narrator is a computer voice, Google Chirp 3 HD. Surf recording: see <a href="assets/audio/CREDITS.md" target="_blank" rel="noopener">credits</a>. Drawn with three.js, modelled and lit in Blender. <a href="https://github.com/mayerwin/nuclear-cooling-sim" target="_blank" rel="noopener">Source code</a>. <a href="docs/requirements.html" target="_blank" rel="noopener">What was asked, and the proof</a>.</p></section></div></div>`);
   }
   /** The little card beside whatever was clicked: what it is, what it does now, and what to do with it.
    *  The story waits while it is read. */

@@ -21,6 +21,12 @@ text, no console error. Collisions of labels are computed, not judged.
 
 ## Traps that cost hours
 
+- Small contradictions cost trust: here an engine burned under water. Write down
+  what cannot be true together (fire and flood, a pump that runs without power, a
+  dry boiler that steams) and let a script look for it in every second of every
+  run (`src/sim/audit.mjs`). It found more than looking did.
+- A browser lets a page speak only after a click, and only from the audio element
+  that was started inside that click. Keep that one element and change its source.
 - A camera that eases into place is not where the check thinks it is. Give it an
   instant mode for tests.
 - A background browser tab, a sleeping laptop or a dragged time bar gives a huge

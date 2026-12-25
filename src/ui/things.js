@@ -1,5 +1,5 @@
 // Everything that can be asked about: what it is, what it does right now, and how long it lasts.
-import { temp } from './labels.js';
+import { temp, flood, failed } from './labels.js';
 const pct = (x) => Math.round(Math.max(0, Math.min(1, x)) * 100) + '%';
 const turning = (n, off) => (n > 0.92 ? 'Running.' : n > 0.03 ? 'Slowing down.' : 'Stopped. ' + off);
 const live = (s) => (s.ac ? 'It has power.' : 'It has no power.');
@@ -87,7 +87,7 @@ export const THINGS = [
     [29.2, -8, 32.4, -2],
     'They keep gauges, lamps and small valves alive for some hours. They are far too weak for the big pumps.',
     (s) =>
-      s.flood > 0.25
+      flood(s)
         ? s.battery > 0.02
           ? 'Under water, but others stand upstairs.'
           : 'Under water.'
@@ -101,7 +101,7 @@ export const THINGS = [
     'p',
     [32.4, -8, 45, -1.4],
     'A small set for lamps and comfort. Nothing that cools this reactor needs them, so the story leaves them off.',
-    (s) => (s.flood > 0.25 ? 'Under water. It changes nothing.' : 'Off.'),
+    (s) => (flood(s) ? 'Under water. It changes nothing.' : 'Off.'),
     'backup',
   ],
   [
@@ -109,7 +109,7 @@ export const THINGS = [
     'a',
     [32.4, -8, 45, -1.4],
     'They start by themselves when the power lines fail, and drive the pumps. If they fail too, this station has no big pump left.',
-    (s) => (s.diesel ? 'Running.' : s.flood > 0.25 ? 'Under water.' : s.grid ? 'Ready.' : 'Not running.'),
+    (s) => (s.diesel ? 'Running.' : flood(s) ? 'Under water.' : s.grid ? 'Ready.' : 'Not running.'),
     'backup',
   ],
   [
@@ -136,7 +136,7 @@ export const THINGS = [
     'a',
     [77.4, -3.8, 85.4, -1],
     'Lifts the spare water into the reactor. It needs electricity.',
-    (s) => (s.nInject > 0.3 ? 'Running.' : s.ac ? 'Ready.' : 'No power.'),
+    (s) => (s.nInject > 0.3 ? 'Running.' : failed(s) ? 'It has power, but it does not work.' : s.ac ? 'Ready.' : 'No power.'),
     'reactor',
   ],
   [

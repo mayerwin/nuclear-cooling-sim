@@ -5,6 +5,7 @@
  * load   an accident and the second to start from
  * go     a view and which station; without it the story picks the view
  * story  an accident and one of its chapters: the story picks the view
+ * film   an accident, a beat of its guided film, and how many seconds before the end of that beat
  * js     anything else, run in the page
  * wait   how long to let it play before the picture, in ms
  */
@@ -99,6 +100,18 @@ const SHOTS = {
   'phone-tall': { phone: [390, 844], load: ['blackout', 60000], go: ['station', 'both'], wait: 3500 },
   'phone-wide': { phone: [844, 390], load: ['blackout', 60000], go: ['reactor', 'both'] },
   'phone-story': { phone: [390, 844], story: ['blackout', 2], wait: 4500 },
+  // the guided film
+  'film-active': { film: ['tsunami', 1, 3] },
+  'film-passive': { film: ['tsunami', 2, 3] },
+  'film-back': { film: ['tsunami', 2, 99], wait: 900 },
+  'film-wave': { film: ['tsunami', 3, 7] },
+  'film-drown': { film: ['tsunami', 4, 3] },
+  'film-burn': { film: ['everything', 1, 3] },
+  'film-out': { film: ['everything', 4, 3] },
+  'film-night': { film: ['runaway', 0, 3] },
+  'film-end': { film: ['tsunami', 16, 0.3], wait: 4500, after: 'app.panels.close()' },
+  'phone-film': { phone: [390, 844], film: ['tsunami', 4, 3] },
+  'phone-film-wide': { phone: [844, 390], film: ['tsunami', 10, 3] },
 };
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SHOTS);
 mkdirSync(OUT, { recursive: true });
@@ -123,7 +136,13 @@ const open = async (query, w, h, phone) => {
   if (query) await p.waitForFunction(() => window.app && app.started && app.frames > 30, null, { timeout: 60000 });
   return p;
 };
-let desk = null;
+// one page at a time: beside two others, a third page dies nearly every time (see the traps in AGENTS.md)
+let desk = null,
+  kind = '';
+const clear = async () => {
+  if (desk) await desk.context().close();
+  desk = null;
+};
 for (const n of want) {
   const s = SHOTS[n];
   if (!s) {
@@ -132,9 +151,12 @@ for (const n of want) {
     continue;
   }
   let p;
+  const query = s.film ? '?quick' : '?quick&guided=0';
+  if (s.fresh || s.phone || kind !== query) await clear();
+  kind = query;
   if (s.fresh) p = await open('', 1600, 900);
-  else if (s.phone) p = await open('?quick', ...s.phone, true);
-  else p = desk ??= await open('?quick', 1600, 900);
+  else if (s.phone) p = await open(query, ...s.phone, true);
+  else p = desk ??= await open(query, 1600, 900);
   if (s.load)
     await p.evaluate(
       ([l, g]) => {
@@ -148,11 +170,23 @@ for (const n of want) {
     );
   if (s.story)
     await p.evaluate(([id, n]) => {
+      app.want = 'both'; // not the station of the picture before
       app.player.load(id, { t: 0 });
       app.player.playing = true;
       app.follow();
       app.player.seek(app.player.chapters[n].t + 0.01);
     }, s.story);
+  if (s.film)
+    await p.evaluate(([id, k, back]) => {
+      const P = app.player;
+      P.load(id);
+      P.playing = true;
+      app.follow();
+      const b = P.film.B[k];
+      app.world.warm = 40;
+      P.put(Math.max(b.x0 + 0.01, b.x1 - back));
+      app.rig.snap = back < 90;
+    }, s.film);
   if (s.js) await p.evaluate(s.js);
   await p.waitForTimeout(s.wait ?? 2200);
   await p.screenshot({ path: `${OUT}/${n}.jpg`, type: 'jpeg', quality: 84 });

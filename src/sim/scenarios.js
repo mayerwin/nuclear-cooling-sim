@@ -186,7 +186,7 @@ export const SCENARIOS = [
     place: 'Fukushima, Japan',
     hook: 'An earthquake cuts the power lines. Fifty minutes later a 14 metre wave arrives.',
     lesson: 'Backups in the same basement fail together. Fukushima lost its pumps, then three reactors.',
-    site: { quake: [{ t: 10, dur: 120, amp: 0.9 }], wave: { arrive: 3010, height: 14 } },
+    site: { clock: 0.615, quake: [{ t: 10, dur: 120, amp: 0.9 }], wave: { arrive: 3010, height: 14 } },
     timeline: [
       act(
         10,
@@ -349,7 +349,7 @@ export const SCENARIOS = [
     place: 'Three Mile Island, USA',
     hook: 'A small valve sticks open and the gauges mislead the crew. Before breakfast, the fuel melts.',
     lesson: 'People can be fooled at 4 in the morning. A strong building kept the damage inside.',
-    site: {},
+    site: { clock: 0.167 },
     timeline: [
       act(
         10,
@@ -488,7 +488,7 @@ export const SCENARIOS = [
     place: 'Kashiwazaki, Japan, but far stronger',
     hook: 'A giant earthquake breaks the backups of one station and cracks the pool of the other.',
     lesson: 'Damage costs the passive station most of its margin, but gravity still finds a way.',
-    site: { quake: [{ t: 10, dur: 90, amp: 1 }] },
+    site: { clock: 0.426, quake: [{ t: 10, dur: 90, amp: 1 }] },
     timeline: [
       act(
         10,
@@ -585,7 +585,7 @@ export const SCENARIOS = [
     hook: 'A night test goes wrong. The active station is now a Soviet RBMK, a different kind of reactor.',
     lesson: 'This was a design flaw, not lost cooling. In the other reactors here, losing water stops the reaction.',
     note: 'The active station stands in for a Soviet RBMK reactor. It had graphite, no strong building, and is a different kind from all the other stories.',
-    site: {},
+    site: { clock: 0.058 },
     reactor: 'rbmk',
     power: 0.07,
     timeline: [
@@ -735,7 +735,7 @@ export const SCENARIOS = [
         },
         'fire',
         'warn',
-        'A candle sets fire to the cables under the control room.',
+        'A candle sets fire to the cables of every backup.',
       ),
       act(
         100,
@@ -781,12 +781,12 @@ export const SCENARIOS = [
       ),
     ],
     chapters: [
-      calm('Under the control room, a worker lights a candle.'),
+      calm('In a room full of cables, a worker lights a candle.'),
       page(
         10,
         'A candle and cables',
         'A candle flame sets the cables on fire, and all backups share that room.',
-        'The same fire starts under this control room.',
+        'The same fire starts in this station.',
       ),
       page(
         100,
@@ -849,8 +849,9 @@ export const SCENARIOS = [
         },
         'poolCrack',
         'crit',
-        'The pool cracks wide open, and the pipes of its cooler snap.',
+        'The pool cracks wide open.',
       ),
+      act(17, 'passive', () => {}, 'poolSnap', 'crit', 'The pipes of its cooler snap.'),
       act(
         22,
         'both',
@@ -884,7 +885,7 @@ export const SCENARIOS = [
       page(
         850,
         'Then the wave',
-        'The basement floods, but there is nothing left down there to lose.',
+        'The sea puts the fire out and fills the basement. There was nothing left to lose down there.',
         'Its cooler is gone, and the cracked pool is draining onto the floor.',
       ),
       page(
@@ -935,8 +936,8 @@ const LOOK = {
   stuckvalve: ['day', 'valve', 'mistake', 'bare', 'bare', 'bare', 'hand', 'thump', 'end'],
   quake: ['day', 'crack', 'steampump', 'flat', 'resort', 'bare', 'meltrain', 'blast', 'end'],
   runaway: ['day', 'reactor', 'reactor', 'blast', 'end', 'end', 'end'],
-  heatsink: ['day', 'seagone', 'wires', 'sky', 'sky', 'refill', 'end'],
-  fire: ['day', 'fire', 'wires', 'dry', 'hand', 'sky', 'end'],
+  heatsink: ['day', 'seagone', 'wires', 'spend', 'spend', 'refill', 'end'],
+  fire: ['day', 'fire', 'wires', 'dry', 'hand', 'after', 'end'],
   everything: ['day', 'crack', 'wave', 'dry', 'resort', 'bare', 'meltrain', 'blast', 'end'],
 };
 for (const s of SCENARIOS)

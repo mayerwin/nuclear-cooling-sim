@@ -54,6 +54,12 @@ Read `references/story.md` before designing anything. The short form:
 - Say where to look: light one thing, dim the rest, one side after the other, and
   keep a chain of causes at the top. A picture in which everything moves equally
   is admired and not understood.
+- **Two things at once cannot be compared.** Show one, then run the clock back in
+  sight and show the same moment in the other. This is the guided film
+  (`src/story/film.js`), and it is the default; running side by side is one press away.
+- Let a voice say the sentence, so the eyes stay on the picture. Record it ahead,
+  one file per line, and let the voice keep the time of the film (`src/voice.js`).
+- When the visitor touches anything, the story waits.
 - Slow down for the seconds that matter; skip the empty hours.
 - Show where the good side fails too. It is why people believe the rest.
 
@@ -87,7 +93,8 @@ head.
 
 | | |
 |---|---|
-| before the start button | 1.4 MB, no WebGL work |
+| before the start button | 1.5 MB, no WebGL work |
+| narrator | 143 lines, 14 minutes, 3.4 MB, fetched two lines ahead |
 | whole download | 18.5 MB: meshes and light 8, textures 3.5, effects 5, code 1 |
 | light maps | 2 per station at 2048 px, WebP, two layers each |
 | flow field | 784 x 640 cells, 12 bytes each, 0.35 MB zipped per station |
@@ -98,4 +105,4 @@ head.
 
 | copy unchanged | change the data in it | write anew |
 |---|---|---|
-| `src/render/{load,stage,merge,sea}.js`, `src/view/rig.js`, `src/player.js`, `src/ui/controls.js`, `src/render/{tops,arrows}.js`, `src/quality.js`, `tools/{stamp,look,check,serve,pw,proof,build}.mjs`, `tools/blender/{kit,bake,fx_gas,fx_pack}.py`, `tools/world/{lightmaps,textures,sky,section}.py` | `src/render/surface.js` (material table), `src/render/fluid.js` (region list, palette), `src/render/fx.js` (where things leak and burn), `src/ui/labels.js`, `src/ui/things.js` (points and words), `src/ui/tape.js` (the chain), `src/ui/director.js` (the spots), `tools/world/layout.py`, `tools/world/fields.py` (which circuits) | `src/sim/*`, `src/render/machines.js`, `tools/blender/{nuclear,shell,hall,coast}.py` |
+| `src/render/{load,stage,merge,sea}.js`, `src/view/rig.js`, `src/player.js`, `src/story/film.js`, `src/voice.js`, `tools/narrate.mjs`, `src/ui/controls.js`, `src/render/{tops,arrows}.js`, `src/quality.js`, `tools/{stamp,look,check,serve,pw,proof,build}.mjs`, `tools/blender/{kit,bake,fx_gas,fx_pack}.py`, `tools/world/{lightmaps,textures,sky,section}.py` | `src/render/surface.js` (material table), `src/render/fluid.js` (region list, palette), `src/render/fx.js` (where things leak and burn), `src/ui/labels.js`, `src/ui/things.js` (points and words), `src/ui/tape.js` (the chain), `src/ui/director.js` (the spots), `tools/world/layout.py`, `tools/world/fields.py` (which circuits) | `src/sim/*`, `src/story/narration.js`, `src/render/machines.js`, `tools/blender/{nuclear,shell,hall,coast}.py` |

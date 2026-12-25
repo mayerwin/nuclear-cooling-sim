@@ -8,7 +8,10 @@ only gravity, water and air. Pick an accident and watch which one holds.
 
 ![The left station loses its roof while the right one steams quietly](assets/share.jpg)
 
-- **Ten runs**, from a normal day to Fukushima, Three Mile Island, Chernobyl and
+- **A guided film, told by a narrator.** You watch the station with pumps, then the
+  clock runs back and the other one goes through the same moment. Take the camera
+  whenever you like: the story waits.
+- **Ten stories**, from a normal day to Fukushima, Three Mile Island, Chernobyl and
   everything at once. Each covers three days in about two minutes, and shows you
   where to look: a chain of causes at the top, a light on what matters.
 - **Break it yourself.** Click a pipe or the dome, or switch the passive safety
@@ -19,7 +22,8 @@ only gravity, water and air. Pick an accident and watch which one holds.
 
 ## How it works
 
-There is no video and no scripted animation. A model of both stations (heat,
+There is no video and no scripted animation. Even the guided film is only a camera
+and a clock. A model of both stations (heat,
 water, steam, pressure, melting, hydrogen) plays the whole accident in under a
 tenth of a second, and the picture is drawn from its numbers.
 
@@ -52,6 +56,6 @@ A dam, a ship, a brewery or a heart can be done the same way.
 ## Credits
 
 Surface scans and sky by [Poly Haven](https://polyhaven.com) (CC0). Type is
-Barlow (OFL). The surf is from sounds-for-focus (MIT), see
-[the audio credits](assets/audio/CREDITS.md). three.js is MIT. Everything else is
+Barlow (OFL). The narrator is a synthetic voice from Google Cloud. The surf is from
+sounds-for-focus (MIT), see [the audio credits](assets/audio/CREDITS.md). three.js is MIT. Everything else is
 under the [licence](LICENSE) of this repository.

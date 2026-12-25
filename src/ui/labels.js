@@ -45,7 +45,9 @@ const boiler = (s, kind) =>
         ? ['not needed now']
         : /^(Full|Low)/.test(s.status)
           ? ['turns heat into steam']
-          : ['takes the leftover heat']
+          : s.level < FUEL_TOP || s.melt > 0.05
+            ? ['cools nothing now']
+            : ['takes the leftover heat']
       : s.sgLevel > 0.06
         ? ['drying out', 'warn']
         : ['dry', 'crit'];
@@ -72,15 +74,19 @@ const spare = (s) =>
       : s.ac
         ? [pct(s.tank)]
         : ['no pump to move it', 'crit'];
+/** The emergency pump has power and is wanted, and yet it stands still: choked, or its cables have burnt. */
+export const failed = (s) => s.ac && s.nInject < 0.1 && /^(Nothing|Losing|Fuel|Melted through)/.test(s.status);
 const mainpump = (s, kind) => (calm(s, kind) ? ['not needed'] : run(s.nPrimary));
-let torn = 0, // when the visitor broke the passive station's pool pipe
+let torn = 0, // when the passive station's pool pipe broke
   now = 0;
 const pipe = (s) =>
   torn && now >= torn
     ? ['stopped: the pipe is broken', 'crit']
-    : s.valvePool > 0.5
-      ? ['stopped: the pool is too low', 'warn']
-      : ['full, valve shut'];
+    : s.valveDrain > 0.5
+      ? ['done: the pool falls in']
+      : s.valvePool > 0.5
+        ? ['stopped: the pool is too low', 'warn']
+        : ['full, valve shut'];
 const pool = (s) =>
   s.pool < 0.04
     ? ['empty', s.level > FUEL_TOP ? 'warn' : 'crit']
@@ -93,11 +99,14 @@ const pool = (s) =>
 const mw = (s) => Math.round(s.mwe / 10) * 10 + ' megawatts';
 const roof = (s) =>
   s.qFilm > 0.02
-    ? ['runs down the steel, ' + pct(s.roofTank) + ' left', 'ok']
+    ? s.roofTank < 0.05
+      ? ['nearly empty, a hose can refill it', 'warn']
+      : ['runs down the steel, ' + pct(s.roofTank) + ' left', 'ok']
     : s.roofTank < 0.03
       ? ['empty', 'warn']
       : ['waiting'];
-const flood = (s) => s.flood > 0.25;
+// the depth at which the model stops the engines
+export const flood = (s) => s.flood > 0.12;
 const A = 'a',
   P = 'p',
   B = 'ap';
@@ -201,9 +210,11 @@ const L = [
         ? s.qInject > 0.035 || s.level > 0.9
           ? ['running', 'ok']
           : ['turned down', 'crit']
-        : s.ac
-          ? ['ready']
-          : ['no power', 'crit'],
+        : failed(s)
+          ? ['does not work', 'crit']
+          : s.ac
+            ? ['ready']
+            : ['no power', 'crit'],
   ],
 
   ['core', B, [76.4, 7], [85.2, 5.6], 'mid', 'Fuel', fuel],
@@ -218,7 +229,7 @@ const L = [
     'mid',
     'Cold water goes in',
     (s) =>
-      s.level < 0.12
+      s.level < 0.12 || (s.level < FUEL_TOP && s.qPrimary < 0.3 && s.qPool < 0.02)
         ? null
         : [
             s.qPrimary > 0.3 ? 'pushed by the pump' : s.qPool > 0.02 ? 'pulled by gravity' : 'hardly moving',
@@ -276,7 +287,7 @@ const L = [
     (s, kind) =>
       flood(s)
         ? kind === 'passive'
-          ? ['not needed']
+          ? ['others stand upstairs']
           : s.battery > 0.02
             ? ['drowning', 'warn']
             : ['under water', 'crit']
@@ -338,10 +349,10 @@ export class Labels {
     for (const l of L) for (const k of l[1]) this.add(l, k);
   }
   /** What the visitor broke says so itself. */
-  broke(list, name) {
+  broke(list, name, snap = 0) {
     for (const l of this.list) if (l.own) for (const e of [l.e, l.p, l.c]) e.remove();
     this.list = this.list.filter((l) => !l.own);
-    torn = list.find((b) => b.pipe === 'pool' && b.unit === 'passive')?.t || 0;
+    torn = list.find((b) => b.pipe === 'pool' && b.unit === 'passive')?.t || snap;
     for (const b of list) {
       const [u, y] = BREAKS[b.pipe];
       this.add(['*', '', [u, y], [u - 1, y + 7], 'mid', 'You broke this', () => [name(b.pipe), 'crit']], b.unit[0], b.t);

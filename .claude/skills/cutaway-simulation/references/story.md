@@ -86,6 +86,18 @@ effect:
 7. **The end repeats the chain** with the time at which each link fell, side by
    side, and offers the same accident with the safety switched off.
 
+8. **One side at a time, and the same moment again.** After all of the above it
+   was still hard to follow two sides. What settled it was a film: the side that
+   struggles alone on the screen, then the clock runs back in sight and the other
+   side goes through the same minutes, with a narrator. Events that hit both, and
+   the opening and the end, show both. (`src/story/film.js`)
+
+Writing for the voice: one to three short sentences a beat, numbers as words, no
+sentence that needs the picture to have a certain layout. The length of the
+recording sets the length of the beat, never the other way round. Send only the
+words that changed, name each file by a hash of its words, and have a speech
+recogniser read every file back.
+
 Then give it to a reviewer who has not seen it, an agent with its own browser
 and orders to be hard on it, and ask for the ten things that would make it
 clearer. Every one of the ten was worth building.

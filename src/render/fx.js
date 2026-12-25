@@ -284,7 +284,7 @@ export class FX {
     this.boom = -1;
     const list = [];
     for (const e of run.events) {
-      const m = /^poolCrack/.test(e.id) ? [0, 'crack'] : /^break-(\w+)/.exec(e.id);
+      const m = /^poolCrack/.test(e.id) ? [0, 'crack'] : e.id === 'poolSnap' ? [0, 'pool'] : /^break-(\w+)/.exec(e.id);
       if (m && BREAKS[m[1]]) for (const u of e.unit === 'both' ? ['active', 'passive'] : [e.unit]) list.push([u, m[1], e.t]);
     }
     for (const [unit, pipe, at] of list) {

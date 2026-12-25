@@ -1,7 +1,8 @@
 # Audio credits
 
-`sea-waves.mp3`: the surf under the whole scene. It is the only recording in
-the app; every other sound is synthesised in `src/audio.js`.
+`sea-waves.mp3`: the surf under the whole scene. Apart from the
+narrator (below) it is the only recording in the app; every other sound is
+synthesised in `src/audio.js`.
 
 - **Source**: the `sounds-for-focus` npm package, `audio/nature/waves.mp3`
   (https://github.com/planetabhi/sounds-for-focus), itself a curated catalogue
@@ -19,3 +20,7 @@ the app; every other sound is synthesised in `src/audio.js`.
   ```
 - **Looping**: the join is crossfaded in the browser, on the decoded samples
   (`Sound._loadSea` in `src/audio.js`).
+
+`voice/*.mp3`: the narrator, a synthetic voice. Google Cloud Text-to-Speech, Chirp 3 HD,
+`en-GB-Chirp3-HD-Zephyr`, recorded by `tools/narrate.mjs` from the words in
+`src/story/narration.js`. It is nobody's real voice.

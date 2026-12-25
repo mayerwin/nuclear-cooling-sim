@@ -1,0 +1,102 @@
+// The narrator: one recording for each beat of the film. The film and the voice keep each other's time: the
+// film waits for a recording that is still on its way, and is nudged along while the voice speaks.
+const SILENCE = 'data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgICA';
+
+export class Voice {
+  constructor(base) {
+    this.base = base;
+    this.on = true;
+    this.muted = false;
+    this.kept = new Map();
+    this.id = null;
+    this.ready = false;
+    this.talking = false;
+    this.el = new Audio();
+    this.el.preload = 'auto';
+    if (globalThis.document)
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) this.el.pause();
+      });
+  }
+  /** What has been recorded; null without it, and then the words are only read. */
+  async takes() {
+    try {
+      const r = await fetch(this.base + 'index.json', { cache: 'no-cache' });
+      return r.ok ? await r.json() : null;
+    } catch {
+      return null;
+    }
+  }
+  /** Inside a click: a browser lets a page speak only after that. */
+  unlock() {
+    this.el.src = SILENCE;
+    this.el.play().catch(() => {});
+  }
+  get(f) {
+    let q = this.kept.get(f);
+    if (!q) {
+      q = fetch(this.base + f)
+        .then((r) => (r.ok ? r.blob() : null))
+        .then((b) => b && URL.createObjectURL(b))
+        .catch(() => null);
+      this.kept.set(f, q);
+      if (this.kept.size > 40) {
+        const [k, old] = this.kept.entries().next().value;
+        this.kept.delete(k);
+        old.then((u) => u && URL.revokeObjectURL(u));
+      }
+    }
+    return q;
+  }
+  /** Called every frame. live: the film runs. */
+  tick(dt, p, live) {
+    const { el } = this,
+      b = p.film && p.guided && p.beat,
+      f = b && this.on ? b.clip : null;
+    if (f !== this.id) {
+      this.id = f;
+      this.ready = false;
+      this.late = 0;
+      el.pause();
+      if (f) {
+        this.get(f).then((u) => {
+          if (this.id !== f) return;
+          if (!u) this.id = 'none';
+          else {
+            el.src = u;
+            this.ready = true;
+          }
+        });
+        // the next two are fetched while this one speaks
+        const B = p.film.B,
+          i = B.indexOf(b);
+        for (const n of B.slice(i + 1, i + 3)) if (n.clip) this.get(n.clip);
+      }
+    }
+    p.wait = false;
+    const off = b ? p.x - b.vx : -1,
+      say = live && f && off >= 0 && off < b.words;
+    if (say && !this.ready && this.late < 4) {
+      this.late += dt;
+      p.wait = true;
+    }
+    const go = say && this.ready && !document.hidden;
+    if (go) {
+      el.muted = this.muted;
+      if (el.playbackRate !== p.rate) el.playbackRate = p.rate;
+      const d = el.currentTime - off;
+      if (el.paused) {
+        if (!el.ended && !this.asked) {
+          if (Math.abs(d) > 0.12) el.currentTime = off;
+          this.asked = true;
+          const done = () => {
+            this.asked = false;
+          };
+          el.play().then(done, done);
+        }
+      } else if (Math.abs(d) > 0.6) el.currentTime = off;
+      else p.x = Math.max(b.x0, Math.min(b.x1 - 0.05, p.x + d * Math.min(1, dt * 2)));
+    } else if (!el.paused && this.id && this.ready) el.pause();
+    this.talking = !!(go && !this.muted);
+  }
+}

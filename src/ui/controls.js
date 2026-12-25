@@ -9,12 +9,7 @@ export class Controls {
     this.keys = new Set();
     this.moved = 0;
     const u = app.rig.user,
-      own = () => {
-        if (app.auto) {
-          app.auto = false;
-          app.panels.sync();
-        }
-      };
+      own = () => app.auto && app.own();
     const mpp = () => {
       const c = app.rig.cams[app.rig.f > 0.5 ? 1 : 0];
       return (2 * c.position.length() * Math.tan((c.fov * Math.PI) / 360)) / innerHeight;
@@ -126,6 +121,7 @@ export class Controls {
         e.preventDefault();
       } else if (/^[1-7]$/.test(k)) app.go(views[k - 1]);
       else if (k === 'r') app.follow();
+      else if (k === 'g') app.lead(!app.player.guided);
       else if (k === 'l') app.panels.act('labels');
       else if (k === 'm') app.panels.act('mute');
       else if ('wasd'.includes(k) && k.length === 1) {

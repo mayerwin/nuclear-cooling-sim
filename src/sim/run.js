@@ -224,7 +224,7 @@ function coastAt(site, t, o) {
   }
   o.sea = sea;
   o.waveT = wt;
-  const d = 0.55 + t / 86400;
+  const d = (site.clock ?? 0.55) + t / 86400; // the hour it really happened, where there is one
   o.day = d - Math.floor(d);
   return o;
 }
@@ -352,6 +352,7 @@ function chapters(run, sc, changed, ev, res) {
       const one = c.one && (run.disablePassive && c.off ? c.off : c.one);
       out.push({
         t,
+        n: sc.chapters.indexOf(c),
         title: c.title,
         active: c.active,
         passive: run.disablePassive ? c.off : c.passive,

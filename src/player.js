@@ -1,6 +1,7 @@
 // Time: which run is playing, where in it we are, and how fast it goes.
 import { simulate, SCENARIOS } from './sim/run.js';
 import { need } from './ui/director.js';
+import { shoot } from './story/film.js';
 export { SCENARIOS };
 const KIND = { warn: 1, crit: 1, good: 1 };
 
@@ -13,6 +14,11 @@ export class Player {
     this.lent = {};
     this.off = false;
     this.breaks = [];
+    // guided: the story is a film, one station after the other; otherwise the clock just runs
+    this.guided = true;
+    this.takes = null; // the narrator's recordings
+    this.x = 0; // where in the film, in seconds
+    this.bi = 0; // which beat of it
     this.load('normal');
   }
   emit(n, ...a) {
@@ -59,6 +65,7 @@ export class Player {
         const show = [wave, boom].some((q) => q > 0 && q >= c.t - 30 && q < b) ? 7 : 0;
         return b > c.t ? Math.min(1, s / (need(c) + show)) : 1;
       });
+    this.base = base;
     this.pace = (x) => base(x) * slow[this.at(x)];
     const X = [0],
       T = [0];
@@ -79,10 +86,107 @@ export class Player {
     this.done = false;
     this.brake = 0;
     this.lent = {};
-    this.ci = this.at(this.t);
+    this.wait = false;
+    this.film = shoot(this, this.takes);
+    if (this.guided) this.frame(this.t > 0 ? this.film.find(this.t) : 0);
+    else this.ci = this.at(this.t);
     this.ei = this.next(this.t);
     this.emit('load');
     this.emit('chapter', this.chapters[this.ci], this.ci, true);
+    if (this.guided) this.emit('beat', this.beat, true);
+  }
+  // ---- the film -------------------------------------------------------------------------------
+  get beat() {
+    return this.film.B[this.bi];
+  }
+  frame(x) {
+    this.x = Math.max(0, Math.min(this.film.len - 1e-6, x));
+    this.bi = this.film.at(this.x);
+    this.t = this.film.time(this.x);
+    this.ci = this.beat.c;
+  }
+  /** Jump to a second of the film. */
+  put(x) {
+    const was = this.t,
+      c = this.ci;
+    this.sought = performance.now();
+    this.frame(x);
+    this.done = this.x >= this.film.len - 0.02;
+    this.wait = false;
+    this.ei = this.next(this.t);
+    this.emit('seek', was);
+    if (c !== this.ci) this.emit('chapter', this.chapters[this.ci], this.ci, false);
+    this.emit('beat', this.beat, true);
+  }
+  /** Lead the visitor through, or let the clock run. The moment stays the same. */
+  guide(on, side) {
+    if (on === this.guided) return;
+    this.guided = on;
+    this.wait = false;
+    if (on) this.frame(this.film.find(this.t, side));
+    else {
+      this.ci = this.at(this.t);
+      this.done = this.t >= this.end && !this.loop;
+    }
+    this.emit('load');
+    this.emit('chapter', this.chapters[this.ci], this.ci, true);
+    if (on) this.emit('beat', this.beat, true);
+  }
+  /** The same moment in the other station. */
+  side(s) {
+    const b = this.film.B.find((q) => q.c === this.ci && q.side === s);
+    if (b) this.put(b.x0 + b.lead * 0.5);
+  }
+  // the bar, in whichever clock runs: places from 0 to 1
+  get pos() {
+    return this.guided ? this.x / this.film.len : this.frac(this.t);
+  }
+  go(f) {
+    if (this.guided) this.put(Math.max(0, Math.min(1, f)) * this.film.len);
+    else this.seek(this.time(f));
+  }
+  mark(i) {
+    return this.guided ? this.film.B.find((b) => b.c === i).x0 / this.film.len : this.frac(this.chapters[i].t);
+  }
+  spot(e) {
+    return this.guided ? this.film.find(e.t, e.unit) / this.film.len : this.frac(e.t);
+  }
+  to(i) {
+    if (this.guided) this.put(this.film.B.find((b) => b.c === i).x0 + 0.01);
+    else this.seek(this.chapters[i].t);
+  }
+  roll(dt) {
+    if (this.wait) return;
+    this.x += dt * this.rate;
+    const { film } = this,
+      was = this.t,
+      i = film.at(Math.min(this.x, film.len - 1e-6));
+    if (this.x >= film.len) {
+      this.x = film.len - 1e-6;
+      this.done = true;
+    }
+    if (i !== this.bi) {
+      this.bi = i;
+      const c = this.beat.c;
+      this.ei = this.next(this.beat.t0 - 0.03);
+      if (c !== this.ci) {
+        this.ci = c;
+        this.emit('chapter', this.chapters[c], c, false);
+      }
+      this.emit('beat', this.beat, false);
+    }
+    const b = this.beat,
+      E = this.run.events;
+    this.t = film.time(this.x);
+    if (this.x > b.x0 + b.lead) {
+      this.speed = Math.max(0, (this.t - was) / dt) || 1;
+      // what happens in the station that is not on the screen has had its turn, or will have it
+      for (; this.ei < E.length && E[this.ei].t <= this.t; this.ei++) {
+        const u = E[this.ei].unit;
+        if (u === 'both' || u === b.side || b.side === 'both' || b.side === 'one') this.emit('event', E[this.ei]);
+      }
+    } else this.speed = 1;
+    if (this.done) this.emit('end');
   }
   /** Was the last change of time a jump by the visitor? */
   get jumped() {
@@ -116,6 +220,7 @@ export class Player {
     return this.T[i] + (this.T[i + 1] - this.T[i]) * (x - i);
   }
   seek(t) {
+    if (this.guided) return this.put(this.film.find(t, this.beat.side));
     const was = this.t;
     this.sought = performance.now();
     this.t = Math.max(0, Math.min(this.end, t));
@@ -129,6 +234,11 @@ export class Player {
     }
   }
   chapter(d) {
+    if (this.guided) {
+      const b = this.beat,
+        k = d < 0 && this.x - b.x0 > b.lead + 2 ? this.bi : Math.max(0, Math.min(this.film.B.length - 1, this.bi + d));
+      return this.put(this.film.B[k].x0 + 0.01);
+    }
     const i =
       d < 0 && this.t - this.chapters[this.ci].t > this.pace(this.t) * 2.5
         ? this.ci
@@ -137,6 +247,7 @@ export class Player {
   }
   step(dt) {
     if (!this.playing || this.done) return;
+    if (this.guided) return this.roll(dt);
     // when a link of the chain falls, time nearly stands still for two seconds
     this.brake = Math.max(0, this.brake - dt);
     this.speed = this.pace(this.t) * this.rate * (1 - 0.88 * Math.min(1, this.brake / 0.6));
@@ -164,6 +275,13 @@ export class Player {
     const t = this.id === 'normal' ? 10 : Math.max(this.t, 1);
     for (const u of unit === 'both' ? ['active', 'passive'] : [unit]) this.breaks.push({ t, unit: u, pipe });
     this.load(this.id, { t: t - Math.min(0.4, 0.4 * this.pace(t)), keep: true });
+    if (this.guided) {
+      // the film goes straight to what has just been broken, in the station where it broke
+      const { B } = this.film,
+        near = B.filter((b) => Math.abs(b.t0 - t) < 1);
+      const b = near.find((q) => q.side === unit) || near[0];
+      if (b) this.put(b.x0 + 0.01);
+    }
     this.playing = true;
     this.emit('play');
   }

@@ -602,7 +602,12 @@ function controls(s, dt) {
   const P = s.passive,
     D = s.disabled;
   s.flood = toward(s.flood, s.floodTarget, dt / 90);
-  s.fire = toward(s.fire, s.fireTarget, dt / (s.fireTarget > s.fire ? 120 : 3600));
+  // sea water in the basement puts a fire out in seconds; people need minutes
+  if (s.flood > 0.02 && s.fireTarget > 0) {
+    s.fireTarget = 0;
+    say(s, 'fireDrown', 'info', 'The sea water puts the fire out.');
+  }
+  s.fire = toward(s.fire, s.fireTarget, dt / (s.fireTarget > s.fire ? 120 : s.flood > 0.02 ? 5 : 300));
   if (s.flood > 0.12) {
     if (s.dieselOk) {
       s.dieselOk = false;
@@ -2047,7 +2052,9 @@ export function readout(s, o) {
       1950,
   );
   if (s.breach && !s.destroyed && s.fX > 0.2) o.glow = Math.max(o.glow, clamp((debrisT(s.eX, s.fX) - 550) / 1950));
-  o.boil = s.live ? clamp(Math.sqrt(s.wBoil / 60)) : 0;
+  // the last puddle at the bottom makes no picture of its own
+  const wet = clamp(s.level * 25);
+  o.boil = s.live ? clamp(Math.sqrt(s.wBoil / 60)) * wet : 0;
   o.oxid = ox;
   o.h2kg = s.mH + s.h2P;
   o.damage = dm;

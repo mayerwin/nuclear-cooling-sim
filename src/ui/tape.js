@@ -85,7 +85,8 @@ export function causes(run, unit, t, own) {
 export function source(s, passive, off) {
   if (/^(Nothing|Boiler running|Reactor destroyed)/.test(s.status)) return ['stopped', 'crit'];
   if (passive && !off) {
-    if (/^Using up/.test(s.status)) return ['boiler water only', 'warn'];
+    const snapped = s.poolCrack && s.valvePool < 0.02 && s.valveDrain < 0.02 && s.qPool < 0.004 && !s.grid;
+    if (/^Using up/.test(s.status) || snapped) return ['boiler water only', 'warn'];
     if (s.valveDrain > 0.5) return [s.pool > 0.08 ? 'pool falls in' : 'rain falls back in', 'ok'];
     if (s.qPool > 0.015 || s.qDrain > 0.02 || (!s.grid && !s.diesel)) return ['at work', 'ok'];
   }
@@ -95,7 +96,12 @@ export function source(s, passive, off) {
     return passive && !off ? ['waiting', 'ok'] : ['emergency pumps', 'ok'];
   const turns =
     /normally|by the pumps|Refilling|spare water|diesels/.test(s.status) || Math.max(s.nPrimary, s.nInject, s.nFeed) > 0.05;
-  if ((s.grid || s.diesel) && turns) return passive && !off ? ['waiting', 'ok'] : ['running', 'ok'];
+  if ((s.grid || s.diesel) && turns)
+    return passive && !off
+      ? ['waiting', 'ok']
+      : Math.max(s.nPrimary, s.nInject, s.nFeed) > 0.05
+        ? ['running', 'ok']
+        : ['small ones only', 'ok'];
   return s.nAux > 0.05 ? ['one steam pump', 'warn'] : ['stopped', 'crit'];
 }
 /** Where the heat of the fuel ends up: [words, tone, the circuits that carry it]. */
@@ -169,7 +175,9 @@ export function left(s, bare, t, passive, off) {
   if (s.melt > 0.01) return ['Too late: the fuel has melted', 'crit'];
   if (s.tClad > 420 && bare.some((b) => b[1] <= t)) return ['Fuel under water again', 'warn'];
   const [, tone] = source(s, passive, off);
-  if (d !== null && (s.status === 'Losing water' || d < 60))
+  // nothing has gone wrong yet, or the reaction itself is what goes wrong: no countdown
+  if (s.fission > 1.2) return ['The reaction runs wild', 'crit'];
+  if (d !== null && (s.status === 'Losing water' || (d < 60 && s.level < 0.985)))
     return [`${s.status === 'Losing water' ? 'Leaking. ' : ''}Fuel bare in ${span(d)}`, d < 3600 ? 'crit' : 'warn'];
   if (tone === 'crit') {
     if (d === null) return ['Nothing cools it for now', 'warn'];

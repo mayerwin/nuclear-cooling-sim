@@ -65,9 +65,9 @@
   "id": "P5",
   "area": "Purpose",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-24",
   "req": "The outcomes agree with what really happened.",
-  "check": "node src/sim/test.mjs: 5374 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.",
+  "check": "node src/sim/test.mjs: 5386 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.",
   "proof": [
    "verdict"
   ],
@@ -452,6 +452,33 @@
   ]
  },
  {
+  "verified": "2026-12-24",
+  "status": "DONE",
+  "was": [],
+  "id": "A10",
+  "area": "Accidents",
+  "req": "Nothing burns under water: the wave puts the fire at the engines out.",
+  "check": "The model ends a fire as soon as water covers the floor. Before the wave the engine room burns, after it the room is full of water and dark.",
+  "proof": [
+   "film-burn",
+   "film-out",
+   "film-drown"
+  ]
+ },
+ {
+  "verified": "2026-12-24",
+  "status": "DONE",
+  "was": [],
+  "id": "A11",
+  "area": "Accidents",
+  "req": "All ten accidents agree with themselves: picture, words, labels and clock.",
+  "check": "node src/sim/audit.mjs looks for 24 things that cannot be true together, in every accident, with the passive safety on and off. Every beat of every film was also read against its words.",
+  "proof": [
+   "film-night",
+   "film-out"
+  ]
+ },
+ {
   "id": "E1",
   "area": "Guidance",
   "status": "DONE",
@@ -581,6 +608,33 @@
   "was": []
  },
  {
+  "verified": "2026-12-24",
+  "status": "DONE",
+  "was": [],
+  "id": "E11",
+  "area": "Guidance",
+  "req": "Both stations can be followed and compared: by default a narrated film shows one, then the same moment again in the other.",
+  "check": "The active station fills the screen, the clock runs back in sight, and the passive station goes through the same minutes. A switch names the station; blue marks on the time line show where the passive one plays.",
+  "proof": [
+   "film-active",
+   "film-back",
+   "film-passive"
+  ]
+ },
+ {
+  "verified": "2026-12-24",
+  "status": "DONE",
+  "was": [],
+  "id": "E12",
+  "area": "Guidance",
+  "req": "It plays like an exhibit: all the stories one after the other, and it waits when a visitor touches it.",
+  "check": "The gate drives it: pause, look around, change station, break a pipe, leave the film and come back. After the end sheet the next story starts by itself unless somebody does something.",
+  "proof": [
+   "film-wave",
+   "film-end"
+  ]
+ },
+ {
   "id": "V1",
   "area": "Views and controls",
   "status": "DONE",
@@ -696,13 +750,15 @@
   "id": "S1",
   "area": "Phones and speed",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-24",
   "req": "It is laid out for a phone, upright and on its side.",
-  "check": "Two stations one above the other when upright, side by side when flat.",
+  "check": "Two stations one above the other when upright, side by side when flat. In the film one station has the screen to itself, which suits a phone best.",
   "proof": [
    "phone-tall",
    "phone-wide",
-   "phone-story"
+   "phone-story",
+   "phone-film",
+   "phone-film-wide"
   ],
   "was": [
    "U1",
@@ -778,6 +834,16 @@
    "SPECS-4.1",
    "SPECS-4.2"
   ]
+ },
+ {
+  "verified": "2026-12-24",
+  "status": "WATCH",
+  "was": [],
+  "id": "N3",
+  "area": "Sound",
+  "req": "A beautiful voice tells the story.",
+  "check": "143 lines recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. A speech recogniser read every line back correctly and the gate checks that voice and film keep time. The owner has not listened yet.",
+  "proof": []
  },
  {
   "id": "Q1",

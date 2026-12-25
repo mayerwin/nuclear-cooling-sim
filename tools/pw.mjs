@@ -7,6 +7,7 @@
  *   PW_MODULE=<path to playwright's index.mjs>   (or any playwright the import can find)
  *   PW_CHROME=chrome | msedge | <path to a chrome binary>   (unset: the bundled chromium)
  *   PW_GPU=1      use the GPU instead of SwiftShader, with vsync off so frames are timed honestly
+ *   PW_LIMIT=1    with PW_GPU: keep the frame limiter on, as in a visitor's browser; for everything but speed
  *   PW_HEADED=1   show the window (a GPU on Windows needs it for some drivers)
  *   PW_TMP=<dir>  where /tmp/check and /tmp/look go (default: the system temp dir)
  *   PW_URL=<url>  the page (default http://127.0.0.1:8099/index.html)
@@ -56,8 +57,7 @@ export function launchOptions() {
     ? [
         '--no-sandbox',
         '--ignore-gpu-blocklist',
-        '--disable-frame-rate-limit',
-        '--disable-gpu-vsync',
+        ...(process.env.PW_LIMIT === '1' ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync']),
         '--enable-gpu-rasterization',
       ]
     : ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=swiftshader'];
@@ -228,7 +228,8 @@ for (const sig of ['exit', 'SIGINT', 'SIGTERM', 'uncaughtException']) {
     releaseLock();
     if (sig === 'uncaughtException') {
       console.error(arg);
-      process.exit(1);
+      setTimeout(() => process.exit(1), 700); // long enough to hear from Chrome why a page died
+      return;
     }
     if (sig !== 'exit') process.exit(sig === 'SIGINT' ? 130 : 143);
   });
@@ -240,6 +241,12 @@ export const launch = async () => {
   // Release when the browser goes, however it goes, so a tool that forgets to
   // close still hands the machine back when it exits.
   browser.on('disconnected', releaseLock);
+  // "Target crashed" says nothing: ask Chrome how the page died (crashed, oom, killed) and with what code
+  const s = await browser.newBrowserCDPSession();
+  s.on('Target.targetCrashed', (e) =>
+    console.log(`pw: the page died: ${e.status}, code ${e.errorCode} (0x${(e.errorCode >>> 0).toString(16)})`),
+  );
+  await s.send('Target.setDiscoverTargets', { discover: true });
   const close = browser.close.bind(browser);
   browser.close = async (...a) => {
     try {

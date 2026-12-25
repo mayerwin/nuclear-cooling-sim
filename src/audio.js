@@ -581,7 +581,8 @@ export class Sound {
     bus.connect(sub).connect(comp).connect(ceiling).connect(this.master).connect(ctx.destination);
 
     this._duck = this._gain(1);
-    this._duck.connect(bus);
+    this._under = this._gain(1); // the ambience sits under the narrator
+    this._duck.connect(this._under).connect(bus);
     this._cues = this._gain(1);
     this._cues.connect(bus);
     this._send = this._gain(1);
@@ -1050,6 +1051,15 @@ export class Sound {
     s.playbackRate.value = 1 / size;
     s.connect(g).connect(out);
     s.start(t);
+  }
+
+  /** Someone is speaking: everything else steps back. */
+  talk(b) {
+    if (!this.ctx || b === this._talks) return;
+    this._talks = b;
+    const t = this.ctx.currentTime;
+    this._under.gain.setTargetAtTime(b ? 0.4 : 1, t, b ? 0.18 : 0.7);
+    this._cues.gain.setTargetAtTime(b ? 0.6 : 1, t, b ? 0.18 : 0.7);
   }
 
   // the ambience makes room for something large
