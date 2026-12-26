@@ -48,7 +48,12 @@ export const SCENARIOS = [
         'A pump pushes the hot water to the boiler, where it turns other water into steam. Then it comes back for more.',
       ),
       step(29, 'power', 'Steam makes electricity', 'The steam spins a turbine, and the turbine turns a generator.'),
-      step(37, 'city', 'Light for a city', 'The current runs along the power lines and lights the city across the bay.'),
+      step(
+        37,
+        'line',
+        'Power for homes far away',
+        'The current leaves over the power line. Some of it stays, because the station’s own pumps live on it.',
+      ),
       step(
         45,
         'sink',
@@ -81,6 +86,14 @@ export const SCENARIOS = [
       ),
       step(
         90,
+        'drop',
+        'Follow one drop',
+        'The fuel makes it hot and light, so it rises. The pool cools it, and it sinks again. Nothing pushes it.',
+        'Its passive safety is switched off, so no drop goes round by itself.',
+        { run: 'cut', who: 'passive', at: 40, rate: 1 },
+      ),
+      step(
+        106,
         'shell',
         'The water comes back',
         'After hours the pool boils. Its steam turns to rain on the steel shell and falls back in. Roof water and air cool the shell.',
@@ -88,7 +101,7 @@ export const SCENARIOS = [
         { run: 'boil', who: 'passive', at: 20000, rate: 20 },
       ),
       step(
-        102,
+        118,
         'yours',
         'Now break something',
         'Cut the power, send a wave, burst a pipe. The chain at the top shows what fails, and what fails next.',
@@ -433,7 +446,7 @@ export const SCENARIOS = [
       page(
         10,
         'A valve sticks open',
-        'Pressure jumps, a valve opens and sticks. Water leaks out, but a lamp says it is closed.',
+        'Pressure jumps, a valve opens and sticks. Water leaks out, but a lamp suggests it is closed.',
         'The same valve sticks. Low pressure opens the way to the pool.',
       ),
       page(

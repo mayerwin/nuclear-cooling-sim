@@ -134,11 +134,15 @@ h3,
     0 0 5px #000c,
     0 1px 10px #000b;
   opacity: 0;
-  transition: opacity 0.35s;
-  will-change: transform;
+  visibility: hidden;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s;
 }
 .lab.on {
   opacity: 1;
+  visibility: visible;
+  will-change: transform;
 }
 /* a breath of shade, so a word is readable on fog and on fire */
 .lab::before {
@@ -801,6 +805,8 @@ body[data-turn='p'] #story .a {
 }
 #time .head {
   position: absolute;
+  will-change: transform;
+  left: 0;
   top: 3px;
   width: 16px;
   height: 16px;
@@ -1699,5 +1705,341 @@ body.cine #bar {
   }
   #load .bar::after {
     display: none;
+  }
+}
+
+/* what the fuel still gives off after the stop */
+#story .ember {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 500 15px/1.2 Barlow;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#story .ember i {
+  position: relative;
+  width: 74px;
+  height: 7px;
+  border-radius: 4px;
+  background: #ffffff24;
+  overflow: hidden;
+}
+#story .ember b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ffb03a, #ff6a48);
+  transition: width 0.5s linear;
+}
+#story .ember em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* pictures beside the story */
+#card {
+  position: fixed;
+  z-index: 1;
+  top: calc(var(--top, 130px) + 12px);
+  width: min(300px, 27vw);
+  padding: 0 0 13px;
+  border-radius: 13px;
+  background: #0f171de8;
+  box-shadow: 0 10px 34px #0009;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.4s;
+  animation: rise 0.7s var(--ease) both;
+}
+#card.at-a {
+  left: 2.4vw;
+}
+#card.at-p {
+  right: 2.4vw;
+}
+#card.at-m {
+  left: 50%;
+  translate: -50% 0;
+}
+#card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#card h3 {
+  margin: 12px 15px 5px;
+  font-size: 20px;
+}
+#card p {
+  margin: 0 15px;
+  font-size: 14.5px;
+  line-height: 1.34;
+  color: #d3d9dc;
+}
+#card .bars {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  margin: 9px 15px 11px;
+}
+#card .bars span {
+  font-size: 14px;
+  color: var(--dim);
+}
+#card .bars i {
+  grid-column: 1;
+  height: 11px;
+  border-radius: 6px;
+  background: #ffffff1c;
+  overflow: hidden;
+}
+#card .bars b {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffb03a, #ff6a48);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s var(--ease);
+}
+#card.go .bars b {
+  transform: none;
+}
+#card .bars em {
+  grid-column: 2;
+  align-self: center;
+  margin: -6px 0 0 10px;
+  font: 600 17px/1 Barlow;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#card.map {
+  width: auto;
+  padding: 11px 13px 12px;
+}
+.maps {
+  display: flex;
+  gap: 13px;
+}
+.map {
+  margin: 0;
+}
+.map svg {
+  display: block;
+  width: min(210px, 14.5vw);
+  height: auto;
+  border-radius: 8px;
+}
+.map figcaption {
+  margin: 0 2px 7px;
+  font: 600 16px/1 var(--cond);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+#card .map p {
+  margin: 8px 2px 0;
+  max-width: min(210px, 14.5vw);
+  font-weight: 600;
+}
+#card .map.bad p {
+  color: #ff9478;
+}
+#card .map.good p {
+  color: #a9ecc4;
+}
+.map .home,
+.map .left {
+  fill: #ffd98a;
+}
+.map .dust {
+  fill: #ff6a48;
+  opacity: 0.42;
+  transform: scale(0.02);
+  transition: transform 5s cubic-bezier(0.2, 0.5, 0.4, 1) 0.8s;
+}
+.map .zone {
+  fill: #ff6a4822;
+  stroke: #ff6a48;
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+  transform: scale(0.02);
+  transition: transform 1.6s var(--ease) 4s;
+}
+#card.go .dust,
+#card.go .zone {
+  transform: none;
+}
+.map .left {
+  transition: fill 1.2s 4.4s;
+}
+#card.go .left {
+  fill: #0d1418;
+  stroke: #ffffff66;
+  stroke-width: 0.7;
+}
+
+/* two plates under a moment that stands still */
+#same p {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 10px 20px 11px;
+  border-radius: 12px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#same b {
+  display: block;
+  font: 700 27px/1.05 var(--cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#same span {
+  font: 600 18px/1.2 Barlow;
+  font-variant-numeric: tabular-nums;
+}
+#same .bad {
+  background: #c23a1cf0;
+  color: #fff;
+}
+#same .good {
+  background: #1b6ba0f0;
+  color: #fff;
+}
+.pick {
+  flex-wrap: wrap;
+}
+.pick .seg {
+  flex: none;
+}
+#foot .btn {
+  flex: none;
+}
+
+@media (max-width: 760px) {
+  #card {
+    width: min(210px, 54vw);
+    padding-bottom: 9px;
+  }
+  /* the picture beside its words, so that the station stays in sight */
+  #card.lamp,
+  #card.button {
+    display: grid;
+    grid-template: auto 1fr / 112px 1fr;
+    width: auto;
+    right: 2.4vw;
+    padding: 0;
+  }
+  #card img {
+    grid-row: 1 / 3;
+    height: 100%;
+    min-height: 84px;
+    object-fit: cover;
+  }
+  #card h3 {
+    margin: 8px 11px 3px;
+    font-size: 16px;
+  }
+  #card p {
+    margin: 0 11px;
+    font-size: 13px;
+  }
+  #card.heat p {
+    display: none;
+  }
+  #card .bars {
+    margin: 5px 11px 2px;
+    gap: 3px;
+  }
+  #card .bars i {
+    height: 8px;
+  }
+  .map svg,
+  #card .map p {
+    width: 40vw;
+    max-width: 40vw;
+  }
+  #same p {
+    padding: 6px 13px 7px;
+  }
+  #same b {
+    font-size: 19px;
+  }
+  #same span {
+    font-size: 15px;
+  }
+}
+@media (max-height: 560px) {
+  /* a phone on its side: only a hand's breadth between the chain and the words */
+  #card {
+    top: calc(var(--top, 100px) - 4px);
+    width: 172px;
+    padding-bottom: 5px;
+  }
+  #card img {
+    height: 92px;
+    object-fit: cover;
+  }
+  #card.lamp h3,
+  #card.button h3,
+  #card.heat h3,
+  #card.heat p,
+  #card.lamp p,
+  #card.button p {
+    display: none;
+  }
+  #card.lamp,
+  #card.button {
+    padding: 0;
+  }
+  #card .bars {
+    margin: 6px 9px 2px;
+    gap: 1px;
+  }
+  #card .bars span {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  #card .bars i {
+    height: 7px;
+  }
+  #card .bars em {
+    font-size: 13px;
+  }
+  #card.map {
+    width: auto;
+    padding: 6px 9px;
+  }
+  #card .map figcaption {
+    margin-bottom: 3px;
+    font-size: 12px;
+  }
+  .map svg {
+    width: 66px;
+  }
+  #card .map p {
+    margin-top: 3px;
+    width: auto;
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  #same p {
+    padding: 4px 12px 5px;
+  }
+  #same b {
+    font-size: 17px;
+  }
+  #same span {
+    font-size: 13px;
   }
 }

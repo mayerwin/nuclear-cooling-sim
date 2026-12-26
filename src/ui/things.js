@@ -58,11 +58,9 @@ export const THINGS = [
     'Generator',
     'ap',
     [16.4, 12.6, 26.6, 21],
-    'Turned by the turbine. It feeds the city, and the pumps of the station itself.',
+    'Turned by the turbine. It feeds homes far away, and the pumps of the station itself.',
     (s) =>
-      s.mwe > 1
-        ? `Makes ${Math.round(s.mwe / 10) * 10} megawatts, enough for a million homes.`
-        : 'Makes nothing. The station now needs power from outside.',
+      s.mwe > 1 ? 'Makes electricity for about a million homes.' : 'Makes nothing. The station now needs power from outside.',
     'power',
   ],
   [

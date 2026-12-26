@@ -167,7 +167,7 @@ export class Arrows {
       const [q, v] = c.flow(s),
         hi = this.hi.has(c.name.replace(/\d$/, '')),
         want = this.on ? clamp(q * 3) * (hi ? 1 : some ? 0.2 : 0.42) : 0;
-      c.a += (want - c.a) * (1 - Math.exp(-dt * 3));
+      c.a += (want - c.a) * (this.now ? 1 : 1 - Math.exp(-dt * 3));
       if (c.a < 0.02) continue;
       c.x = (c.x + v * dt) % (2 * GAP);
       let i = 0;
@@ -187,6 +187,7 @@ export class Arrows {
         al[n++] = c.a * w * clamp(d / 2) * clamp((c.len - d) / 2);
       }
     }
+    this.now = false;
     this.g.instanceCount = n;
     this.mesh.visible = n > 0;
     this.at.needsUpdate = this.al.needsUpdate = true;

@@ -94,7 +94,7 @@ head.
 | | |
 |---|---|
 | before the start button | 1.5 MB, no WebGL work |
-| narrator | 143 lines, 14 minutes, 3.4 MB, fetched two lines ahead |
+| narrator | 151 lines, 16 minutes, 4 MB a language, fetched two lines ahead |
 | whole download | 18.5 MB: meshes and light 8, textures 3.5, effects 5, code 1 |
 | light maps | 2 per station at 2048 px, WebP, two layers each |
 | flow field | 784 x 640 cells, 12 bytes each, 0.35 MB zipped per station |
@@ -105,4 +105,4 @@ head.
 
 | copy unchanged | change the data in it | write anew |
 |---|---|---|
-| `src/render/{load,stage,merge,sea}.js`, `src/view/rig.js`, `src/player.js`, `src/story/film.js`, `src/voice.js`, `tools/narrate.mjs`, `src/ui/controls.js`, `src/render/{tops,arrows}.js`, `src/quality.js`, `tools/{stamp,look,check,serve,pw,proof,build}.mjs`, `tools/blender/{kit,bake,fx_gas,fx_pack}.py`, `tools/world/{lightmaps,textures,sky,section}.py` | `src/render/surface.js` (material table), `src/render/fluid.js` (region list, palette), `src/render/fx.js` (where things leak and burn), `src/ui/labels.js`, `src/ui/things.js` (points and words), `src/ui/tape.js` (the chain), `src/ui/director.js` (the spots), `tools/world/layout.py`, `tools/world/fields.py` (which circuits) | `src/sim/*`, `src/story/narration.js`, `src/render/machines.js`, `tools/blender/{nuclear,shell,hall,coast}.py` |
+| `src/render/{load,stage,merge,sea}.js`, `src/view/rig.js`, `src/player.js`, `src/story/film.js`, `src/voice.js`, `src/i18n.js`, `tools/narrate.mjs`, `src/ui/controls.js`, `src/render/{tops,arrows}.js`, `src/quality.js`, `tools/{stamp,look,check,serve,pw,proof,build}.mjs`, `tools/blender/{kit,bake,fx_gas,fx_pack}.py`, `tools/world/{lightmaps,textures,sky,section}.py` | `src/render/surface.js` (material table), `src/render/fluid.js` (region list, palette), `src/render/fx.js` (where things leak and burn), `src/ui/labels.js`, `src/ui/things.js` (points and words), `src/ui/tape.js` (the chain), `src/ui/director.js` (the spots), `tools/world/layout.py`, `tools/world/fields.py` (which circuits) | `src/sim/*`, `src/story/narration*.js`, `src/lang/*.js`, `src/ui/card.js`, `src/render/{machines,extras}.js`, `tools/blender/{nuclear,shell,hall,coast}.py` |

@@ -12,6 +12,7 @@ export const VIEWS = {
   backup: { name: 'Backup power', box: [15, 48, -17, 11], pitch: 0.06 },
   roof: { name: 'Roof', box: [46, 96, 26, 66], pitch: 0.02 },
   passive: { box: [57, 97, 0, 64], pitch: 0.03 },
+  drop: { box: [62, 98, 0, 33], pitch: 0.03, close: [17.5, 11] }, // goes with this.track
   needs: { box: [13, 73, -18, 14], pitch: 0.06 },
   steamline: { box: [30, 82, -4, 41], pitch: 0.05 },
   blast: { box: [22, 112, -18, 100], wide: [-140, 140, -34, 104], pitch: 0.03 },
@@ -98,7 +99,8 @@ export class Rig {
     this.split = !one;
     for (let i = 0; i < 2; i++) {
       const V = Vs[i],
-        own = (tall && V.tall) || V.box,
+        t = V.close && this.track,
+        own = t ? [t.x - V.close[0], t.x + V.close[0], t.y - V.close[1], t.y + V.close[1]] : (tall && V.tall) || V.box,
         box = whole ? V.wide : i ? own : [-own[1], -own[0], own[2], own[3]],
         s = this.s[i],
         v = this.views[i],

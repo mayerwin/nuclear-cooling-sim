@@ -5,7 +5,9 @@
  * load   an accident and the second to start from
  * go     a view and which station; without it the story picks the view
  * story  an accident and one of its chapters: the story picks the view
- * film   an accident, a beat of its guided film, and how many seconds before the end of that beat
+ * film   an accident, a beat of its guided film (its number, or what it is: 'b.look === "same"'), and how many
+ *        seconds before the end of that beat
+ * fr     in French
  * js     anything else, run in the page
  * wait   how long to let it play before the picture, in ms
  */
@@ -33,11 +35,12 @@ const SHOTS = {
   rubble: { load: ['tsunami', 100000], go: ['blast', 'active'], wait: 3500 },
   // the story leads: where to look, one thing at a time
   heat: { story: ['normal', 1], wait: 4500 },
-  city: { story: ['normal', 4], wait: 6000 },
+  line: { story: ['normal', 4], wait: 6000 },
   stop: { story: ['normal', 6], wait: 6500 },
   needs: { story: ['normal', 7], wait: 9000 },
   gravity: { story: ['normal', 8], wait: 7500 },
-  shell: { story: ['normal', 9], wait: 6500 },
+  drop: { story: ['normal', 9], wait: 7000 },
+  shell: { story: ['normal', 10], wait: 6500 },
   dark: { load: ['blackout', 28000], go: ['station', 'both'], wait: 3000 },
   engines: { story: ['tsunami', 3], wait: 5000 },
   chain: { story: ['blackout', 5], wait: 5000 },
@@ -109,7 +112,26 @@ const SHOTS = {
   'film-burn': { film: ['everything', 1, 3] },
   'film-out': { film: ['everything', 4, 3] },
   'film-night': { film: ['runaway', 0, 3] },
-  'film-end': { film: ['tsunami', 16, 0.3], wait: 4500, after: 'app.panels.close()' },
+  'film-end': { film: ['tsunami', 17, 0.3], wait: 4500, after: 'app.panels.close()' },
+  // what the cut cannot show, and what comes after
+  same: { film: ['blackout', 'b.look === "same"', 4], wait: 2500 },
+  later: { film: ['blackout', 'b.look === "later"', 6], wait: 4000 },
+  map: { film: ['tsunami', 'b.c === 9', 8], wait: 6500 },
+  leftover: { film: ['normal', 'b.c === 6', 7], wait: 5000 },
+  lamp: { film: ['stuckvalve', 'b.c === 1 && b.side === "active"', 7], wait: 3500 },
+  button: { film: ['runaway', 'b.c === 2 && b.side === "active"', 5], wait: 2500 },
+  thump: { film: ['stuckvalve', 'b.c === 7 && b.side === "active"', 99], wait: 1500 },
+  wreck: { load: ['quake', 300], go: ['backup', 'active'], js: 'app.rig.user.zoom = 0.5', wait: 3500, after: 'app.rig.reset()' },
+  drift: { load: ['tsunami', 87500], go: ['station', 'active'], js: 'app.player.playing = false', wait: 4500 },
+  // on trial: the same second without and with the pressurised tanks
+  'tanks-off': { load: ['pipebreak', 26], go: ['reactor', 'both'], wait: 2500 },
+  'tanks-on': { load: ['pipebreak', 26], go: ['reactor', 'both'], js: 'app.tanks(true)', wait: 2500, after: 'app.tanks(false)' },
+  // in French
+  'fr-film': { fr: true, film: ['tsunami', 'b.c === 3 && b.side === "active"', 3] },
+  'fr-same': { fr: true, film: ['blackout', 'b.look === "same"', 4], wait: 2500 },
+  'fr-settings': { fr: true, film: ['normal', 1, 3], js: 'app.panels.settings()', wait: 900, after: 'app.panels.close()' },
+  'fr-verdict': { fr: true, load: ['tsunami', 250000], js: 'app.panels.verdict()', wait: 900, after: 'app.panels.close()' },
+  'fr-phone': { fr: true, phone: [390, 844], film: ['blackout', 'b.c === 5 && b.side === "active"', 3] },
   'phone-film': { phone: [390, 844], film: ['tsunami', 4, 3] },
   'phone-film-wide': { phone: [844, 390], film: ['tsunami', 10, 3] },
 };
@@ -151,7 +173,7 @@ for (const n of want) {
     continue;
   }
   let p;
-  const query = s.film ? '?quick' : '?quick&guided=0';
+  const query = (s.film ? '?quick' : '?quick&guided=0') + (s.fr ? '&lang=fr' : '');
   if (s.fresh || s.phone || kind !== query) await clear();
   kind = query;
   if (s.fresh) p = await open('', 1600, 900);
@@ -182,7 +204,7 @@ for (const n of want) {
       P.load(id);
       P.playing = true;
       app.follow();
-      const b = P.film.B[k];
+      const b = typeof k === 'string' ? P.film.B.find(new Function('b', 'return ' + k)) : P.film.B[k];
       app.world.warm = 40;
       P.put(Math.max(b.x0 + 0.01, b.x1 - back));
       app.rig.snap = back < 90;

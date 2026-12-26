@@ -27,38 +27,6 @@ def height(u, d):
     return land
 
 
-def pylon(u, d, y, h=30):
-    o = []
-    w0, w1 = 2.6, 0.55
-    hs = [0, 0.22, 0.4, 0.55, 0.67, 0.77, 0.86, 0.94, 1]
-    M = 'steel'
-    c = lambda k, i: Vector(
-        (
-            u + (1 if i in (0, 3) else -1) * (w0 + (w1 - w0) * min(1, hs[k] / 0.77)),
-            d + (1 if i < 2 else -1) * (w0 + (w1 - w0) * min(1, hs[k] / 0.77)),
-            y + h * hs[k],
-        )
-    )
-    for k in range(len(hs) - 1):
-        for i in range(4):
-            j = (i + 1) % 4
-            o.append(cyl('l', c(k, i), c(k + 1, i), 0.11, M, 5))
-            o.append(cyl('x', c(k, i), c(k + 1, j), 0.055, M, 4))
-            o.append(cyl('x', c(k, j), c(k + 1, i), 0.055, M, 4))
-            o.append(cyl('h', c(k + 1, i), c(k + 1, j), 0.05, M, 4))
-    for hh, L in ((0.70, 6.4), (0.82, 7.6), (0.94, 5.4)):
-        for s in (-1, 1):
-            a = Vector((u + s * 0.5, d, y + h * hh))
-            e = Vector((u + s * L, d, y + h * hh + 0.3))
-            up = Vector((0, 0, h * 0.055))
-            o += [cyl('arm', a, e, 0.08, M, 4), cyl('arm', a + up, e, 0.06, M, 4)] + [
-                cyl('arm', a.lerp(e, q), (a + up).lerp(e, q + 0.16), 0.04, M, 4) for q in (0.1, 0.4, 0.65)
-            ]
-            for r in range(6):
-                o.append(cyl('ins', e - Vector((0, 0, 0.15 + r * 0.2)), e - Vector((0, 0, 0.24 + r * 0.2)), 0.16, 'white', 8))
-    return o
-
-
 def build(D, kind):
     out = {}
     con = []
@@ -182,26 +150,11 @@ def build(D, kind):
                     False,
                 )
             ]
-    py = [(33, 44, 0), (92, 52, 0), (178, 58, height(178, 58) - 0.4)]
-    for u, d, y in py:
-        det += pylon(u, d, y)
-    wires = []
-    for a, b_ in zip(py, py[1:]):
-        for hh, L in ((0.70, 6.4), (0.82, 7.6), (0.94, 5.4)):
-            for s in (-1, 1):
-                p, e = Vector((a[0] + s * L, a[1], a[2] + 30 * hh - 1.2)), Vector((b_[0] + s * L, b_[1], b_[2] + 30 * hh - 1.2))
-                wires.append(
-                    tube(
-                        'w',
-                        [p.lerp(e, t / 14) - Vector((0, 0, 4.2 * 4 * (t / 14) * (1 - t / 14))) for t in range(15)],
-                        0.045,
-                        'dark',
-                        4,
-                    )
-                )
-    for i in range(3):
-        wires.append(tube('w', [(21.8 + i * 6.4, 26.4, 5.2), (24 + i * 5, 34, 13), (33 + (i - 1) * 6, 44, 20)], 0.045, 'dark', 4))
-    out['wires'] = wires
+    # from the transformers up the back wall to the roof, where the line over the bay begins (src/render/power.js)
+    out['wires'] = [
+        tube('w', [(21.8 + i * 6.4, 26.4, 5.2), (21.6 + i * 1.6, 23.2, 13), (21.6 + i * 0.5, 22.4, 25.4)], 0.045, 'dark', 4)
+        for i in range(3)
+    ]
     con += [
         box('aux', 50, 66, 0, 9, 38, 50, 'concrete', 0.08),
         box('auxr', 49.7, 66.3, 9, 9.5, 37.7, 50.3, 'concrete', 0.05),

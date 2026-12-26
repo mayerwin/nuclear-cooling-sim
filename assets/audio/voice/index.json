@@ -16,8 +16,8 @@
   "s": 4.37
  },
  "normal.4": {
-  "f": "normal.4.f7c6ea4dd4.mp3",
-  "s": 4.34
+  "f": "normal.4.83fb127afe.mp3",
+  "s": 7.01
  },
  "normal.5": {
   "f": "normal.5.92369cdc6f.mp3",
@@ -36,12 +36,16 @@
   "s": 12.94
  },
  "normal.9": {
-  "f": "normal.9.59fa1fd773.mp3",
-  "s": 10.3
+  "f": "normal.9.8211d61761.mp3",
+  "s": 12.98
  },
  "normal.10": {
-  "f": "normal.10.5b5021454e.mp3",
-  "s": 8.33
+  "f": "normal.10.59fa1fd773.mp3",
+  "s": 11.86
+ },
+ "normal.11": {
+  "f": "normal.11.5b5021454e.mp3",
+  "s": 8.26
  },
  "blackout.0": {
   "f": "blackout.0.1ccad8b94b.mp3",
@@ -95,6 +99,10 @@
   "f": "blackout.6.p.50c9296a7a.mp3",
   "s": 4.58
  },
+ "blackout.6.same": {
+  "f": "blackout.6.same.ba920089ea.mp3",
+  "s": 12.34
+ },
  "blackout.7.a": {
   "f": "blackout.7.a.14216adcc6.mp3",
   "s": 5.57
@@ -103,9 +111,13 @@
   "f": "blackout.7.p.70068da53a.mp3",
   "s": 5.38
  },
- "blackout.8": {
-  "f": "blackout.8.ac9ef86a6a.mp3",
-  "s": 13.97
+ "blackout.8.all": {
+  "f": "blackout.8.all.0d4ca89943.mp3",
+  "s": 10.54
+ },
+ "blackout.8.later": {
+  "f": "blackout.8.later.f93937d508.mp3",
+  "s": 13.58
  },
  "tsunami.0": {
   "f": "tsunami.0.1957dcc654.mp3",
@@ -154,6 +166,10 @@
  "tsunami.6.p": {
   "f": "tsunami.6.p.914e6c667e.mp3",
   "s": 6.14
+ },
+ "tsunami.6.same": {
+  "f": "tsunami.6.same.3518533fe3.mp3",
+  "s": 9.26
  },
  "tsunami.7.a": {
   "f": "tsunami.7.a.c7f5121a3c.mp3",
@@ -219,6 +235,10 @@
   "f": "pipebreak.5.p.fcfed57e8d.mp3",
   "s": 3.46
  },
+ "pipebreak.5.same": {
+  "f": "pipebreak.5.same.cda9b03890.mp3",
+  "s": 8.21
+ },
  "pipebreak.6.a": {
   "f": "pipebreak.6.a.d419e2776e.mp3",
   "s": 4.3
@@ -236,8 +256,8 @@
   "s": 9.77
  },
  "stuckvalve.1.a": {
-  "f": "stuckvalve.1.a.2f4c9d8ecb.mp3",
-  "s": 9.34
+  "f": "stuckvalve.1.a.5d3218e421.mp3",
+  "s": 11.5
  },
  "stuckvalve.1.p": {
   "f": "stuckvalve.1.p.b8b03d4d3b.mp3",
@@ -274,6 +294,10 @@
  "stuckvalve.5.p": {
   "f": "stuckvalve.5.p.0f02597159.mp3",
   "s": 3.1
+ },
+ "stuckvalve.5.same": {
+  "f": "stuckvalve.5.same.0ce89cc388.mp3",
+  "s": 8.98
  },
  "stuckvalve.6.a": {
   "f": "stuckvalve.6.a.460531374b.mp3",
@@ -346,6 +370,10 @@
  "quake.6.p": {
   "f": "quake.6.p.f865ebf522.mp3",
   "s": 5.14
+ },
+ "quake.6.same": {
+  "f": "quake.6.same.9d0c4cc6a9.mp3",
+  "s": 6.7
  },
  "quake.7.a": {
   "f": "quake.7.a.231123c20e.mp3",
@@ -558,6 +586,10 @@
  "everything.6.p": {
   "f": "everything.6.p.d0413b93cc.mp3",
   "s": 4.25
+ },
+ "everything.6.same": {
+  "f": "everything.6.same.8016ccac6a.mp3",
+  "s": 8.02
  },
  "everything.7.a": {
   "f": "everything.7.a.be6c031481.mp3",

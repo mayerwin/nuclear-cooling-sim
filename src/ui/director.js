@@ -25,7 +25,7 @@ export const SPOT = {
   shell: [49, 30, 93, 53.4],
   roof: [55, 46.6, 87, 61.6],
   building: [48.6, -6, 93.4, 60],
-  city: [-66, -34, 100, 74, -730], // across the bay, so it has a depth
+  line: [-10, 2, 26, 34, -95], // out over the bay, so it has a depth
   // where a pipe gives way
   hot: [61, 11, 72, 24],
   steamtear: [42, 18.4, 55, 32],
@@ -41,11 +41,12 @@ export const LOOKS = {
   heat: { v: 'core', f: 'active', a: ['fuel'], path: ['loop'] },
   carry: { v: 'reactor', f: 'active', a: ['loop', 'boiler'], path: ['loop'] },
   power: { v: 'power', f: 'active', a: ['turbine', 'generator'], path: ['steam'] },
-  city: { v: 'station', a: ['generator', 'city'], path: [] },
+  line: { v: 'station', a: ['generator', 'line'], path: [] },
   sink: { v: 'power', f: 'active', a: ['seapipes'], path: ['sea', 'feed'] },
   decay: { v: 'core', f: 'active', a: ['core'], path: ['loop'] },
   needs: { v: 'needs', f: 'active', a: ['diesel', 'mainpump', 'seapump'], path: ['loop', 'sea'] },
   waits: { v: 'reactor', f: 'passive', p: ['poolloop'], path: ['pool'] },
+  drop: { v: 'drop', f: 'passive', path: ['pool'] },
   shell: { v: 'passive', f: 'passive', p: ['pool', 'shell', 'roof'], path: ['rain', 'film', 'air'] },
   yours: { v: 'station' },
   // the accidents
@@ -80,6 +81,9 @@ export const LOOKS = {
   hand: { v: 'reactor', a: ['spare', 'core'], p: ['poolloop'], path: ['inject', 'pool'] },
   roof: { v: 'station|roof', a: ['building'], p: ['roof', 'shell'], path: ['air', 'film'] },
   split: { v: 'roof', a: ['shell'], p: ['shell'], path: ['rain'] },
+  // the clock stands still, and both cores are seen at once
+  same: { v: 'core', a: ['core'], p: ['core'], path: ['pool', 'drain'] },
+  later: { v: 'roof', p: ['roof', 'shell'], path: ['film', 'air', 'rain'] },
   end: { v: 'station', a: ['building'], p: ['building'], path: ['rain', 'film', 'air', 'pool'] },
 };
 // what a run that the visitor has changed looks at, by the event a chapter was made from

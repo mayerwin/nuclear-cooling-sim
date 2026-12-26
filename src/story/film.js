@@ -4,6 +4,7 @@
 // back when a moment is shown again.
 import { SAY } from './narration.js';
 import { reading } from '../ui/director.js';
+import { say as spoken, tr } from '../i18n.js';
 
 const H = 1 / 20; // s, the step of the map
 const IN = 1.1, // the picture stands still while the camera arrives
@@ -17,8 +18,9 @@ export function shoot(p, takes) {
   const own = p.changed ? null : SAY[p.id],
     C = p.chapters,
     B = [];
-  const add = (c, side, t0, t1, say, id, most = 0, air = null, title = '') => {
-    const take = own && takes && takes[id];
+  const add = (c, side, t0, t1, words, id, most = 0, air = null, title = '', look = '') => {
+    const take = own && takes && takes[id],
+      say = own && own[C[c].n] ? spoken(id, words) : tr(words);
     // what is told of a day does not run on for two: the next beat goes there, in sight
     const end = t1;
     if (side === 'active' || side === 'passive') t1 = Math.min(t1, t0 + LONG);
@@ -30,6 +32,7 @@ export function shoot(p, takes) {
       end,
       say,
       title,
+      look,
       clip: take ? take.f : null,
       words: take ? take.s : reading(say) * 0.92,
       most,
@@ -45,6 +48,10 @@ export function shoot(p, takes) {
     if (c.one) return add(i, 'one', t0, t1, w || c.one, id);
     const wave = p.wave > 0 && p.wave - 51 >= t0 - 1 && p.wave - 51 < t1;
     if (typeof w === 'string') return add(i, 'both', t0, t1, w, id, wave ? 16 : 9, wave ? 'site' : null);
+    if (w && w.all) {
+      add(i, 'both', t0, t1, w.all, id + '.all', 9);
+      return add(i, 'passive', t1, t1, w.later, id + '.later', 0, null, w.title, 'later');
+    }
     let from = t0;
     const drown = p.wave > 0 && Math.abs(t0 - p.wave) < 60; // the basements fill: worth watching
     if (w && w.wave) {
@@ -78,6 +85,9 @@ export function shoot(p, takes) {
         );
     if (c.first === 'p') (P(), A());
     else (A(), P());
+    // one moment of it, in both, while the clock stands still
+    if (w && w.same)
+      add(i, 'both', Math.min(t1, t0 + 30), Math.min(t1, t0 + 30), w.same, id + '.same', 0, null, 'The same moment', 'same');
   });
   // ---- the map from the film's seconds to the accident's ----
   const T = [];

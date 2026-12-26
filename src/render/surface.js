@@ -40,6 +40,7 @@ vec2 eq(vec3 d) { return vec2(atan(d.x, -d.z) / 6.2831853 + .5, asin(clamp(d.y, 
 vec3 env(vec3 d, float rough) { return textureLod(tEnv, eq(d), rough * 6.5 + .4).rgb; }
 `;
 const VERT = /* glsl */ `
+invariant gl_Position;
 #ifdef LM
 in vec2 lm; out vec2 vL;
 #endif
@@ -55,6 +56,22 @@ void main() { vec4 w = modelMatrix * vec4(position.xyz, 1.); vP = w.xyz; vN = uR
   vDay = day.rgb; vAux = aux.rgb;
 #endif
   gl_Position = projectionMatrix * viewMatrix * w; }`;
+// what is not there: in front of the cut while the stations rise, the dome that has blown off, a torn hole
+const GONE = /* glsl */ `
+float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+float fb(vec2 p) { return vn(p) * .5 + vn(p * 2.03) * .25 + vn(p * 4.1) * .125 + vn(p * 8.3) * .0625; }
+bool off() { if (vP.z > uClip.x) return true; if (uBlown < .5 || vP.y < 36.95) return false; vec3 q = vec3(abs(vP.x) - 71., vP.y - 37., vP.z); return dot(q.xz, q.xz) / 380. + q.y * q.y / 166. > .995 && abs(q.x) < 23.; }
+float tear() { float t = 9.; if (uHole.z > 0.) { vec3 q = vP - vec3(uHole.xy, 0.); float r = length(q * vec3(1., 1., .8)); if (r < uHole.z + 1.5) t = r - uHole.z * (.62 + .60 * fb(vP.xy * 1.1 + 3.) + .28 * vn(vP.xy * 4.3)); } return t; }
+`;
+// Depth alone, before any light is worked out. Then every pixel is lit once, for the surface that is seen.
+const DEPTH_V =
+  'invariant gl_Position; out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position.xyz, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+const DEPTH_F = 'out vec4 o; void main() { o = vec4(0.); }';
+const DEPTH_CUT =
+  'uniform vec4 uClip, uHole; uniform float uBlown; in vec3 vP; out vec4 o;\n' +
+  GONE +
+  'void main() { if (off() || tear() < 0.) discard; o = vec4(0.); }';
 const FRAG = /* glsl */ `
 precision highp float; ${LIGHT}
 uniform sampler2D tC, tN, tC2, tN2, tC3; uniform float uTile, uMetal, uRough, uNor, uCalm; uniform vec3 uTint; uniform vec3 uLamp, uGlow, uFire, uDyn; uniform vec4 uClip; uniform float uWet; uniform vec3 uVoid; uniform float uBlown; uniform vec4 uHole;
@@ -65,12 +82,12 @@ uniform sampler2D tDay, tAux; in vec2 vL;
 in vec3 vDay, vAux;
 #endif
 in vec3 vP, vN; in vec2 vT; out vec4 o;
-float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-float fb(vec2 p) { return vn(p) * .5 + vn(p * 2.03) * .25 + vn(p * 4.1) * .125 + vn(p * 8.3) * .0625; }
+${GONE}
 void main() {
-  if (vP.z > uClip.x) discard; if (uBlown > .5 && vP.y > 36.95) { vec3 q = vec3(abs(vP.x) - 71., vP.y - 37., vP.z); if (dot(q.xz, q.xz) / 380. + q.y * q.y / 166. > .995 && abs(q.x) < 23.) discard; }
-  float torn = 9.; if (uHole.z > 0.) { vec3 q = vP - vec3(uHole.xy, 0.); float r = length(q * vec3(1., 1., .8)); if (r < uHole.z + 1.5) { torn = r - uHole.z * (.62 + .60 * fb(vP.xy * 1.1 + 3.) + .28 * vn(vP.xy * 4.3)); if (torn < 0.) discard; } }
+  float torn = tear();
+#ifdef MOVES
+  if (off() || torn < 0.) discard; // the others have been through DEPTH_CUT
+#endif
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Ng = N; vec2 t = vT / uTile; if (!gl_FrontFacing) N = -N;
   vec4 c = texture(tC, t); vec3 n = texture(tN, t).xyz; float rough = uRough;
 #ifdef TERRAIN
@@ -131,6 +148,14 @@ export class Surfaces {
     this.shared = shared;
     this.list = [];
   }
+  /** The two depth passes of a station: whole, and with what has been cut or blown away. */
+  depth(unit) {
+    const o = { glslVersion: THREE.GLSL3, vertexShader: DEPTH_V, side: THREE.DoubleSide, colorWrite: false };
+    return [
+      new THREE.ShaderMaterial({ ...o, fragmentShader: DEPTH_F }),
+      new THREE.ShaderMaterial({ ...o, fragmentShader: DEPTH_CUT, uniforms: { ...this.shared, ...unit.light } }),
+    ];
+  }
   /** light: 'I' | 'L' (light map), 'V' (per vertex), 'D' (moving part). */
   make(name, light, unit, uvw, maps) {
     const s = S[name] || S.steel,
@@ -139,6 +164,7 @@ export class Surfaces {
       defines = {};
     if (light === 'I' || light === 'L') defines.LM = 1;
     else if (light === 'V') defines.VC = 1;
+    else defines.MOVES = 1;
     if (ext) defines.EXT = 1;
     if (name === 'terrain') defines.TERRAIN = 1;
     if (name === 'earth_cut') defines.EARTH = 1;
@@ -172,6 +198,10 @@ export class Surfaces {
       },
     });
     m.name = name;
+    if (light !== 'D') {
+      m.depthFunc = THREE.EqualDepth;
+      m.depthWrite = false;
+    }
     this.list.push(m);
     return m;
   }

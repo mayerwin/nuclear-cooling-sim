@@ -10,7 +10,8 @@ import { FX } from './fx.js';
 import { Tops } from './tops.js';
 import { Power } from './power.js';
 import { Arrows } from './arrows.js';
-import { City } from './city.js';
+import { Shore } from './shore.js';
+import { Extras } from './extras.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -20,6 +21,8 @@ const ss = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const LAMP = [1.0, 0.87, 0.7];
+const FR = new THREE.Frustum(),
+  PV = new THREE.Matrix4();
 
 export class World {
   constructor(canvas, quality) {
@@ -112,7 +115,10 @@ export class World {
           },
           spin: {},
           mats: [],
-        };
+          solid: [],
+        },
+        depth = this.surf.depth(unit),
+        turns = [];
       for (const g of rest[i * 2]) {
         const L = g.name.slice(2),
           dyn = !g.name.startsWith('G_'),
@@ -134,11 +140,26 @@ export class World {
           const p = new THREE.Group();
           p.position.set(...g.origin);
           p.add(mesh);
-          st.opaque.add(p);
+          turns.push(p);
           unit.spin[g.name] = { p, mats, a: 0, w: 0 };
         } else {
+          mesh.renderOrder = 5;
+          mesh.matrixAutoUpdate = false;
+          mesh.updateMatrix();
           st.opaque.add(mesh);
           if (L !== 'V') survey.push(mesh);
+          const d = depth.map((m, i) => {
+            const q = new THREE.Mesh(g.geometry, m);
+            q.position.copy(mesh.position);
+            q.scale.copy(mesh.scale);
+            q.renderOrder = -5;
+            q.visible = !i;
+            q.matrixAutoUpdate = false;
+            q.updateMatrix();
+            st.opaque.add(q);
+            return q;
+          });
+          unit.solid.push({ mesh, d, box: new THREE.Box3(V(...g.lo), V(...g.lo).add(V(...g.size))) });
         }
       }
       const sh = {
@@ -150,21 +171,30 @@ export class World {
         tWave: this.sea.tex,
         uWaveWin: { value: new THREE.Vector4(SEA.x0, SEA.z0, SEA.w, SEA.d) },
       };
+      // what belongs to one station hangs together, so a camera that does not see it draws none of it
+      unit.inside = new THREE.Object3D();
+      unit.wet = new THREE.Object3D();
+      st.opaque.add(unit.inside);
+      st.glass.add(unit.wet);
+      unit.room = new THREE.Box3(V(sign > 0 ? 0 : -98, -20, -24), V(sign > 0 ? 98 : 0, 62, 1));
+      unit.seen = true;
       unit.fluid = new Fluid(st.r, rest[i * 2 + 1], unit, sh, this.q.fluid);
-      st.glass.add(unit.fluid.mesh, unit.fluid.points);
-      unit.boiler = new TubeBank(banks.boiler(), this.shared, unit.light, st.opaque, sign);
-      unit.condenser = new TubeBank(banks.condenser(), this.shared, unit.light, st.opaque, sign);
-      if (kind === 'passive') unit.pool = new TubeBank(banks.pool(), this.shared, unit.light, st.opaque, sign);
-      unit.core = new Core(this.shared, unit.light, st.opaque, sign, D);
-      unit.tops = new Tops(unit, sh, st.glass, D);
+      unit.wet.add(unit.fluid.mesh, unit.fluid.points);
+      unit.boiler = new TubeBank(banks.boiler(), this.shared, unit.light, unit.inside, sign);
+      unit.condenser = new TubeBank(banks.condenser(), this.shared, unit.light, unit.inside, sign);
+      if (kind === 'passive') unit.pool = new TubeBank(banks.pool(), this.shared, unit.light, unit.inside, sign);
+      unit.core = new Core(this.shared, unit.light, unit.inside, sign, D);
+      unit.tops = new Tops(unit, sh, unit.wet, D);
       unit.power = new Power(unit, sh, st, sign);
-      unit.arrows = new Arrows(unit, sh, st.glass, D);
+      unit.arrows = new Arrows(unit, sh, unit.wet, D);
+      if (turns.length) unit.inside.add(...turns);
       unit.lv = {};
       unit.gates = this.gates(unit);
       this.units.push(unit);
     });
     this.sea.survey(survey);
-    this.city = new City(this.shared, st.opaque);
+    new Shore(this.shared, st.opaque);
+    this.extras = new Extras(this);
     this.stir = 60;
     this.fx = new FX(this);
     try {
@@ -189,7 +219,7 @@ export class World {
         mesh = new THREE.Mesh(new THREE.BoxGeometry(r * 1.98, 0.3, r * 0.7), m);
       m.uniforms.uDyn.value.set(0.9, 0.9, 0);
       mesh.position.set(unit.sign * u, y, -r * 0.35 - 0.02);
-      this.stage.opaque.add(mesh);
+      unit.inside.add(mesh);
       return { name, u, r, side, open, mesh };
     });
   }
@@ -340,6 +370,23 @@ export class World {
       }
     }
   }
+  /** Before each view: only the parts that this camera sees, and the depth pass that suits their state.
+   *  lit: with their light; otherwise nothing but the depth. */
+  cull(cam, lit) {
+    FR.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (const u of this.units) {
+      const here = FR.intersectsBox(u.room);
+      u.inside.visible = u.wet.visible = here;
+      u.seen ||= here;
+      const cut = this.shared.uClip.value.x < 1e3 || u.light.uBlown.value > 0.5 || u.light.uHole.value.z > 0 ? 1 : 0;
+      for (const s of u.solid) {
+        const on = FR.intersectsBox(s.box);
+        s.mesh.visible = on && lit;
+        s.d[cut].visible = on;
+        s.d[1 - cut].visible = false;
+      }
+    }
+  }
   // ---- the run --------------------------------------------------------------------------------
   restart(run, t) {
     this.jolt = 0;
@@ -348,21 +395,28 @@ export class World {
     if (this.sea) {
       this.sea.reset();
       this.sea.muddy.value = 0;
-      for (const u of this.units) {
-        u.lamp = u.em = undefined;
-        u.lv = {};
-      }
     }
+    this.settle();
     const cut = (u) => {
       const e = run.events.find((q) => q.id === 'break-sea' && (q.unit === u || q.unit === 'both'));
       return e ? e.t : 1e12;
     };
     this.cutAt = { active: cut('active'), passive: cut('passive') };
+    if (this.extras) this.extras.restart(run);
     if (this.fx) this.fx.restart(run, t);
+  }
+  /** After a jump in time nothing fades to its new state, for the clock may be standing still. */
+  settle() {
+    for (const u of this.units) {
+      u.lv = {};
+      u.lamp = u.em = undefined;
+      u.power.now = u.arrows.now = u.core.now = true;
+      for (const g of u.gates) g.w = undefined;
+    }
   }
   seek(run, t, was) {
     this.jolt = this.flash = 0;
-    for (const u of this.units) u.lv = {};
+    this.settle();
     const w = run.sample(t).site.waveT;
     if (this.sea && (w > 4 || run.sample(was).site.waveT > 4)) this.sea.reset();
     if (this.fx) this.fx.seek(run, t);
@@ -488,17 +542,17 @@ export class World {
           if (b.rods && this.reveal < 0.985) b.rods.visible = false;
         }
     }
-    // a station that stops is replaced by others over the lines; when the lines are down the city goes dark
-    this.city.set(snap.active.grid || snap.active.mwe > 1 ? 1 : 0, 1 - dl, dt || 0.02);
     const n = this.stir > 0 ? 6 : 1;
     if ((this.q.on.water || n > 1) && dt > 0)
-      for (let i = 0; i < n; i++) for (const u of this.units) u.fluid.step(n > 1 ? 0.04 : dt);
+      for (let i = 0; i < n; i++) for (const u of this.units) if (u.seen || n > 1) u.fluid.step(n > 1 ? 0.04 : dt);
     this.stir--;
+    for (const u of this.units) u.seen = false;
     const w = snap.site.waveT;
     if (this.q.on.sea)
       this.sea.step(dt * (w > 0 && w < 160 ? clamp((clock.speed || 4) / 4, 0.5, 2) : 1), w > 9 ? (w - 9) / 4 : -1, 14);
     S.fin.u.uBloom.value = this.q.on.glow ? 0.9 : 0;
     if (this.fx) this.fx.frame(dt, snap, clock);
-    S.render(views);
+    this.extras.frame(snap, clock, this.follow);
+    S.render(views, (cam, lit) => this.cull(cam, lit));
   }
 }

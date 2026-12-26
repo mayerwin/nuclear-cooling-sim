@@ -35,9 +35,9 @@
   "id": "P3",
   "area": "Purpose",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-25",
   "req": "Normal operation comes first, then each failure, clearly separated.",
-  "check": "The normal day is a tour of nine steps. Every accident opens on a normal day; the failures are marks on the time line that can be clicked.",
+  "check": "The normal day is a tour of ten steps between a first look and an invitation. Every accident opens on a normal day; the failures are marks on the time line that can be clicked.",
   "proof": [
    "day",
    "heat"
@@ -65,9 +65,9 @@
   "id": "P5",
   "area": "Purpose",
   "status": "DONE",
-  "verified": "2026-12-24",
+  "verified": "2026-12-25",
   "req": "The outcomes agree with what really happened.",
-  "check": "node src/sim/test.mjs: 5386 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.",
+  "check": "node src/sim/test.mjs: 5388 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.",
   "proof": [
    "verdict"
   ],
@@ -322,6 +322,19 @@
   ]
  },
  {
+  "id": "M7",
+  "area": "Machines and joints",
+  "status": "WATCH",
+  "verified": "2026-12-25",
+  "req": "The pressurised tanks the narrator speaks of are drawn, if that makes the pipe break clearer.",
+  "check": "A trial, off by default: Settings, Pressurised tanks, or ?tanks in the address. The same second without and with them. The owner decides whether they stay.",
+  "proof": [
+   "tanks-off",
+   "tanks-on"
+  ],
+  "was": []
+ },
+ {
   "id": "A1",
   "area": "Accidents",
   "status": "DONE",
@@ -479,6 +492,32 @@
   ]
  },
  {
+  "id": "A12",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-25",
+  "req": "What a release means can be seen: where it goes and who has to leave.",
+  "check": "Smoke drifts inland from the open building. At the end two maps show the land it reaches and the people who must leave, from the figures of the verdict.",
+  "proof": [
+   "drift",
+   "map"
+  ],
+  "was": []
+ },
+ {
+  "id": "A13",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-25",
+  "req": "Damage is visible where the words speak of it.",
+  "check": "Fallen slabs lie on the wrecked engines; hydrogen that burns under a holding roof is a flash inside the building, then soot.",
+  "proof": [
+   "wreck",
+   "thump"
+  ],
+  "was": []
+ },
+ {
   "id": "E1",
   "area": "Guidance",
   "status": "DONE",
@@ -495,12 +534,12 @@
   "id": "E2",
   "area": "Guidance",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-25",
   "req": "The whole cycle can be followed on a normal day: heat, water, steam, electricity, sea.",
-  "check": "Nine steps, one sentence each. The steps on failure act: the reaction stops, the pumps stop, the pool takes over.",
+  "check": "Ten steps, one thought each. The steps on failure act: the reaction stops, the pumps stop, the pool takes over.",
   "proof": [
    "heat",
-   "city",
+   "line",
    "needs"
   ],
   "was": []
@@ -547,11 +586,12 @@
   "id": "E6",
   "area": "Guidance",
   "status": "DONE",
-  "verified": "2026-12-22",
-  "req": "One can see that the turbine makes electricity.",
-  "check": "A city across the bay, lit while the current flows along the lines and dark when it does not.",
+  "verified": "2026-12-25",
+  "req": "One can see that the turbine makes electricity and where it goes, without clutter behind the stations.",
+  "check": "Yellow sparks run from the generator through the cables to one line of pylons that leaves over the bay. They stop, and the label says dead, when the line fails. The city, its lights by day, the pylons that led nowhere at both sides and the megawatts are gone.",
   "proof": [
-   "city",
+   "line",
+   "day",
    "dark"
   ],
   "was": []
@@ -635,6 +675,84 @@
   ]
  },
  {
+  "id": "E13",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-25",
+  "req": "At the worst moment the clock stops and both cores are seen side by side.",
+  "check": "In the six stories with a melting core: one plate says bare and melting, the other under water, with the temperature the model gives.",
+  "proof": [
+   "same",
+   "fr-same"
+  ],
+  "was": []
+ },
+ {
+  "id": "E14",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-25",
+  "req": "How little heat is left, and that it never stops, can be seen.",
+  "check": "Bars for full power, 6%, 1.5% and 0.4% on the tour, and a small bar beside the clock that shrinks through every accident.",
+  "proof": [
+   "leftover",
+   "film-active"
+  ],
+  "was": []
+ },
+ {
+  "id": "E15",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-25",
+  "req": "One drop of water can be followed round the passive loop.",
+  "check": "The camera goes with it; its colour is the temperature of the water around it, and the label says why it rises or sinks.",
+  "proof": [
+   "drop"
+  ],
+  "was": []
+ },
+ {
+  "id": "E16",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-25",
+  "req": "The lamp of Three Mile Island and the button of Chernobyl are shown close up.",
+  "check": "Two pictures rendered in Blender beside the sentence that speaks of them.",
+  "proof": [
+   "lamp",
+   "button"
+  ],
+  "was": []
+ },
+ {
+  "id": "E17",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-25",
+  "req": "The film says what happens after the third day.",
+  "check": "The roof tank is nearly empty in the picture; the narrator says that one hose refills it and that air does most of the work.",
+  "proof": [
+   "later"
+  ],
+  "was": []
+ },
+ {
+  "id": "E18",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-25",
+  "req": "Everything is available in French: chosen from the language of the browser, and in Settings.",
+  "check": "The gate walks through every accident, every broken pipe, label, card and sheet and fails on one untranslated sentence. The narrator has 151 French recordings. No native reader has proofread it.",
+  "proof": [
+   "fr-film",
+   "fr-verdict",
+   "fr-settings",
+   "fr-phone"
+  ],
+  "was": []
+ },
+ {
   "id": "V1",
   "area": "Views and controls",
   "status": "DONE",
@@ -702,9 +820,9 @@
   "id": "V5",
   "area": "Views and controls",
   "status": "DONE",
-  "verified": "2026-12-22",
-  "req": "Every expensive feature can be switched off on its own, with the frame rate on show.",
-  "check": "Settings sheet.",
+  "verified": "2026-12-25",
+  "req": "Every expensive feature can be switched off on its own, with the frame rate on show, and each row says what it is.",
+  "check": "Settings sheet: the first row is now called Picture quality, with a line on what Automatic does.",
   "proof": [
    "settings"
   ],
@@ -769,9 +887,9 @@
   "id": "S2",
   "area": "Phones and speed",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-25",
   "req": "The frame rate is good on a laptop with every feature on.",
-  "check": "130 a second at 1600 x 900 on the owner’s laptop, read by the gate; lower while Blender was rendering beside it.",
+  "check": "Measured against the version of 2026-12-24 in one run on the owner’s laptop at 2560 x 1440: a frame takes 16 ms instead of 19 with both stations, 24 instead of 32 at the cores, and the processor 3.5 ms instead of 5.6. The page is limited by the graphics chip, so other programs that use it slow it down.",
   "proof": [
    "settings"
   ],
@@ -836,13 +954,13 @@
   ]
  },
  {
-  "verified": "2026-12-24",
+  "verified": "2026-12-25",
   "status": "WATCH",
   "was": [],
   "id": "N3",
   "area": "Sound",
   "req": "A beautiful voice tells the story.",
-  "check": "143 lines recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. A speech recogniser read every line back correctly and the gate checks that voice and film keep time. The owner has not listened yet.",
+  "check": "151 lines in English and 151 in French, recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. Every line was played to a small speech recogniser: the English came back right, the French with the spelling slips of a weak recogniser and no wrong or missing line. The gate checks that voice and film keep time. The owner has not listened to the French.",
   "proof": []
  },
  {

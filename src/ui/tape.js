@@ -4,6 +4,7 @@
 // the name says where the heat goes; the line at the end says how long the fuel has left.
 import { temp } from './labels.js';
 import { FUEL_TOP } from '../sim/run.js';
+import { tr } from '../i18n.js';
 
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -29,6 +30,7 @@ const CAUSE = {
   gridLost: [0, 'power lines down'],
   quake: [0, 'earthquake'],
   dieselFail: [0, 'engines fail to start'],
+  dieselWreck: [0, 'engines wrecked'],
   dieselStart: [0, 'engines start', 1],
   dieselDrown: [0, 'engines drowned'],
   batteryDrown: [0, 'batteries drowned'],
@@ -70,7 +72,7 @@ export function causes(run, unit, t, own) {
   for (const e of run.events) {
     if (e.t > t) break;
     if (e.unit !== 'both' && e.unit !== unit) continue;
-    const c = CAUSE[e.id];
+    const c = CAUSE[e.id === 'dieselFail' && /wreck/.test(e.text) ? 'dieselWreck' : e.id];
     if (!c) continue;
     // a station that needs neither cables nor sea has nothing to lose with them
     if (own && /^(wires|seaLost|test|button)$/.test(e.id)) continue;
@@ -191,14 +193,14 @@ export class Tape {
   constructor(root, app) {
     this.app = app;
     const node = (k) =>
-      `<button class="ln" data-k="${k}"><i></i><span class="n"></span><b></b><span class="tag"></span></button>`;
+      `<button class="ln" data-k="${k}"><i></i><span class="n"></span><b></b><span class="tag"></span></button>`; // each says what it says by itself
     root.innerHTML = [
       ['a', 'Active', 'needs pumps'],
       ['p', 'Passive', 'needs only gravity'],
     ]
       .map(
         ([k, who, by]) =>
-          `<div class="ch" data-u="${k}"><div class="hd"><span class="who">${who}</span><span class="by">${by}</span><span class="heat">Heat <s>goes</s> to <b></b></span><span class="left"></span></div><div class="lk">${KEYS.map((n, i) => (i ? `<span class="so" data-i="${i}"><em></em></span>` : '') + node(n)).join('')}</div></div>`,
+          `<div class="ch" data-u="${k}"><div class="hd"><span class="who">${who}</span><span class="by" data-own>${by}</span><span class="heat">Heat <s>goes</s> to <b data-own></b></span><span class="left" data-own></span></div><div class="lk" data-own>${KEYS.map((n, i) => (i ? `<span class="so" data-i="${i}"><em></em></span>` : '') + node(n)).join('')}</div></div>`,
       )
       .join('');
     this.q = {};
@@ -222,6 +224,14 @@ export class Tape {
         const b = e.target.closest('.ln');
         if (b) app.go(VIEW[b.dataset.k], q === this.q.a ? 'active' : 'passive');
       });
+    }
+    this.clock = 0;
+  }
+  /** Everything is said again, in the language of the moment. */
+  relang() {
+    for (const q of Object.values(this.q)) {
+      for (const o of [q, ...q.n, ...q.so]) for (const k in o) if (k.endsWith('_')) delete o[k];
+      for (const n of q.n) n.id = n.why = null;
     }
     this.clock = 0;
   }
@@ -252,7 +262,7 @@ export class Tape {
       else [q.good, q.src] = live && L[1][1] !== 'crit' ? [player.t, L[1]] : [-9, L[1]];
       const set = (o, key, txt) => {
         if (o[key + '_'] !== txt) {
-          o[key].textContent = txt;
+          o[key].textContent = tr(txt);
           o[key + '_'] = txt;
         }
       };
@@ -270,14 +280,14 @@ export class Tape {
         if (n.id !== id) {
           n.id = id;
           n.i.innerHTML = ICON[id];
-          n.n.textContent = NAME[id];
+          n.n.textContent = tr(NAME[id]);
         }
         set(n, 'b', t);
         // what is behind it: a new reason drops in, a repaired one is green
         const [why = '', good] = C[i] || [];
         if (n.why !== why) {
           n.why = why;
-          n.tag.textContent = why;
+          n.tag.textContent = tr(why);
           n.tag.className = 'tag' + (why ? ' on' : '') + (good ? ' good' : '') + (live ? ' new' : '');
         }
         if (n.c && n.c !== c && c === 'crit' && live) {

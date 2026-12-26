@@ -1,6 +1,7 @@
 // Labels in the manner of an exhibition cutaway: a name, what it is doing now, a hair line.
 import { FUEL_TOP } from '../sim/run.js';
 import { BREAKS } from '../render/breaks.js';
+import { tr } from '../i18n.js';
 export const temp = (c) => Math.round(c / (c < 400 ? 1 : 10)) * (c < 400 ? 1 : 10) + ' °C';
 const pct = (x) => Math.round(Math.max(0, Math.min(1, x)) * 100) + '%';
 const run = (n, on = 'running', off = 'stopped') => (n > 0.92 ? [on, ''] : n > 0.03 ? ['slowing down', 'warn'] : [off, 'crit']);
@@ -26,17 +27,21 @@ const water = (s) =>
 const engines = (s, kind) =>
   s.diesel
     ? ['running', 'ok']
-    : flood(s)
+    : now >= hurt[kind]
       ? kind === 'passive'
-        ? ['not needed']
-        : ['under water', 'crit']
-      : s.fire > 0.1 && s.explosionT < 0
-        ? ['cables on fire', kind === 'passive' ? 'warn' : 'crit']
-        : kind === 'passive'
+        ? ['wrecked, not needed']
+        : ['wrecked', 'crit']
+      : flood(s)
+        ? kind === 'passive'
           ? ['not needed']
-          : s.grid
-            ? ['ready']
-            : ['not running', 'crit'];
+          : ['under water', 'crit']
+        : s.fire > 0.1 && s.explosionT < 0
+          ? ['cables on fire', kind === 'passive' ? 'warn' : 'crit']
+          : kind === 'passive'
+            ? ['not needed']
+            : s.grid
+              ? ['ready']
+              : ['not running', 'crit'];
 const boiler = (s, kind) =>
   s.nAux > 0.3
     ? ['filled by the steam pump', 'warn']
@@ -78,7 +83,10 @@ const spare = (s) =>
 export const failed = (s) => s.ac && s.nInject < 0.1 && /^(Nothing|Losing|Fuel|Melted through)/.test(s.status);
 const mainpump = (s, kind) => (calm(s, kind) ? ['not needed'] : run(s.nPrimary));
 let torn = 0, // when the passive station's pool pipe broke
-  now = 0;
+  hurt = {}, // when the engines were wrecked, by station
+  now = 0,
+  drop = null; // the drop the tour follows
+export const follow = (d) => (drop = d);
 const pipe = (s) =>
   torn && now >= torn
     ? ['stopped: the pipe is broken', 'crit']
@@ -96,7 +104,7 @@ const pool = (s) =>
           s.poolBoil > 0.05 ? 'boiling, ' + pct(s.pool) + ' full' : s.tPool > 34 ? temp(s.tPool) : 'waiting',
           s.qPool > 0.02 ? 'ok' : '',
         ];
-const mw = (s) => Math.round(s.mwe / 10) * 10 + ' megawatts';
+const wire = (s) => (s.mwe > 1 ? ['carries power away', 'ok'] : s.grid ? ['brings power in', 'ok'] : ['dead', 'crit']);
 const roof = (s) =>
   s.qFilm > 0.02
     ? s.roofTank < 0.05
@@ -107,6 +115,10 @@ const roof = (s) =>
       : ['waiting'];
 // the depth at which the model stops the engines
 export const flood = (s) => s.flood > 0.12;
+let tanks = false;
+const accum = (s) =>
+  !tanks ? null : s.accum > 0.97 ? ['full, waiting'] : s.accum > 0.03 ? ['pushes its water in', 'ok'] : ['has done its work'];
+export const showTanks = (v) => (tanks = v);
 const A = 'a',
   P = 'p',
   B = 'ap';
@@ -130,17 +142,9 @@ const L = [
     [34, 30.6],
     'mid',
     'Turbine',
-    (s) => (s.mwe > 1 ? [mw(s), 'ok'] : s.nTurbine > 0.03 ? ['slowing down', ''] : ['stopped', '']),
+    (s) => (s.mwe > 1 ? ['makes electricity', 'ok'] : s.nTurbine > 0.03 ? ['slowing down', ''] : ['stopped', '']),
   ],
-  [
-    'station',
-    'a',
-    [16, 44, -730],
-    [16, 88],
-    'mid',
-    'City',
-    (s) => (s.mwe > 1 ? ['lights on', 'ok'] : s.grid ? ['lit by other stations'] : ['dark', 'crit']),
-  ],
+  ['station', B, [6, 22, -95], [15, 45], 'mid', 'Power line', wire],
   ['station', B, [36.5, -8], [37, -12.4], 'mid', 'Backup diesels', engines],
   ['station', 'p', [85.6, 32.4], [97.5, 35], 'start', 'Water pool', pool],
   ['station', 'p', [81, 57.5], [94.5, 59.5], 'start', 'Roof tank', roof],
@@ -262,7 +266,7 @@ const L = [
     [21.5, 25.4],
     'mid',
     'Generator',
-    (s) => (s.mwe > 1 ? [mw(s) + ' to the city', 'ok'] : ['makes nothing', '']),
+    (s) => (s.mwe > 1 ? ['makes electricity', 'ok'] : ['makes nothing', '']),
   ],
   ['power', B, [33, 5], [43.4, 7.6], 'mid', 'Condenser', condenser],
   ['power', B, [18.4, 1], [15.4, 7.6], 'mid', 'Warm water', (s) => (s.qSea > 0.1 ? ['back to the sea'] : null)],
@@ -298,6 +302,33 @@ const L = [
   ['backup', B, [18.6, -12.4], [19, -8.4], 'start', 'Sea pump', (s, kind) => (calm(s, kind) ? ['not needed'] : run(s.nSea))],
   ['backup', B, [33, 5], [33, 12.2], 'mid', 'Condenser', condenser],
 
+  [
+    'drop',
+    'p',
+    () => [drop.x, drop.y],
+    () => [drop.x + (drop.x > 80 ? 6.4 : -6.4), drop.y + 1],
+    'mid',
+    'One drop of water',
+    () =>
+      ({
+        fuel: ['heated by the fuel', 'warn'],
+        up: ['hot and light: it rises', 'warn'],
+        pool: ['gives its heat to the pool', 'ok'],
+        down: ['cool and heavy: it sinks', 'ok'],
+      })[drop.part],
+  ],
+  [
+    'passive',
+    'p',
+    () => [drop.x, drop.y],
+    () => [drop.x + (drop.x > 71 ? 11 : -11), drop.y - 4],
+    'mid',
+    'One drop of water',
+    () => ({ steam: ['rises as steam', ''], rain: ['turns to rain', 'ok'] })[drop?.part],
+  ],
+  ['drop', 'p', [87, 32.6], [86.4, 37.4], 'mid', 'Water pool', pool],
+  ['reactor', A, [86.9, 16], [86.9, 20.4], 'mid', 'Pressurised tank', accum],
+  ['reactor', P, [87, 0], [96.5, 0.4], 'start', 'Pressurised tank', accum],
   ['roof', 'p', [81, 57], [90, 63.4], 'mid', 'Roof tank', roof],
   ['roof', 'p', [71, 59], [62, 63.4], 'mid', 'Warm air out', (s) => (s.qAir > 0.03 ? ['rises by itself', 'ok'] : [''])],
   ['roof', 'p', [92.6, 40], [93, 47], 'mid', 'Cool air in', () => ['']],
@@ -349,7 +380,8 @@ export class Labels {
     for (const l of L) for (const k of l[1]) this.add(l, k);
   }
   /** What the visitor broke says so itself. */
-  broke(list, name, snap = 0) {
+  broke(list, name, snap = 0, wrecks = {}) {
+    hurt = wrecks;
     for (const l of this.list) if (l.own) for (const e of [l.e, l.p, l.c]) e.remove();
     this.list = this.list.filter((l) => !l.own);
     torn = list.find((b) => b.pipe === 'pool' && b.unit === 'passive')?.t || snap;
@@ -364,12 +396,13 @@ export class Labels {
       p = document.createElementNS(NS, 'path'),
       c = document.createElementNS(NS, 'circle');
     e.className = 'lab ' + align;
-    e.innerHTML = `${name}<small></small>`;
+    e.innerHTML = `${tr(name)}<small></small>`;
     c.setAttribute('r', 2.4);
     p.style.opacity = c.style.opacity = 0;
     this.root.append(e);
     this.svg.append(p, c);
     this.list[from === undefined ? 'push' : 'unshift']({
+      name,
       own: from !== undefined,
       from,
       views: views.split(' '),
@@ -395,6 +428,15 @@ export class Labels {
     });
   }
 
+  /** The names again, in the language of the moment. */
+  relang() {
+    for (const l of this.list) {
+      l.e.firstChild.data = tr(l.name);
+      l.txt = null;
+      l.w = 0;
+    }
+  }
+
   /** Reworded five times a second, placed every frame. */
   update(dt, rig, world, snap, ready) {
     now = this.t;
@@ -414,7 +456,7 @@ export class Labels {
           (l.own ? this.t >= l.from : l.views.includes(view) || l.views.includes(ALSO[view])) &&
           (rig.focus === 'both' || rig.focus === l.kind)
         ) ||
-        (this.lit && !l.own && !this.lit(l.kind, l.at[0], l.at[1] === 'level' ? 10 : l.at[1]))
+        (this.lit && !l.own && l.at.length > 1 && !this.lit(l.kind, l.at[0], l.at[1] === 'level' ? 10 : l.at[1]))
       ) {
         this.show(l, false);
         continue;
@@ -438,7 +480,7 @@ export class Labels {
     if (!r) return;
     const [text = '', tone = ''] = r;
     if (text !== l.txt) {
-      l.sub.textContent = l.txt = text;
+      l.sub.textContent = tr((l.txt = text));
       l.w = 0;
     }
     if (tone !== l.tone) {
@@ -451,9 +493,11 @@ export class Labels {
   /** Where the text wants to be. */
   place(l, rig, s) {
     const v = rig.split ? rig.views[l.sign > 0 ? 1 : 0] : rig.one[0],
-      y = l.at[1] === 'level' ? (s.level < 0.3 ? 15.5 : Math.min(18.5, 1.5 + s.level * 19.5)) : l.at[1],
+      at = l.at.call ? l.at() : l.at,
+      to = l.to.call ? l.to() : l.to,
+      y = at[1] === 'level' ? (s.level < 0.3 ? 15.5 : Math.min(18.5, 1.5 + s.level * 19.5)) : at[1],
       { a, b } = l;
-    if (!rig.project(v, l.at[0] * l.sign, y, l.at[2] ?? -0.3, a) || !rig.project(v, l.to[0] * l.sign, l.to[1], l.at[2] ?? 0, b))
+    if (!rig.project(v, at[0] * l.sign, y, at[2] ?? -0.3, a) || !rig.project(v, to[0] * l.sign, to[1], at[2] ?? 0, b))
       return false;
     const x0 = v.px[0] + 6,
       x1 = v.px[0] + v.px[2] - 6;
@@ -502,8 +546,12 @@ export class Labels {
       sx = Math.max(x + 4, Math.min(x + w - 4, a.x));
       sy = down ? y + h + 3 : y - 3;
     }
-    l.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    l.p.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)}L${a.x.toFixed(1)} ${a.y.toFixed(1)}`);
+    // while the camera stands still nothing moves, and the browser has nothing to paint
+    const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,
+      d = `M${sx.toFixed(1)} ${sy.toFixed(1)}L${a.x.toFixed(1)} ${a.y.toFixed(1)}`;
+    if (at !== l.at_) l.e.style.transform = l.at_ = at;
+    if (d === l.d_) return;
+    l.p.setAttribute('d', (l.d_ = d));
     l.c.setAttribute('cx', a.x.toFixed(1));
     l.c.setAttribute('cy', a.y.toFixed(1));
   }

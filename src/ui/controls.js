@@ -1,5 +1,6 @@
 // Hands on the picture: turn, move, zoom, keys, and everything that can be clicked.
 import { thingAt } from './things.js';
+import { tr } from '../i18n.js';
 const TYPED = 'input,select,textarea,[contenteditable]';
 export class Controls {
   constructor(app, el) {
@@ -152,7 +153,7 @@ export class Controls {
     this.el.classList.toggle('pipe', !!h);
     tip.hidden = !h || !this.app.panels.el.pop.hidden;
     if (h) {
-      tip.textContent = h.name;
+      tip.textContent = tr(h.name);
       tip.style.left = e.clientX + 14 + 'px';
       tip.style.top = e.clientY + 16 + 'px';
     }

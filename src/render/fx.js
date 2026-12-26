@@ -18,6 +18,7 @@ void main() { float f0 = floor(uF); vec4 c = mix(cell(f0), cell(f0 + 1.), uF - f
 class Plume {
   constructor(fx, name, order = 14) {
     const m = fx.man[name];
+    this.fx = fx;
     this.m = m;
     this.u = {
       ...fx.sh,
@@ -70,7 +71,8 @@ class Plume {
     return this;
   }
   show(a, dt, speed = 1, quick = 1.6) {
-    this.al += (a - this.al) * Math.min(1, dt * quick);
+    // someone who jumps into the middle of it finds it as it would be by then
+    this.al = this.fx.jump ? a : this.al + (a - this.al) * Math.min(1, dt * quick);
     this.u.uAl.value = this.al;
     this.mesh.visible = this.al > 0.012;
     if (this.mesh.visible)
@@ -97,6 +99,19 @@ const DF =
   'precision highp float; precision highp sampler2D;\n' +
   LIGHT +
   'uniform sampler2D tC, tK; uniform vec3 uGlow; in vec3 vP, vN, vR; in float vF; out vec4 o; void main() { vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; bool br = vF > .5 && vF < 1.5, sec = vF > 2.5; vec3 b = abs(N); vec2 t = b.y > .6 ? vR.xz : b.x > .6 ? vR.zy : vR.xy; vec3 c = br || sec ? texture(tK, t / 2.6).rgb * vec3(.84, .81, .77) * (br ? .82 : 1.) : texture(tC, t / 7.).rgb * vec3(1.2, 1.18, 1.13); float nl = max(dot(N, uSunDir), 0.); vec3 E = uDay * (nl * 1.02 + .34 + .22 * N.y); if (vF > 1.5 && vF < 2.5) E *= .62; if (vP.y < 36.) E *= .8; c *= E + uGlow * .06 * max(0., -N.y + .3); if (br) { float r = smoothstep(.93, .96, sin(vR.x * 8.) * .5 + .5) * smoothstep(.8, .9, sin(vR.z * 8. + vR.y * 5.) * .5 + .5); c = mix(c, vec3(.20, .09, .05) * E, r); } float hz = 1. - exp(-max(length(vP - cameraPosition) - 230., 0.) * .00085); o = vec4(mix(c, env(vec3(0., .06, -1.), .55) * uSky, hz * .6), 1.); }';
+
+const PLUME = [
+  ['drift0', -74, 40, 118, 1.02, 0.9, 0.42],
+  ['drift1', -112, 58, 150, 1.32, 0.7, 0.5],
+];
+/** When the engines were wrecked, for each station. */
+const W0 = (run) =>
+  Object.fromEntries(
+    ['active', 'passive'].map((u) => {
+      const e = run.events.find((q) => /wreck/.test(q.text || '') && (q.unit === u || q.unit === 'both'));
+      return [u, e ? e.t : 1e12];
+    }),
+  );
 
 export class FX {
   /** Drops from a point: thrown, pulled down, gone at the floor. */
@@ -185,6 +200,11 @@ export class FX {
     mk('fsmokeP', 'smoke', 12);
     mk('leakA', 'steam', 13);
     mk('leakP', 'steam', 13);
+    for (const [n] of PLUME) mk(n, 'smoke', 13.2);
+    mk('thump', 'blast', 15);
+    mk('soot', 'smoke', 12.5);
+    mk('dust', 'smoke', 13);
+    mk('dustP', 'smoke', 13);
     P.roof.at(71, 59, -1.2, 30);
     P.pool.at(85.7, 31, -3, 13);
     P.reliefA.at(-77.1, 24, -0.2, 12);
@@ -201,6 +221,10 @@ export class FX {
     P.fsmokeP.at(36.5, -5, -1.8, 13).tint(0.16, 0.15, 0.15);
     P.leakA.at(-87, 42, -1, 34).tint(0.72, 0.72, 0.74);
     P.leakP.at(87, 42, -1, 34);
+    P.thump.tint(0.5, 0.46, 0.43);
+    P.soot.tint(0.13, 0.125, 0.12);
+    P.dust.at(-37.5, -8.2, -1.1, 8.5).tint(0.62, 0.57, 0.5);
+    P.dustP.at(37.5, -8.2, -1.1, 8.5).tint(0.62, 0.57, 0.5);
     // the dome
     const L = J.layout,
       n = J.vertices,
@@ -281,7 +305,8 @@ export class FX {
       p.al = 0;
       p.mesh.visible = false;
     }
-    this.boom = -1;
+    this.boom = this.thump = -1;
+    this.wreck = W0(run);
     const list = [];
     for (const e of run.events) {
       const m = /^poolCrack/.test(e.id) ? [0, 'crack'] : e.id === 'poolSnap' ? [0, 'pool'] : /^break-(\w+)/.exec(e.id);
@@ -338,10 +363,16 @@ export class FX {
   seek(run, t) {
     if (this.ready) {
       this.boom = run.sample(t).active.explosionT >= 0 ? 99 : -1;
+      this.thump = -1;
+      this.jump = true;
       for (const p of Object.values(this.p)) p.al = 0;
     }
   }
   event(e) {
+    if (this.ready && e.id === 'burn') {
+      this.thump = 0;
+      this.side = e.unit === 'passive' ? 1 : -1;
+    }
     if (this.ready && /^explosion/.test(e.id) && e.unit !== 'passive') this.boom = 0;
   }
   frame(dt, snap, clock) {
@@ -408,6 +439,38 @@ export class FX {
     P.fireP.show(on * clamp(p.fire * 1.2), dt, 1);
     P.fsmokeP.show(on * clamp(p.fire) * 0.75, dt, 0.8);
     P.fire2.show(on * (open ? clamp(a.fire * 1.1) : 0), dt, 1);
+    // the wind off the sea carries it inland, over the land behind the station
+    const far = clock.t - a.explosionT,
+      out = open ? clamp((B < 90 ? B - 3 : 99) / 6) * Math.max(0.5, age) : 0;
+    // columns of smoke lying down in the wind, one growing out of the other
+    for (const [n, x, y, w, rot, al, tint] of PLUME)
+      P[n]
+        .at(x, y, -16, w, rot)
+        .tint(tint, tint * 0.98, tint * 0.965)
+        .show(on * out * al * clamp(far), dt, 0.6, 2);
+    // hydrogen that burns under a roof which holds: a flash, then soot that hangs for hours
+    if (this.thump >= 0) this.thump += dt;
+    const H = this.thump,
+      th = P.thump,
+      sd = this.side || -1;
+    th.at(71 * sd, 19, -4, 38);
+    th.u.uF.value = Math.max(0, H) * (th.fps || 24) * 0.8;
+    th.al = on * (H >= 0 && H * 0.8 < th.m.frames / th.fps ? 0.95 : 0);
+    th.u.uAl.value = th.al;
+    th.mesh.visible = th.al > 0;
+    const last = clock.run.events.find((e) => e.id === 'burn'),
+      since = last ? clock.t - last.t : -1,
+      su = last && last.unit === 'passive' ? 1 : -1;
+    P.soot.at(71 * su, 22, -3, 30);
+    P.soot.show(on * (since > 0 && !open ? 0.62 * Math.exp(-since / 9000) : 0), dt, 0.35, 0.8);
+    // the ceiling that came down on the engines
+    for (const [n, u] of [
+      ['dust', 'active'],
+      ['dustP', 'passive'],
+    ]) {
+      const x = clock.t - this.wreck[u];
+      P[n].show(on * (x > 0.6 && x < 90 ? 0.8 * (1 - x / 90) : 0), dt, 0.6, 4);
+    }
     P.leakA.show(on * (!open && a.ctmtOpen > 0.05 && a.ctmtSteam > 0.02 ? 0.8 : 0), dt, 1);
     P.leakP.show(on * (p.ctmtOpen > 0.05 && p.ctmtSteam > 0.02 ? 0.7 : 0), dt, 1);
     for (const J of this.jets) {
@@ -436,5 +499,6 @@ export class FX {
         J.puff.show(on * (live ? f : 0) * 0.9, dt, 2.6, 5);
       }
     }
+    this.jump = false;
   }
 }

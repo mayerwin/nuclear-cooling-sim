@@ -16,6 +16,8 @@ only gravity, water and air. Pick an accident and watch which one holds.
   where to look: a chain of causes at the top, a light on what matters.
 - **Break it yourself.** Click a pipe or the dome, or switch the passive safety
   off, and the rest of the accident is worked out again.
+- **In English and French**, words and narrator. The page follows your browser; Settings
+  changes it.
 - **It is honest.** The passive station fails too, when its pool cracks, its
   building opens or its safety is switched off. What is calculated and what is
   simplified is written in the help sheet.

@@ -232,7 +232,8 @@ export class Core {
     this.u.uFission.value = Math.min(s.fission, 1.6);
     this.u.uLevel.value = levelY;
     this.u.uMelt.value = s.melt;
-    this.pos += (s.rods - this.pos) * Math.min(1, dt * 5);
+    this.pos += (s.rods - this.pos) * (this.now ? 1 : Math.min(1, dt * 5));
+    this.now = false;
     this.rods.position.y = this.c.y0 + 0.2 + (1 - this.pos) * 6.7;
     this.rods.visible = s.melt < 0.5;
   }

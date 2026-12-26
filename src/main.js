@@ -2,7 +2,7 @@
 import { World } from './render/world.js';
 import { Rig, VIEWS } from './view/rig.js';
 import { Player, SCENARIOS } from './player.js';
-import { Labels } from './ui/labels.js';
+import { Labels, follow, showTanks } from './ui/labels.js';
 import { Tape } from './ui/tape.js';
 import { Panels, ICON, PIPE } from './ui/panels.js';
 import { Controls } from './ui/controls.js';
@@ -10,6 +10,8 @@ import { Director, need } from './ui/director.js';
 import { Sound } from './audio.js';
 import { Quality } from './quality.js';
 import { Voice } from './voice.js';
+import { Card } from './ui/card.js';
+import { localize, speak, wish, lang, tr } from './i18n.js';
 
 const $ = (s, r = document) => r.querySelector(s),
   body = document.body,
@@ -20,7 +22,8 @@ const canvas = $('#view'),
   rig = new Rig(),
   player = new Player(),
   sound = new Sound({ assets: new URL('assets/audio/', document.baseURI).href });
-const voice = new Voice(new URL('assets/audio/voice/', document.baseURI).href);
+const voices = (l = lang) => new URL('assets/audio/voice/' + (l === 'en' ? '' : l + '/'), document.baseURI).href;
+const voice = new Voice(voices());
 player.guided = Q.get('guided') !== '0';
 const labels = new Labels($('#labels'), $('#lines'));
 const app = (window.app = {
@@ -41,7 +44,8 @@ const app = (window.app = {
 });
 const tape = new Tape($('#tape'), app),
   director = (app.director = new Director(app)),
-  panels = (app.panels = new Panels(app));
+  panels = (app.panels = new Panels(app)),
+  card = (app.card = new Card(app));
 labels.lit = (kind, u, y) => director.lit(kind, u, y);
 app.controls = new Controls(app, canvas);
 
@@ -58,6 +62,11 @@ const aim = () => {
   panels.sync();
 };
 app.aim = aim;
+/** The pressurised tanks are drawn on trial. */
+app.tanks = (on) => {
+  world.extras.tanks = on;
+  showTanks(on);
+};
 /** The visitor takes the camera. A film waits meanwhile; play or "Follow the story" goes on with it. */
 app.own = () => {
   app.auto = false;
@@ -102,6 +111,42 @@ app.follow = (broke) => {
   aim();
 };
 
+// ---- the language ------------------------------------------------------------------------------
+const page = document.title,
+  about = $('meta[name="description"]').content;
+/** Everything on the page in this language, at once and without losing the place. */
+async function tongue(l) {
+  await speak(l);
+  document.title = tr(page);
+  $('meta[name="description"]').content = tr(about);
+  for (const e of document.querySelectorAll('#foot,#start,#cut,#story .ember,#story .nav,#story .sides,#view,#tape,#bar'))
+    localize(e);
+  labels.relang();
+  tape.relang();
+  card.again();
+  panels.relang();
+  voice.from(voices());
+}
+app.tongue = async (l) => {
+  try {
+    localStorage.setItem('lang', l);
+  } catch {
+    /* not kept, then */
+  }
+  // the list first: the words, the film and the recordings change in one step
+  const list = await voice.takes(voices(l));
+  await tongue(l);
+  player.takes = list;
+  const { t, bi, x, beat, guided, playing } = player,
+    f = guided ? (x - beat.x0) / (beat.x1 - beat.x0) : 0;
+  player.load(player.id, { t, keep: true });
+  const b = player.film.B[bi];
+  if (guided && b) player.put(b.x0 + f * (b.x1 - b.x0));
+  player.playing = playing;
+  panels.sync();
+};
+const spoken = tongue(wish());
+
 // ---- what happens is heard and seen ------------------------------------------------------------
 const CUE = [
   [/^gridLost/, 'powerdown'],
@@ -134,18 +179,26 @@ player.on.chapter = (c, i, first) => {
   }
   director.chapter(c, first || player.jumped);
   panels.story(c, i);
+  card.show(c, 'both');
   if (app.started && app.auto && !app.air) aim();
   if (app.started && !first) sound.cue('chapter');
 };
 player.on.beat = (b) => {
   director.chapter(player.chapters[b.c], true);
+  if (b.look) director.see(b);
   panels.beat(b);
+  card.show(player.chapters[b.c], b.look === 'later' ? 'none' : b.side === 'one' ? 'both' : b.side, b.look === 'same');
   app.air = b.air || '';
   if (app.started && app.auto) aim();
 };
 player.on.load = () => {
   panels.timeline();
-  labels.broke(player.breaks, (k) => PIPE[k][0], player.run.events.find((e) => e.id === 'poolSnap')?.t);
+  const E = player.run.events,
+    hurt = (u) => E.find((e) => /wreck/.test(e.text) && (e.unit === u || e.unit === 'both'))?.t ?? 1e12;
+  labels.broke(player.breaks, (k) => PIPE[k][0], E.find((e) => e.id === 'poolSnap')?.t, {
+    active: hurt('active'),
+    passive: hurt('passive'),
+  });
   world.restart(player.run, player.t);
 };
 player.on.seek = (was) => world.seek(player.run, player.t, was);
@@ -173,7 +226,8 @@ player.on.load();
 director.chapter(player.chapters[0]);
 
 // ---- the loop ---------------------------------------------------------------------------------------
-let last = 0;
+let last = 0,
+  cutAt = null;
 app.frames = 0;
 const size = () => {
   world.stage.size(innerWidth, innerHeight, quality.dpr());
@@ -217,6 +271,13 @@ function frame(now) {
     }
   }
   panels.pads(rig);
+  // the one drop of water that the tour goes round with
+  const c = player.chapters[player.ci],
+    n = player.chapters[player.ci + 1],
+    path = player.loop && !player.off && app.started ? { drop: 'pool', shell: 'rain' }[c.look] : null;
+  world.follow = path ? { path, x: player.t - c.t, lap: path === 'pool' ? 11 : 10, end: n.t - c.t } : null;
+  rig.track = path === 'pool' ? world.extras.here : null;
+  follow(world.extras ? world.extras.here : null);
   const moving = player.playing || !app.started;
   rig.shake = app.reduced || !quality.on.shake ? 0 : world.shake;
   const views = rig.update(dt, innerWidth, innerHeight, now / 1000);
@@ -224,20 +285,26 @@ function frame(now) {
   world.frame(moving ? live : 0, snap, views, { t: player.t, speed: player.speed || 1, run: player.run });
   const cut = $('#cut'),
     k = rig.split ? Math.min(1, rig.k) * (1 - Math.abs(rig.f)) : 0;
-  cut.hidden = k < 0.02;
-  if (k >= 0.02) {
-    const q = rig.views[1].px;
+  const q = rig.views[1].px,
+    at =
+      k < 0.02
+        ? ''
+        : rig.tall
+          ? `left:0;right:0;height:64px;top:${(q[1] - 32).toFixed(1)}px;opacity:${k.toFixed(3)}`
+          : `top:0;bottom:0;width:124px;left:${(q[0] - 62).toFixed(1)}px;opacity:${k.toFixed(3)};--b:${Math.round((panels.pb || 0) + 14)}px`;
+  if (at !== cutAt) {
+    cut.hidden = !at;
     cut.className = rig.tall ? 'h' : '';
-    cut.style.cssText = rig.tall
-      ? `left:0;right:0;height:64px;top:${q[1] - 32}px;opacity:${k}`
-      : `top:0;bottom:0;width:124px;left:${q[0] - 62}px;opacity:${k};--b:${Math.round((panels.pb || 0) + 14)}px`;
+    cut.style.cssText = cutAt = at;
   }
   const talk = app.started && !body.classList.contains('cine');
   labels.t = player.t;
   labels.update(dt, rig, world, snap, talk);
+  card.tick(snap, rig, Math.round((panels.pt || 0) + 6));
   if (talk) tape.update(dt, snap, player.off);
   panels.tick(dt);
-  body.dataset.only = app.auto && rig.focus !== 'both' ? rig.focus[0] : '';
+  const only = app.auto && rig.focus !== 'both' ? rig.focus[0] : '';
+  if (body.dataset.only !== only) body.dataset.only = only;
   sound.update(dt, {
     active: snap.active,
     passive: snap.passive,
@@ -261,17 +328,22 @@ async function begin() {
   } catch {
     /* no audio here */
   }
-  const takes = voice.takes();
+  const takes = spoken.then(() => voice.takes());
   try {
     await world.load('assets/', (p) => {
       $('#load i').style.transform = `scaleX(${p.toFixed(3)})`;
     });
   } catch (e) {
     $('#load').innerHTML =
-      '<span>This page needs a browser with WebGL 2. ' + (e && e.message ? String(e.message).slice(0, 120) : '') + '</span>';
+      '<span>' +
+      tr('This page needs a browser with WebGL 2.') +
+      ' ' +
+      (e && e.message ? String(e.message).slice(0, 120) : '') +
+      '</span>';
     throw e;
   }
   player.takes = await takes;
+  app.tanks(Q.has('tanks'));
   player.load(player.id);
   app.ready = true;
   panels.pads(rig);

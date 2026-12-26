@@ -12,7 +12,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 @media (max-width: 860px) { article { grid-template-columns: 56px 1fr; } .pics { grid-column: 2; } }
 </style></head><body><main>
 <h1>What was asked, and the proof</h1>
-<p>59 lines: 55 done, 4 to watch, 0 open. Pictures come from the shipped page. <a href="../">Back to the stations</a></p>
+<p>68 lines: 63 done, 5 to watch, 0 open. Pictures come from the shipped page. <a href="../">Back to the stations</a></p>
 <h2>Purpose</h2>
 <article class="DONE" id="P1">
 <div><b>P1</b><i>DONE</i></div>
@@ -26,7 +26,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="P3">
 <div><b>P3</b><i>DONE</i></div>
-<div><h3>Normal operation comes first, then each failure, clearly separated.</h3><p>The normal day is a tour of nine steps. Every accident opens on a normal day; the failures are marks on the time line that can be clicked.</p><small>checked 2026-12-22 | before: SPECS-1.6</small></div>
+<div><h3>Normal operation comes first, then each failure, clearly separated.</h3><p>The normal day is a tour of ten steps between a first look and an invitation. Every accident opens on a normal day; the failures are marks on the time line that can be clicked.</p><small>checked 2026-12-25 | before: SPECS-1.6</small></div>
 <div class="pics"><a href="proof/day.jpg"><img loading="lazy" src="proof/day.jpg" alt="day"></a><a href="proof/heat.jpg"><img loading="lazy" src="proof/heat.jpg" alt="heat"></a></div>
 </article>
 <article class="DONE" id="P4">
@@ -36,7 +36,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="P5">
 <div><b>P5</b><i>DONE</i></div>
-<div><h3>The outcomes agree with what really happened.</h3><p>node src/sim/test.mjs: 5386 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.</p><small>checked 2026-12-24 | before: SPECS-1.8 SPECS-2.9</small></div>
+<div><h3>The outcomes agree with what really happened.</h3><p>node src/sim/test.mjs: 5388 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.</p><small>checked 2026-12-25 | before: SPECS-1.8 SPECS-2.9</small></div>
 <div class="pics"><a href="proof/verdict.jpg"><img loading="lazy" src="proof/verdict.jpg" alt="verdict"></a></div>
 </article>
 <h2>Liquids</h2>
@@ -106,6 +106,11 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <div><h3>The passive station shows its three helpers, the pool, the roof water and the outside air, and says how much is left and what fills them again.</h3><p>Pool above the reactor, roof tank with its level, water down the steel, air up along it. The pool refills itself with the rain from the shell; the roof tank lasts three days and is then filled from a hose. Labels and cards say so.</p><small>checked 2026-12-22 | before: R11 SPECS-3.6 SPECS-3.7</small></div>
 <div class="pics"><a href="proof/roof.jpg"><img loading="lazy" src="proof/roof.jpg" alt="roof"></a><a href="proof/shell.jpg"><img loading="lazy" src="proof/shell.jpg" alt="shell"></a></div>
 </article>
+<article class="WATCH" id="M7">
+<div><b>M7</b><i>WATCH</i></div>
+<div><h3>The pressurised tanks the narrator speaks of are drawn, if that makes the pipe break clearer.</h3><p>A trial, off by default: Settings, Pressurised tanks, or ?tanks in the address. The same second without and with them. The owner decides whether they stay.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/tanks-off.jpg"><img loading="lazy" src="proof/tanks-off.jpg" alt="tanks-off"></a><a href="proof/tanks-on.jpg"><img loading="lazy" src="proof/tanks-on.jpg" alt="tanks-on"></a></div>
+</article>
 <h2>Accidents</h2>
 <article class="DONE" id="A1">
 <div><b>A1</b><i>DONE</i></div>
@@ -162,6 +167,16 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <div><h3>All ten accidents agree with themselves: picture, words, labels and clock.</h3><p>node src/sim/audit.mjs looks for 24 things that cannot be true together, in every accident, with the passive safety on and off. Every beat of every film was also read against its words.</p><small>checked 2026-12-24</small></div>
 <div class="pics"><a href="proof/film-night.jpg"><img loading="lazy" src="proof/film-night.jpg" alt="film-night"></a><a href="proof/film-out.jpg"><img loading="lazy" src="proof/film-out.jpg" alt="film-out"></a></div>
 </article>
+<article class="DONE" id="A12">
+<div><b>A12</b><i>DONE</i></div>
+<div><h3>What a release means can be seen: where it goes and who has to leave.</h3><p>Smoke drifts inland from the open building. At the end two maps show the land it reaches and the people who must leave, from the figures of the verdict.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/drift.jpg"><img loading="lazy" src="proof/drift.jpg" alt="drift"></a><a href="proof/map.jpg"><img loading="lazy" src="proof/map.jpg" alt="map"></a></div>
+</article>
+<article class="DONE" id="A13">
+<div><b>A13</b><i>DONE</i></div>
+<div><h3>Damage is visible where the words speak of it.</h3><p>Fallen slabs lie on the wrecked engines; hydrogen that burns under a holding roof is a flash inside the building, then soot.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/wreck.jpg"><img loading="lazy" src="proof/wreck.jpg" alt="wreck"></a><a href="proof/thump.jpg"><img loading="lazy" src="proof/thump.jpg" alt="thump"></a></div>
+</article>
 <h2>Guidance</h2>
 <article class="DONE" id="E1">
 <div><b>E1</b><i>DONE</i></div>
@@ -170,8 +185,8 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="E2">
 <div><b>E2</b><i>DONE</i></div>
-<div><h3>The whole cycle can be followed on a normal day: heat, water, steam, electricity, sea.</h3><p>Nine steps, one sentence each. The steps on failure act: the reaction stops, the pumps stop, the pool takes over.</p><small>checked 2026-12-22</small></div>
-<div class="pics"><a href="proof/heat.jpg"><img loading="lazy" src="proof/heat.jpg" alt="heat"></a><a href="proof/city.jpg"><img loading="lazy" src="proof/city.jpg" alt="city"></a><a href="proof/needs.jpg"><img loading="lazy" src="proof/needs.jpg" alt="needs"></a></div>
+<div><h3>The whole cycle can be followed on a normal day: heat, water, steam, electricity, sea.</h3><p>Ten steps, one thought each. The steps on failure act: the reaction stops, the pumps stop, the pool takes over.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/heat.jpg"><img loading="lazy" src="proof/heat.jpg" alt="heat"></a><a href="proof/line.jpg"><img loading="lazy" src="proof/line.jpg" alt="line"></a><a href="proof/needs.jpg"><img loading="lazy" src="proof/needs.jpg" alt="needs"></a></div>
 </article>
 <article class="DONE" id="E3">
 <div><b>E3</b><i>DONE</i></div>
@@ -190,8 +205,8 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="E6">
 <div><b>E6</b><i>DONE</i></div>
-<div><h3>One can see that the turbine makes electricity.</h3><p>A city across the bay, lit while the current flows along the lines and dark when it does not.</p><small>checked 2026-12-22</small></div>
-<div class="pics"><a href="proof/city.jpg"><img loading="lazy" src="proof/city.jpg" alt="city"></a><a href="proof/dark.jpg"><img loading="lazy" src="proof/dark.jpg" alt="dark"></a></div>
+<div><h3>One can see that the turbine makes electricity and where it goes, without clutter behind the stations.</h3><p>Yellow sparks run from the generator through the cables to one line of pylons that leaves over the bay. They stop, and the label says dead, when the line fails. The city, its lights by day, the pylons that led nowhere at both sides and the megawatts are gone.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/line.jpg"><img loading="lazy" src="proof/line.jpg" alt="line"></a><a href="proof/day.jpg"><img loading="lazy" src="proof/day.jpg" alt="day"></a><a href="proof/dark.jpg"><img loading="lazy" src="proof/dark.jpg" alt="dark"></a></div>
 </article>
 <article class="DONE" id="E7">
 <div><b>E7</b><i>DONE</i></div>
@@ -223,6 +238,36 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 <div><h3>It plays like an exhibit: all the stories one after the other, and it waits when a visitor touches it.</h3><p>The gate drives it: pause, look around, change station, break a pipe, leave the film and come back. After the end sheet the next story starts by itself unless somebody does something.</p><small>checked 2026-12-24</small></div>
 <div class="pics"><a href="proof/film-wave.jpg"><img loading="lazy" src="proof/film-wave.jpg" alt="film-wave"></a><a href="proof/film-end.jpg"><img loading="lazy" src="proof/film-end.jpg" alt="film-end"></a></div>
 </article>
+<article class="DONE" id="E13">
+<div><b>E13</b><i>DONE</i></div>
+<div><h3>At the worst moment the clock stops and both cores are seen side by side.</h3><p>In the six stories with a melting core: one plate says bare and melting, the other under water, with the temperature the model gives.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/same.jpg"><img loading="lazy" src="proof/same.jpg" alt="same"></a><a href="proof/fr-same.jpg"><img loading="lazy" src="proof/fr-same.jpg" alt="fr-same"></a></div>
+</article>
+<article class="DONE" id="E14">
+<div><b>E14</b><i>DONE</i></div>
+<div><h3>How little heat is left, and that it never stops, can be seen.</h3><p>Bars for full power, 6%, 1.5% and 0.4% on the tour, and a small bar beside the clock that shrinks through every accident.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/leftover.jpg"><img loading="lazy" src="proof/leftover.jpg" alt="leftover"></a><a href="proof/film-active.jpg"><img loading="lazy" src="proof/film-active.jpg" alt="film-active"></a></div>
+</article>
+<article class="DONE" id="E15">
+<div><b>E15</b><i>DONE</i></div>
+<div><h3>One drop of water can be followed round the passive loop.</h3><p>The camera goes with it; its colour is the temperature of the water around it, and the label says why it rises or sinks.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/drop.jpg"><img loading="lazy" src="proof/drop.jpg" alt="drop"></a></div>
+</article>
+<article class="DONE" id="E16">
+<div><b>E16</b><i>DONE</i></div>
+<div><h3>The lamp of Three Mile Island and the button of Chernobyl are shown close up.</h3><p>Two pictures rendered in Blender beside the sentence that speaks of them.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/lamp.jpg"><img loading="lazy" src="proof/lamp.jpg" alt="lamp"></a><a href="proof/button.jpg"><img loading="lazy" src="proof/button.jpg" alt="button"></a></div>
+</article>
+<article class="DONE" id="E17">
+<div><b>E17</b><i>DONE</i></div>
+<div><h3>The film says what happens after the third day.</h3><p>The roof tank is nearly empty in the picture; the narrator says that one hose refills it and that air does most of the work.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/later.jpg"><img loading="lazy" src="proof/later.jpg" alt="later"></a></div>
+</article>
+<article class="DONE" id="E18">
+<div><b>E18</b><i>DONE</i></div>
+<div><h3>Everything is available in French: chosen from the language of the browser, and in Settings.</h3><p>The gate walks through every accident, every broken pipe, label, card and sheet and fails on one untranslated sentence. The narrator has 151 French recordings. No native reader has proofread it.</p><small>checked 2026-12-25</small></div>
+<div class="pics"><a href="proof/fr-film.jpg"><img loading="lazy" src="proof/fr-film.jpg" alt="fr-film"></a><a href="proof/fr-verdict.jpg"><img loading="lazy" src="proof/fr-verdict.jpg" alt="fr-verdict"></a><a href="proof/fr-settings.jpg"><img loading="lazy" src="proof/fr-settings.jpg" alt="fr-settings"></a><a href="proof/fr-phone.jpg"><img loading="lazy" src="proof/fr-phone.jpg" alt="fr-phone"></a></div>
+</article>
 <h2>Views and controls</h2>
 <article class="DONE" id="V1">
 <div><b>V1</b><i>DONE</i></div>
@@ -246,7 +291,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="V5">
 <div><b>V5</b><i>DONE</i></div>
-<div><h3>Every expensive feature can be switched off on its own, with the frame rate on show.</h3><p>Settings sheet.</p><small>checked 2026-12-22 | before: U3 U10 U11 R3 L3 SPECS-2.34</small></div>
+<div><h3>Every expensive feature can be switched off on its own, with the frame rate on show, and each row says what it is.</h3><p>Settings sheet: the first row is now called Picture quality, with a line on what Automatic does.</p><small>checked 2026-12-25 | before: U3 U10 U11 R3 L3 SPECS-2.34</small></div>
 <div class="pics"><a href="proof/settings.jpg"><img loading="lazy" src="proof/settings.jpg" alt="settings"></a></div>
 </article>
 <article class="DONE" id="V6">
@@ -267,7 +312,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="DONE" id="S2">
 <div><b>S2</b><i>DONE</i></div>
-<div><h3>The frame rate is good on a laptop with every feature on.</h3><p>130 a second at 1600 x 900 on the owner’s laptop, read by the gate; lower while Blender was rendering beside it.</p><small>checked 2026-12-22 | before: U6 U12 U15 B5 L4 R5</small></div>
+<div><h3>The frame rate is good on a laptop with every feature on.</h3><p>Measured against the version of 2026-12-24 in one run on the owner’s laptop at 2560 x 1440: a frame takes 16 ms instead of 19 with both stations, 24 instead of 32 at the cores, and the processor 3.5 ms instead of 5.6. The page is limited by the graphics chip, so other programs that use it slow it down.</p><small>checked 2026-12-25 | before: U6 U12 U15 B5 L4 R5</small></div>
 <div class="pics"><a href="proof/settings.jpg"><img loading="lazy" src="proof/settings.jpg" alt="settings"></a></div>
 </article>
 <article class="WATCH" id="S3">
@@ -293,7 +338,7 @@ h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; } p { margin: 0 0 4px; 
 </article>
 <article class="WATCH" id="N3">
 <div><b>N3</b><i>WATCH</i></div>
-<div><h3>A beautiful voice tells the story.</h3><p>143 lines recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. A speech recogniser read every line back correctly and the gate checks that voice and film keep time. The owner has not listened yet.</p><small>checked 2026-12-24</small></div>
+<div><h3>A beautiful voice tells the story.</h3><p>151 lines in English and 151 in French, recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. Every line was played to a small speech recogniser: the English came back right, the French with the spelling slips of a weak recogniser and no wrong or missing line. The gate checks that voice and film keep time. The owner has not listened to the French.</p><small>checked 2026-12-25</small></div>
 <div class="pics"></div>
 </article>
 <h2>Process</h2>

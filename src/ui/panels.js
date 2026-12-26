@@ -3,6 +3,7 @@ import { VIEWS } from '../view/rig.js';
 import { SCENARIOS } from '../player.js';
 import { pipeNow } from './things.js';
 import { links, linkIcon, linkName } from './tape.js';
+import { tr, localize, lang, LANGS } from '../i18n.js';
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 export const ICON = {
   play: svg('<path d="M8 5l11 7-11 7z" fill="currentColor"/>'),
@@ -21,7 +22,7 @@ export const ICON = {
   voice: svg('<path d="M9 5.500a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM6 10.500a6 6 0 0 0 12 0M12 16.500V20M9 20h6"/>'),
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const people = (n) => (n >= 1000 ? (Math.round(n / 1000) * 1000).toLocaleString('en') : n > 0 ? 'some' : 'nobody');
+const people = (n) => (n >= 1000 ? tr((Math.round(n / 1000) * 1000).toLocaleString('en')) : n > 0 ? 'some' : 'nobody');
 const ONLY = { pool: 'passive', drain: 'passive', inject: 'active' };
 // how fast time runs, in a few round steps
 const PACES = [2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400];
@@ -72,12 +73,13 @@ export class Panels {
       h: $('#story h2'),
       clock: $('#story .clock'),
       fast: $('#story .fast'),
+      ember: $('#story .ember'),
       pop: $('#pop'),
       tip: $('#tip'),
       bar: $('#bar'),
       tape: $('#tape'),
     };
-    this.foot.innerHTML = `<button class="btn ico" data-a="play" aria-label="Pause">${ICON.pause}</button><button class="btn ico" data-a="again" aria-label="Start this story again" title="Start again">${ICON.again}</button><button class="btn narrow" data-a="rate" title="Speed">1x</button><button class="btn hot" data-a="pick">Break something</button><span class="grow"></span>
+    this.foot.innerHTML = `<button class="btn ico" data-a="play" data-own aria-label="Pause">${ICON.pause}</button><button class="btn ico" data-a="again" aria-label="Start this story again" title="Start again">${ICON.again}</button><button class="btn narrow" data-a="rate" title="Speed">1x</button><button class="btn hot" data-a="pick" data-own>Break something</button><span class="grow"></span>
 <span class="seg narrow" role="group" aria-label="How to watch"><button class="btn" data-g title="A narrator shows one station after the other">${ICON.film}Guided</button>${[
       ['active', 'Active'],
       ['both', 'Both'],
@@ -162,6 +164,16 @@ export class Panels {
       }
     });
   }
+  /** All that is only said once, in the language of the moment. */
+  relang() {
+    this.pk = '';
+    this.txt = this.say = this.hot = this.told = null;
+    const p = this.app.player;
+    this.time.setAttribute('aria-label', tr('Time'));
+    this.timeline();
+    if (p.guided) this.beat(p.beat);
+    else this.story(p.chapters[p.ci], p.ci);
+  }
   act(a) {
     const { player: p, sound, rig, labels } = this.app;
     if (a !== 'mute') sound.cue('ui');
@@ -189,13 +201,13 @@ export class Panels {
     const { player: p, sound, rig, labels, auto } = this.app;
     const b = this.b;
     b.play.innerHTML = p.playing && !p.done ? ICON.pause : ICON.play;
-    b.play.setAttribute('aria-label', p.playing && !p.done ? 'Pause' : 'Play');
+    b.play.setAttribute('aria-label', tr(p.playing && !p.done ? 'Pause' : 'Play'));
     b.rate.textContent = p.rate === 0.5 ? '½x' : p.rate + 'x';
     b.mute.innerHTML = sound.muted ? ICON.mute : ICON.sound;
     b.labels.setAttribute('aria-pressed', labels.on);
     b.follow.hidden = !!auto;
     document.body.classList.toggle('own', !auto);
-    b.pick.textContent = p.id === 'normal' ? 'Break something' : p.sc.title;
+    b.pick.textContent = tr(p.id === 'normal' ? 'Break something' : p.sc.title);
     for (const e of this.foot.querySelectorAll('[data-v]')) e.setAttribute('aria-pressed', !auto && e.dataset.v === rig.view);
     // the story may show one station for a while: the switch says what is on the screen
     for (const e of this.foot.querySelectorAll('[data-f]'))
@@ -222,23 +234,25 @@ export class Panels {
       p.chapters
         .map(
           (c, i) =>
-            `<button class="dot" tabindex="0" data-i="${i}" data-t="${esc(c.title)}" aria-label="${esc(c.title)}" style="left:${(p.mark(i) * 100).toFixed(2)}%"></button>`,
+            `<button class="dot" tabindex="0" data-i="${i}" data-t="${esc(tr(c.title))}" aria-label="${esc(tr(c.title))}" style="left:${(p.mark(i) * 100).toFixed(2)}%"></button>`,
         )
         .join('') +
       '<div class="head"></div>';
     this.fill = this.time.querySelector('.fill');
     this.head = this.time.querySelector('.head');
     this.dots = [...this.time.querySelectorAll('.dot')];
+    this.wide = this.time.clientWidth;
     this.close();
     this.sync && this.b && this.sync();
   }
   story(c, i = 0) {
     const e = this.el;
     if (!c) return;
-    e.h.textContent = c.title;
-    e.a.textContent = c.active;
-    e.p.textContent = c.passive;
-    e.one.textContent = c.one || '';
+    e.h.textContent = tr(c.title);
+    e.a.textContent = tr(c.active);
+    e.p.textContent = tr(c.passive);
+    e.one.textContent = tr(c.one || '');
+    this.still = false;
     e.story.classList.toggle('solo', !!c.one);
     e.sides.hidden = true;
     this.page(c, i, i === 0, i === this.app.player.chapters.length - 1);
@@ -250,7 +264,8 @@ export class Panels {
       c = p.chapters[b.c],
       two = b.side === 'active' || b.side === 'passive';
     e.a.textContent = e.p.textContent = '';
-    e.h.textContent = b.title || c.title;
+    e.h.textContent = tr(b.title || c.title);
+    this.still = b.look === 'same';
     e.one.textContent = b.say;
     e.story.classList.add('solo');
     e.sides.hidden = !two;
@@ -263,7 +278,7 @@ export class Panels {
       n = this.app.player.chapters.length;
     this.pn = 0; // the captions make room for these words at once, and while they slide in
     this.slide = performance.now() + 900;
-    this.step = c.one && i > 0 && i < n - 1 ? `Step ${i} of ${n - 2}` : '';
+    this.step = c.one && i > 0 && i < n - 1 ? tr(`Step ${i} of ${n - 2}`) : '';
     this.txt = '';
     e.nav = e.nav || [...e.story.querySelectorAll('.nav')];
     e.nav[0].disabled = first;
@@ -278,7 +293,8 @@ export class Panels {
     if (!this.fill || document.body.classList.contains('cine')) return;
     const f = p.pos;
     this.fill.style.transform = `scaleX(${f.toFixed(4)})`;
-    this.head.style.left = (f * 100).toFixed(2) + '%';
+    // moved, not laid out again: this happens in every frame
+    this.head.style.transform = `translateX(${(f * this.wide).toFixed(1)}px)`;
     const t = p.t,
       el = t - 10,
       day = (p.sc.site.clock ?? 0.55) + t / 86400,
@@ -295,21 +311,24 @@ export class Panels {
               ? hrs(el) + ' in'
               : (el / 86400).toFixed(1).replace('.0', '') + ' days in';
     const txt = this.step || `Day ${Math.floor(day) + 1}, ${hh}` + (since ? `, ${since}` : '');
-    if (txt !== this.txt) this.el.clock.textContent = this.txt = txt;
+    if (txt !== this.txt) this.el.clock.textContent = tr((this.txt = txt));
+    this.heat(p);
     // how fast the three days go by; it may change once a second at most
     this.paced = (this.paced || 0) - dt;
     if (this.paced < 0) {
-      const re = p.guided && p.x < this.again,
+      const re = this.still || (p.guided && p.x < this.again),
         v = p.playing && !p.done && !this.step && t > 1 ? p.speed || 0 : 0,
         say = re
-          ? 'The same moment again'
+          ? this.still
+            ? 'The clock stands still'
+            : 'The same moment again'
           : v < 1.45
             ? ''
             : v < 42
               ? 'Real speed × ' + parseInt(pace(v))
               : '1 second = ' + pace(v);
       if (say !== this.say) {
-        this.el.fast.textContent = this.say = say;
+        this.el.fast.textContent = tr((this.say = say));
         this.el.fast.classList.toggle('ff', !re && v > 420);
         this.el.fast.classList.toggle('re', re);
         this.paced = re ? 0 : 1;
@@ -322,8 +341,25 @@ export class Panels {
       this.dd = this.dots;
     }
     if (this.now && !this.el.pop.hidden) this.now();
+    const now = Math.round(f * 100) + '|' + txt;
+    if (now === this.told) return;
+    this.told = now;
     this.time.setAttribute('aria-valuenow', Math.round(f * 100));
-    this.time.setAttribute('aria-valuetext', txt);
+    this.time.setAttribute('aria-valuetext', tr(txt));
+  }
+  /** What the fuel still gives off, once the chain reaction has stopped: a bar that shrinks. */
+  heat(p) {
+    const s = p.sample()[p.guided && p.beat.side === 'passive' ? 'passive' : 'active'],
+      x = (s.heatMW / 3400) * 100,
+      on = s.fission < 0.03 && x < 8 && s.status !== 'Reactor destroyed' && !(p.sc.reactor && x < 0.6 && s.fission > 0.01),
+      txt = on ? (x >= 1 ? (Math.round(x * 2) / 2).toFixed(1).replace('.0', '') : x.toFixed(1)) + '%' : '';
+    if (txt === this.hot) return;
+    this.hot = txt;
+    const e = this.el.ember;
+    e.hidden = !on;
+    if (!on) return;
+    e.lastElementChild.textContent = tr(txt);
+    e.querySelector('b').style.width = Math.min(100, (x / 7) * 100).toFixed(1) + '%';
   }
   /** Tells the cameras how much of the picture the words cover. */
   pads(rig) {
@@ -337,6 +373,7 @@ export class Panels {
         s = this.el.story.getBoundingClientRect();
       this.pt = t;
       this.pb = H - s.top;
+      this.wide = this.time.clientWidth;
       const box = (e, fixed) => {
         const r = e.getBoundingClientRect();
         return { x: r.left, y: r.top, w: r.width, h: r.height, fixed };
@@ -347,6 +384,9 @@ export class Panels {
         ...(this.el.sides.hidden ? [] : [box(this.el.sides, -1)]),
         ...(this.el.nav || []).filter((e) => !e.disabled).map((e) => box(e, -1)),
         ...[...this.el.tape.querySelectorAll('.tag')].filter((e) => e.textContent && e.offsetWidth).map((e) => box(e, 1)),
+        ...(this.app.card.e.hidden ? [] : [box(this.app.card.e, 1)]),
+        ...(this.app.card.s.hidden ? [] : [...this.app.card.s.children].map((e) => box(e, -1))),
+        ...(this.el.ember.hidden ? [] : [box(this.el.ember, -1)]),
         ...[this.el.a, this.el.p, this.el.one, this.el.h, this.el.clock, this.el.fast]
           .filter((e) => e.textContent)
           .map((e) => {
@@ -380,6 +420,7 @@ export class Panels {
     e.setAttribute('role', 'dialog');
     e.setAttribute('aria-modal', 'true');
     e.innerHTML = html;
+    localize(e);
     const back = document.activeElement;
     e.addEventListener('click', (x) => {
       if (x.target === e || x.target.closest('[data-close]')) this.close();
@@ -575,7 +616,7 @@ export class Panels {
         ? 'Passive is strong, not magic. Break the right thing, and it fails too.'
         : p.sc.lesson;
     const e = this.sheet(
-      `<div class="box"><header><h2>Three days later</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cols">${col('active', 'Active, cooled by pumps')}${col('passive', p.off ? 'Passive safety switched off' : 'Passive, cooled by gravity and air')}</div><p class="lesson">${esc(lesson)}</p><div class="row" style="flex-wrap:wrap"><button class="btn hot" data-n>Next: ${esc(nx.title)}<span class="cd"></span></button>${p.id === 'normal' ? '' : `<button class="btn" data-t>Same accident, passive safety ${p.off ? 'on' : 'off'}</button>`}<button class="btn" data-o>Choose another</button><button class="btn" data-r>Watch again</button></div></div>`,
+      `<div class="box"><header><h2>Three days later</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cols">${col('active', 'Active, cooled by pumps')}${col('passive', p.off ? 'Passive safety switched off' : 'Passive, cooled by gravity and air')}</div><p class="lesson">${esc(lesson)}</p><div class="row" style="flex-wrap:wrap"><button class="btn hot" data-n>Next: <span>${esc(nx.title)}</span><span class="cd"></span></button>${p.id === 'normal' ? '' : `<button class="btn" data-t>Same accident, passive safety ${p.off ? 'on' : 'off'}</button>`}<button class="btn" data-o>Choose another</button><button class="btn" data-r>Watch again</button></div></div>`,
       'end',
     );
     e.id = 'end';
@@ -631,7 +672,8 @@ export class Panels {
         ['shake', 'Camera shake', 'When the ground moves'],
       ];
     const e = this.sheet(
-      `<div class="box s set"><header><h2>Settings</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="row" style="flex-wrap:wrap"><span class="seg" role="group" aria-label="Quality">${[
+      `<div class="box s set"><header><h2>Settings</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="opt pick"><span><b>Language</b><small>Words and narrator</small></span><span class="seg" role="group" aria-label="Language">${LANGS.map(([k, n]) => `<button class="btn" data-l="${k}" lang="${k}" aria-pressed="${k === lang}">${n}</button>`).join('')}</span></div>
+<div class="opt pick"><span><b>Picture quality</b><small>Automatic draws less detail when the page runs slowly</small><small class="fps"></small></span><span class="seg" role="group" aria-label="Picture quality">${[
         ['auto', 'Automatic'],
         ['high', 'High'],
         ['medium', 'Medium'],
@@ -640,19 +682,31 @@ export class Panels {
         .map(([k, n]) => `<button class="btn" data-q="${k}">${n}</button>`)
         .join(
           '',
-        )}</span><span class="fps" style="color:var(--dim)"></span></div><button class="opt" role="switch" data-voice aria-checked="${voice.on}"><span><b>Narrator</b><small>A voice reads the words of the guided story</small></span><i class="tog"></i></button>${S.map(([k, n, d]) => `<button class="opt" role="switch" data-k="${k}" aria-checked="${q.on[k]}"><span><b>${n}</b><small>${d}</small></span><i class="tog"></i></button>`).join('')}</div>`,
+        )}</span></div><button class="opt" role="switch" data-voice aria-checked="${voice.on}"><span><b>Narrator</b><small>A voice reads the words of the guided story</small></span><i class="tog"></i></button><button class="opt" role="switch" data-tanks aria-checked="${w.extras.tanks}"><span><b>Pressurised tanks</b><small>On trial: the tanks that squirt water in after a pipe breaks</small></span><i class="tog"></i></button>${S.map(([k, n, d]) => `<button class="opt" role="switch" data-k="${k}" aria-checked="${q.on[k]}"><span><b>${n}</b><small>${d}</small></span><i class="tog"></i></button>`).join('')}</div>`,
     );
     const mark = () =>
       e.querySelectorAll('[data-q]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.q === (q.auto ? 'auto' : q.tier)));
     mark();
     const id = setInterval(() => {
       if (!e.isConnected) return clearInterval(id);
-      e.querySelector('.fps').textContent = Math.round(q.fps) + ' pictures a second';
+      e.querySelector('.fps').textContent = tr('Now ' + Math.round(q.fps) + ' pictures a second');
     }, 400);
     e.addEventListener('click', (x) => {
       const a = x.target.closest('[data-q]'),
         k = x.target.closest('[data-k]'),
-        o = x.target.closest('[data-voice]');
+        o = x.target.closest('[data-voice]'),
+        n = x.target.closest('[data-tanks]'),
+        l = x.target.closest('[data-l]');
+      if (l && l.dataset.l !== lang)
+        this.app.tongue(l.dataset.l).then(() => {
+          const was = this.was;
+          this.settings();
+          this.was = was;
+        });
+      if (n) {
+        this.app.tanks(!w.extras.tanks);
+        n.setAttribute('aria-checked', w.extras.tanks);
+      }
       if (o) o.setAttribute('aria-checked', (voice.on = !voice.on));
       if (a) {
         q.auto = a.dataset.q === 'auto';
@@ -702,8 +756,9 @@ export class Panels {
           : '<button class="btn hot" data-b="both">Break it in both</button><button class="btn" data-b="one">Only here</button>'
     }</div>`;
     const now = e.querySelector('.now');
+    localize(e);
     this.now = () => {
-      const t = 'Now: ' + say(p.sample()[unit]);
+      const t = tr('Now:') + ' ' + tr(say(p.sample()[unit]));
       if (now.textContent !== t) now.textContent = t;
     };
     this.now();

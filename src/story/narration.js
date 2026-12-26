@@ -5,6 +5,8 @@
 //                         and, not spoken, a title for the passive station and one for the active station, where
 //                         the title of the chapter would be wrong for it
 //   { wave, a, p }        first the wave from the air, then the two stations; title: for the passive one
+//     same                and at last both at once, while the clock stands still
+//   { all, later, title } both stations, and then the passive one again, for what comes after
 // Written for the ear: short sentences, one thought each, no figures that need a second look.
 // After a change run node tools/narrate.mjs, which records only what is new.
 export const SAY = {
@@ -13,11 +15,12 @@ export const SAY = {
     'Everything starts here, in the fuel. Atoms split inside thin metal rods, and heat the water around them to more than three hundred degrees.',
     'A pump pushes that hot water to the boiler, where it turns other water into steam. Then it comes back for more.',
     'The steam spins a turbine, and the turbine turns a generator.',
-    'Its current runs along the power lines, and lights the city across the bay.',
+    'The current leaves over the power line, to homes far away. But some of it stays, because the station’s own pumps live on it.',
     'Cold sea water turns the used steam back into water, and the circle begins again.',
     'Now we switch the reactor off. Rods drop in, and the chain reaction stops within seconds. But the fuel goes on making heat for days. So its water must never stop moving.',
     'That is the weak spot of the active station. Pumps move its water, and pumps need electricity. When the power lines fail, diesel engines in the basement must take over.',
     'The passive station does it without electricity. When the power fails, a valve opens by itself. Hot water rises into the pool, and cool water sinks back. Gravity does the work.',
+    'Follow one drop. The fuel makes it hot and light, so it rises. In the pool it gives its heat away, and grows heavy again. So it sinks, back to the fuel. Nothing pushes it, and so nothing can stop it.',
     'After some hours the pool boils. Its steam turns back to water on a cold steel shell, and runs home. Roof water and air carry the heat away outside.',
     'So one station needs pumps, and the other needs only gravity. Now let us take the power away, and see what happens.',
   ],
@@ -47,17 +50,23 @@ export const SAY = {
       'This reactor is still full. Its heat goes into the pool, not into its own water.',
       'Still full of water',
     ],
-    [
-      'Bare fuel heats up until its metal skin burns in the steam. Then it melts.',
-      'Here the fuel stays deep under water, because the pool still takes its heat.',
-      'The fuel stays covered',
-    ],
+    {
+      a: 'Bare fuel heats up until its metal skin burns in the steam. Then it melts.',
+      p: 'Here the fuel stays deep under water, because the pool still takes its heat.',
+      title: 'The fuel stays covered',
+      same: 'Stop the clock. This is the same minute, after the same accident. In one station the fuel is bare, and melting. In the other it is under water, and cooler than on a normal day.',
+    },
     [
       'The burning metal has made hydrogen. It leaks out under the roof, and explodes.',
       'Here the fuel was never bare. So there is no hydrogen, and nothing to explode.',
       'Nothing to explode',
     ],
-    'Three days later. The active station has lost its core, and radioactive dust has settled on the land. From the passive one, nothing escaped. Pumps need power. Gravity does not.',
+    {
+      all: 'Three days later. The active station has lost its core, and radioactive dust has settled on the land. Whole towns have to leave. From the passive one, nothing escaped.',
+      later:
+        'And after that? By now its roof tank is almost empty. But so little heat is left that one fire hose can refill it, and moving air does most of the work. Pumps need power. Gravity does not.',
+      title: 'After day three',
+    },
   ],
   tsunami: [
     'Japan, March 2011. This is what happened at Fukushima. Our two stations run at full power. In a moment, the ground will shake.',
@@ -81,11 +90,12 @@ export const SAY = {
       'This reactor stays full. The pool boils in its place.',
       'Still full of water',
     ],
-    [
-      'Without water, the metal skin of the fuel burns in the steam, and the core melts.',
-      'Here, the steam of the pool rains back from the cool steel shell. The same water is used again and again.',
-      'Rain inside the building',
-    ],
+    {
+      a: 'Without water, the metal skin of the fuel burns in the steam, and the core melts.',
+      p: 'Here, the steam of the pool rains back from the cool steel shell. The same water is used again and again.',
+      title: 'Rain inside the building',
+      same: 'Stop the clock. The same wave, the same minute. One core is melting. The other is under water, and cooler than before the earthquake.',
+    },
     [
       'The molten fuel burns through the bottom of the reactor, and drops to the concrete floor.',
       'This fuel is whole, covered by water, and cooling down.',
@@ -118,11 +128,12 @@ export const SAY = {
       'This station has no pump to choke. Its water only has to fall.',
       'No pump to choke',
     ],
-    [
-      'The reactor boils dry once more. This time nothing comes to help, and the fuel melts.',
-      'Rain from the cool steel shell keeps the fuel covered.',
-      'The fuel stays covered',
-    ],
+    {
+      a: 'The reactor boils dry once more. This time nothing comes to help, and the fuel melts.',
+      p: 'Rain from the cool steel shell keeps the fuel covered.',
+      title: 'The fuel stays covered',
+      same: 'Stop the clock. Both lost the same pipe, at the same second. One core has run dry. The other is covered, by water that needed no pump.',
+    },
     [
       'Hydrogen burns inside the building. This time, its thick walls hold.',
       'Here the fuel was bare for less than a minute, too short to make much hydrogen.',
@@ -133,7 +144,7 @@ export const SAY = {
   stuckvalve: [
     'Three Mile Island, 1979, four in the morning. This one begins with something small. In a moment, the pumps that fill the boilers stop.',
     [
-      'Pressure jumps, and a valve opens to let it out. Then it sticks. Water escapes, but a lamp in the control room says the valve is closed.',
+      'Pressure jumps, and a valve opens to let it out. Then it sticks. In the control room, a lamp suggests that the valve is closed. But the lamp only shows the order, not the valve.',
       'The same valve sticks here. As the pressure falls, the way to the pool opens by itself.',
     ],
     [
@@ -151,11 +162,12 @@ export const SAY = {
       'Here the fuel stays covered, although the same valve leaked just as long.',
       'The fuel stays covered',
     ],
-    [
-      'Bare fuel burns in the steam, and the top of the core melts.',
-      'The pool takes the heat, valve or no valve.',
-      'The pool takes the heat',
-    ],
+    {
+      a: 'Bare fuel burns in the steam, and the top of the core melts.',
+      p: 'The pool takes the heat, valve or no valve.',
+      title: 'The pool takes the heat',
+      same: 'Stop the clock. The same valve stuck in both. One core stands bare. The other is still full, because nobody could turn its water down.',
+    },
     [
       'At last the crew understands, and turns the water back up, just before the fuel melts through.',
       'The leak is closed, and the pool goes on cooling.',
@@ -195,11 +207,12 @@ export const SAY = {
       'The pool has given what it had. It is just enough to cover the fuel.',
       'Just enough water',
     ],
-    [
-      'The reactor has boiled dry, and the fuel melts.',
-      'Here steam rises, turns to water on the steel shell, and runs back over the fuel.',
-      'Rain inside the building',
-    ],
+    {
+      a: 'The reactor has boiled dry, and the fuel melts.',
+      p: 'Here steam rises, turns to water on the steel shell, and runs back over the fuel.',
+      title: 'Rain inside the building',
+      same: 'Stop the clock. The same earthquake hit both. One core is melting. The other is still covered, by the last of its pool.',
+    },
     [
       'Hydrogen gathers under the roof, and explodes.',
       'The same water goes round, again and again, and the fuel stays covered.',
@@ -319,11 +332,12 @@ export const SAY = {
       'What was left of the pool has fallen in. It is just enough to cover the fuel.',
       'Just enough water',
     ],
-    [
-      'The fuel burns in the steam, and melts.',
-      'Here steam cools on the steel shell, and runs back over the fuel.',
-      'Rain inside the building',
-    ],
+    {
+      a: 'The fuel burns in the steam, and melts.',
+      p: 'Here steam cools on the steel shell, and runs back over the fuel.',
+      title: 'Rain inside the building',
+      same: 'Stop the clock. Both were hurt as badly as can be. One core is melting. The other is covered, by the last water it had.',
+    },
     [
       'Hydrogen explodes under the roof, and the building stands open to the sky.',
       'Air outside the steel shell carries the heat away.',
@@ -344,7 +358,7 @@ export const lines = () => {
               ['a', e[0]],
               ['p', e[1]],
             ]
-          : ['wave', 'a', 'p'].map((k) => [k, e[k]]))
+          : ['wave', 'all', 'a', 'p', 'same', 'later'].filter((k) => e[k]).map((k) => [k, e[k]]))
           out.push([`${id}.${i}.${k}`, w]);
     });
   return out;

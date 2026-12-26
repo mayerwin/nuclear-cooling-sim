@@ -18,10 +18,19 @@ export class Voice {
         if (document.hidden) this.el.pause();
       });
   }
+  /** Another language has recordings of its own. */
+  from(base) {
+    this.base = base;
+    for (const q of this.kept.values()) q.then((u) => u && URL.revokeObjectURL(u));
+    this.kept.clear();
+    this.id = null;
+    this.ready = false;
+    this.el.pause();
+  }
   /** What has been recorded; null without it, and then the words are only read. */
-  async takes() {
+  async takes(base = this.base) {
     try {
-      const r = await fetch(this.base + 'index.json', { cache: 'no-cache' });
+      const r = await fetch(base + 'index.json', { cache: 'no-cache' });
       return r.ok ? await r.json() : null;
     } catch {
       return null;

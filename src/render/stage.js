@@ -53,9 +53,13 @@ export class Stage {
     this.uDepth = { value: null };
     const H = THREE.HalfFloatType,
       o = { type: H, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.A = new THREE.WebGLRenderTarget(4, 4, {
-      ...o,
-      samples: quality.msaa,
+    // the solid world, smooth at its edges. Its depth stays on the card: turning four samples a pixel into
+    // something a shader can read costs more than drawing the depth once more without them, into Z
+    this.A = new THREE.WebGLRenderTarget(4, 4, { ...o, samples: quality.msaa, resolveDepthBuffer: false });
+    this.Z = new THREE.WebGLRenderTarget(4, 4, {
+      format: THREE.RedFormat,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
       depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType),
     });
     this.B = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false });
@@ -90,7 +94,10 @@ export class Stage {
       uNight: { value: 0 },
       uHaze: { value: 0.35 },
     });
-    this.sky.q.renderOrder = -1000;
+    // after everything solid, on the far end of the depth: only where there is nothing in front of it
+    this.sky.q.renderOrder = 1000;
+    this.sky.m.depthTest = true;
+    this.sky.m.vertexShader = this.sky.m.vertexShader.replace('position.xy, 0., 1.', 'position.xy, 1., 1.');
     this.opaque.add(this.sky.q);
   }
   size(w, h, dpr) {
@@ -103,6 +110,7 @@ export class Stage {
     this.H = H;
     this.r.setSize(W, H, false);
     this.A.setSize(W, H);
+    this.Z.setSize(W, H);
     this.B.setSize(W, H);
     let a = W,
       b = H;
@@ -113,7 +121,7 @@ export class Stage {
     }
     this.res.value.set(W, H);
     this.uScene.value = this.A.texture;
-    this.uDepth.value = this.A.depthTexture;
+    this.uDepth.value = this.Z.depthTexture;
   }
   /** Compile every shader side by side and send every texture to the card before the first picture,
    *  so the page does not stand still for seconds while the browser does them one at a time. */
@@ -135,7 +143,7 @@ export class Stage {
     s.clear();
   }
   /** views: [{cam, x, y, w, h}], fractions of the picture from its lower left corner. */
-  render(views, each) {
+  render(views, cull) {
     const r = this.r,
       { W, H, A, B, shared } = this;
     r.info.reset();
@@ -152,13 +160,26 @@ export class Stage {
       shared.uVp.value.set(v.x, v.y, v.w, v.h);
       shared.uCam.value.setFromMatrixPosition(c.matrixWorld);
       shared.uPx.value = 2 / (c.projectionMatrix.elements[5] * H * v.h);
-      if (each) each(v);
     };
+    const Z = this.Z;
+    rect(Z, full);
+    r.setRenderTarget(Z);
+    r.clear(true, true, false);
+    this.sky.q.visible = false;
+    for (const v of views) {
+      use(v);
+      cull(v.cam, false);
+      rect(Z, v);
+      r.setRenderTarget(Z);
+      r.render(this.opaque, v.cam);
+    }
+    this.sky.q.visible = true;
     rect(A, full);
     r.setRenderTarget(A);
     r.clear(true, true, false);
     for (const v of views) {
       use(v);
+      cull(v.cam, true);
       rect(A, v);
       r.setRenderTarget(A);
       r.render(this.opaque, v.cam);
@@ -169,6 +190,7 @@ export class Stage {
     this.copy.run(r, B);
     for (const v of views) {
       use(v);
+      cull(v.cam, true);
       rect(B, v);
       r.setRenderTarget(B);
       r.render(this.glass, v.cam);

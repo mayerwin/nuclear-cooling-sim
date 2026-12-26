@@ -1,6 +1,6 @@
 /* The gate. Run it before every push; it fails loudly.
  *
- *   node tools/check.mjs [paper] [start] [runs] [views] [phone] [films] [small] [hands]      (default: all)
+ *   node tools/check.mjs [paper] [start] [runs] [views] [phone] [films] [small] [hands] [words] [french]      (default: all)
  *
  * paper   no browser: the stamp, the physics tests, nothing impossible, every line recorded, no em dash
  * start   nothing heavy before the button; the way in works; the size of the page
@@ -10,6 +10,8 @@
  * films   every beat of every guided film: the captions, the words, the right station in the picture
  * small   the same for a few films on a small screen and on a phone
  * hands   the guided film with the sound on: the voice keeps time, and every way out of it and back works
+ * words   everything the page can say has its French
+ * french  the films in French, on a desk and on a phone: longer words, the same room
  * Any console error, page error or failed request fails the run. Pictures go to build/check.
  */
 import { execFile } from 'node:child_process';
@@ -19,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 const run = promisify(execFile);
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
-const all = ['paper', 'start', 'runs', 'views', 'phone', 'films', 'small', 'hands'],
+const all = ['paper', 'start', 'runs', 'views', 'phone', 'films', 'small', 'hands', 'words', 'french'],
   parts = process.argv.slice(2).filter((a) => all.includes(a));
 if (!parts.length) parts.push(...all);
 const OUT = 'build/check',
@@ -63,6 +65,8 @@ if (parts.includes('paper')) {
     'src/sim/scenarios.js',
     'src/sim/run.js',
     'src/story/narration.js',
+    'src/story/narration.fr.js',
+    'src/lang/fr.js',
     ...readdirSync('src/ui').map((f) => 'src/ui/' + f),
   ].filter(existsSync);
   for (const f of copy)
@@ -110,12 +114,31 @@ if (parts.some((p) => p !== 'paper')) {
           const r = e.getBoundingClientRect();
           return { n: e.textContent.trim().slice(0, 40), l: r.left, r: r.right, t: r.top, b: r.bottom };
         },
+        // of words what counts is the text, not the empty rest of its box
+        T = (e) => {
+          const g = document.createRange();
+          g.selectNodeContents(e);
+          return { ...R(e), ...(({ left: l, right: r, top: t, bottom: b }) => ({ l, r, t, b }))(g.getBoundingClientRect()) };
+        },
         hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3;
       const L = [...document.querySelectorAll('.lab.on')].map(R),
-        W = ['#story .a', '#story .p', '#story h2', '#story .clock', '#story .one', '#story .sides', '#foot']
+        W = [
+          '#story .a',
+          '#story .p',
+          '#story h2',
+          '#story .clock',
+          '#story .one',
+          '#story .sides',
+          '#foot',
+          '#card',
+          '#same p',
+          '#same p + p',
+        ]
           .map((q) => document.querySelector(q))
-          .filter((e) => e && e.textContent.trim() && e.offsetWidth)
-          .map(R),
+          .filter((e) => e && e.textContent.trim() && e.offsetWidth && !e.classList.contains('off'))
+          .map((e) =>
+            /^(p|h2|span)$/i.test(e.tagName) && !e.classList.contains('sides') && e.parentNode.id !== 'same' ? T(e) : R(e),
+          ),
         o = [];
       L.forEach((a, i) => {
         for (const b of L.slice(i + 1)) if (hit(a, b)) o.push(`"${a.n}" on "${b.n}"`);
@@ -294,18 +317,20 @@ if (parts.some((p) => p !== 'paper')) {
       await p.context().close();
     }
   }
-  for (const part of ['films', 'small']) {
+  for (const part of ['films', 'small', 'french']) {
     if (!parts.includes(part)) continue;
     say(part);
-    for (const [w, h, touch, some] of [
+    for (const [w, h, touch, some, fr] of [
       [1600, 900],
       [1280, 720, false, ['tsunami', 'pipebreak', 'everything']],
       [390, 844, true, ['normal', 'tsunami', 'everything']],
       [844, 390, true, ['normal', 'tsunami', 'everything']],
+      [1440, 810, false, ['normal', 'blackout', 'stuckvalve', 'runaway'], 'fr'],
+      [390, 844, true, ['normal', 'blackout'], 'fr'],
     ]) {
-      if ((part === 'films') !== !some) continue;
-      const name = `film ${w}x${h}`,
-        p = await open('quick', { name, w, h, touch, dpr: touch ? 2 : 1 });
+      if (part !== (fr ? 'french' : some ? 'small' : 'films')) continue;
+      const name = `film ${w}x${h}${fr ? ' ' + fr : ''}`,
+        p = await open('quick' + (fr ? '&lang=' + fr : ''), { name, w, h, touch, dpr: touch ? 2 : 1 });
       const ids = some || (await p.evaluate(() => import('./src/sim/run.js').then((m) => m.SCENARIOS.map((s) => s.id))));
       for (const id of ids) {
         const n = await p.evaluate((i) => {
@@ -331,11 +356,111 @@ if (parts.some((p) => p !== 'paper')) {
           if (/active|passive/.test(s.side) && s.f !== s.side) fail(`${name} ${id} beat ${i}: shows ${s.f}, speaks of ${s.side}`);
           for (const c of await crowd(p)) fail(`${name} ${id} beat ${i}: ${c}`);
         }
-        await shot(p, `film-${w}-${id}`);
+        await shot(p, `film-${w}${fr || ''}-${id}`);
         say(`  ${w}x${h} ${id}: ${n} beats`);
       }
       await p.context().close();
     }
+  }
+  if (parts.includes('words')) {
+    say('words');
+    const p = await open('quick&guided=0&lang=fr', { name: 'words' });
+    const r = await p.evaluate(async () => {
+      const at = (f) =>
+          import(
+            document.querySelector('script[type=importmap]').textContent.match(new RegExp('"(\\./' + f + '\\?v=[^"]+)"'))[1]
+          ),
+        [I, R, N, T, G, P] = await Promise.all(
+          [
+            'src/i18n.js',
+            'src/sim/run.js',
+            'src/story/narration.js',
+            'src/ui/things.js',
+            'src/ui/tape.js',
+            'src/ui/panels.js',
+          ].map(at),
+        ),
+        { tr } = I,
+        texts = (x) => (typeof x === 'string' ? tr(x) : x && Object.values(x).forEach(texts));
+      app.player.playing = false;
+      app.tanks(true);
+      for (const s of R.SCENARIOS) {
+        for (const c of s.chapters) for (const k of ['title', 'one', 'off', 'active', 'passive']) texts(c[k]);
+        for (const a of s.timeline) texts(a.text);
+      }
+      for (const l of Object.values(N.SAY)) for (const e of l) texts(Array.isArray(e) ? e.slice(2).filter(Boolean) : e.title);
+      for (const t of T.THINGS) texts([t[0], t[3]]);
+      texts(P.PIPE);
+      // the sentences of the model that no run may reach
+      for (const f of ['src/sim/model.js', 'src/sim/run.js', 'src/ui/panels.js', 'src/ui/things.js', 'src/ui/card.js'])
+        for (const m of (await (await fetch(f)).text()).replace(/\/\/.*/g, '').matchAll(/'([A-Z0-9][^'\n]* [^'\n]*[.?])'/g))
+          tr(m[1]);
+      // everything a state can be called, along every run
+      const every = (o) => {
+        const { run, off, id } = app.player;
+        for (const e of run.events) tr(e.text);
+        for (const c of run.chapters) texts([c.title, c.one, c.active, c.passive]);
+        for (let i = 0; i <= 160; i++) {
+          const t = run.duration * Math.pow(i / 160, 3),
+            s = run.sample(t);
+          app.labels.t = t;
+          for (const l of app.labels.list) {
+            if (l.name === 'One drop of water') continue;
+            tr(l.name);
+            texts((l.state(s[l.kind], l.kind) || [''])[0]);
+          }
+          for (const [u, x] of Object.entries({ active: s.active, passive: s.passive })) {
+            const own = u === 'passive';
+            texts(G.links(x, own, off).map((q) => q[0]));
+            tr(G.sink(x, own, off)[0]);
+            tr(G.left(x, run.bare[u], t, own, off)[0]);
+            for (const c of G.causes(run, u, t, own && !off)) c && tr(c[0]);
+            for (const q of T.THINGS) if (q[1].includes(u[0])) tr(q[4](x));
+            for (const q of Object.values(T.pipeNow)) tr(q(x));
+          }
+        }
+        if (!o) for (const s of ['pick', 'settings', 'help']) (app.panels[s](), app.panels.close());
+        app.panels.verdict();
+        app.panels.close();
+      };
+      for (const off of [false, true])
+        for (const s of R.SCENARIOS) {
+          app.player.off = off;
+          app.player.load(s.id);
+          every(off);
+        }
+      app.player.off = false;
+      for (const pipe of Object.keys(P.PIPE)) {
+        app.player.load('normal');
+        app.player.break('both', pipe);
+        every(1);
+        for (const unit of ['active', 'passive']) app.panels.ask({ unit, pipe }, 300, 300);
+        app.panels.drop();
+      }
+      return [...I.missing];
+    });
+    for (const m of r) fail('no French for: ' + m);
+    say(r.length ? '  ' + r.length + ' missing' : '  all of it');
+    // the visitor changes the language in the settings, and the film goes on where it was
+    await p.evaluate(() => {
+      app.lead(true);
+      app.player.load('tsunami');
+      app.follow();
+      app.player.put(40);
+      app.panels.settings();
+    });
+    const x = await p.evaluate(() => app.player.beat.c);
+    await p.click('[data-l="en"]');
+    await settle(p, 1500);
+    const q = await p.evaluate(() => [
+      document.documentElement.lang,
+      app.player.beat.c,
+      document.querySelector('.sheet h2').textContent,
+      app.player.beat.say,
+    ]);
+    if (q[0] !== 'en' || q[1] !== x || q[2] !== 'Settings' || !/[Tt]he /.test(q[3]))
+      fail('the language does not change: ' + q.join(' | '));
+    await p.context().close();
   }
   if (parts.includes('hands')) {
     say('hands');
