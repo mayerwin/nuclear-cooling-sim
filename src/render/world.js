@@ -12,6 +12,8 @@ import { Power } from './power.js';
 import { Arrows } from './arrows.js';
 import { Shore } from './shore.js';
 import { Extras } from './extras.js';
+import { Falls } from './falls.js';
+import { GAPS, breaksOf } from './breaks.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -112,8 +114,13 @@ export class World {
             uBlown: { value: 0 },
             uHole: { value: new THREE.Vector4(0, 0, 0, 0) },
             uFilm: { value: V(0, 0, 0) },
+            uGapA: { value: Array.from({ length: GAPS }, () => new THREE.Vector4()) },
+            uGapB: { value: Array.from({ length: GAPS }, () => new THREE.Vector4()) },
+            uCrack: { value: new THREE.Vector4() },
+            uSoot: { value: 0 },
           },
           spin: {},
+          dyn: {},
           mats: [],
           solid: [],
         },
@@ -141,7 +148,12 @@ export class World {
           p.position.set(...g.origin);
           p.add(mesh);
           turns.push(p);
-          unit.spin[g.name] = { p, mats, a: 0, w: 0 };
+          if (g.name.startsWith('dyn_')) {
+            // it comes, goes or falls with the story: extras.js moves it
+            p.visible = false;
+            unit.dyn[g.name.slice(4)] = { p, mats, at: [...g.origin] };
+            if (g.name === 'dyn_lid') for (const m of mats) m.uniforms.uBlown = { value: 0 }; // it is not where it was
+          } else unit.spin[g.name] = { p, mats, a: 0, w: 0 };
         } else {
           mesh.renderOrder = 5;
           mesh.matrixAutoUpdate = false;
@@ -185,6 +197,7 @@ export class World {
       if (kind === 'passive') unit.pool = new TubeBank(banks.pool(), this.shared, unit.light, unit.inside, sign);
       unit.core = new Core(this.shared, unit.light, unit.inside, sign, D);
       unit.tops = new Tops(unit, sh, unit.wet, D);
+      unit.falls = new Falls(unit, sh, D);
       unit.power = new Power(unit, sh, st, sign);
       unit.arrows = new Arrows(unit, sh, unit.wet, D);
       if (turns.length) unit.inside.add(...turns);
@@ -211,16 +224,28 @@ export class World {
   }
   /** The plates that shut the standby pipes. Power holds them shut; they slide out of the bore without it. */
   gates(unit) {
-    const L = [['relief', 77.1, 22.3, 0.42, 1, (s) => clamp(s.valveRelief * 4, 0, 1)]];
+    const line = this.D[unit.kind].pipes.find((p) => p.name === 'pressline').pts,
+      wet = (s) => (s.roofTank < 0.02 ? 1 : clamp(s.qFilm * 12, 0, 1)),
+      L = [
+        ['relief', 77.1, 22.3, 0.42, 1, (s) => clamp(s.valveRelief * 4, 0, 1)],
+        ['vent', this.D.VENT, 25.5, 0.34, 1, (s) => clamp(s.qSky * 60, 0, 1)],
+        ['pressline', 83.3, line[2][1], 0.42, 1, (s) => clamp(s.qPress * 20, 0, 1), true],
+      ];
+    if (unit.kind === 'active') L.push(['ctvent', 93.15, 31, 0.42, 1, (s) => clamp(s.qVent * 30, 0, 1), true]);
     if (unit.kind === 'passive')
-      L.push(['pooldown', 86.9, 13.4, 0.6, -1, (s) => s.valvePool], ['drain', 83.7, 16.2, 0.55, 1, (s) => s.valveDrain]);
-    return L.map(([name, u, y, r, side, open]) => {
+      L.push(
+        ['pooldown', 86.9, 13.4, 0.6, -1, (s) => s.valvePool],
+        ['drain', 83.7, 16.2, 0.55, 1, (s) => s.valveDrain],
+        ['spray1', this.D.CX + 3.9, 49.35, 0.36, 1, wet, true],
+        ['spray2', this.D.CX - 3.9, 49.35, 0.36, 1, wet, true],
+      );
+    return L.map(([name, u, y, r, side, open, flat]) => {
       const m = this.surf.make('yellow', 'D', unit, [0, 0, 1, 1], null),
-        mesh = new THREE.Mesh(new THREE.BoxGeometry(r * 1.98, 0.3, r * 0.7), m);
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(flat ? 0.24 : r * 1.98, flat ? r * 1.98 : 0.3, r * 0.7), m);
       m.uniforms.uDyn.value.set(0.9, 0.9, 0);
       mesh.position.set(unit.sign * u, y, -r * 0.35 - 0.02);
       unit.inside.add(mesh);
-      return { name, u, r, side, open, mesh };
+      return { name, u, y, r, side, open, mesh, flat };
     });
   }
   /** Everything drawn is read from the snapshot. */
@@ -232,7 +257,10 @@ export class World {
       D = this.D,
       day = this.day;
     const fill = this.fill,
-      base = { 1: 1, 2: 16.2, 4: 1, 6: P ? 22 : -3.4, 9: 52.6, 11: 1 },
+      T = D.PRESS[u.kind],
+      // a torn pipe runs empty down to the tear
+      cut = (pipe, y, whole) => (this.cuts && this.when >= this.cuts[u.kind][pipe] ? Math.min(y, whole) : whole),
+      base = { 1: 1, 2: 16.2, 4: 1, 6: P ? 22 : -3.4, 9: 52.6, 11: 1, 19: T.y0 },
       // a level that settles instead of jumping, except when the visitor jumps in time
       ease = (k, to) => (u.lv[k] = u.lv[k] === undefined ? to : u.lv[k] + (to - u.lv[k]) * (1 - Math.exp(-dt * 0.9))),
       set = (r, lev, lo, hi, boil, gas, q) => {
@@ -290,27 +318,34 @@ export class World {
     );
     const sg = 16.2 + s.sgLevel * 17.3,
       sgb = clamp(s.qSteam, 0, 1);
-    set(R.sgwater, sg, 0.16, 0.6, 0.1 + 0.75 * sgb, 0.22 + 0.5 * sgb, 6.5 * s.qFeed);
-    set(R.feed, 99, 0.15, 0.6, 0, 0.1, 6.5 * s.qFeed);
+    set(R.sgwater, sg, 0.16, 0.5, 0.1 + 0.75 * sgb, 0.22 + 0.5 * sgb, 6.5 * s.qFeed);
+    set(R.feed, ease('feed', cut('feed', 10.8, 40)), 0.15, 0.6, 0, 0.1, 6.5 * s.qFeed);
+    // over the roof with it, when no sea water turns it back to water
+    set(R.vent, -99, 0.5, 0.6, 0, s.qSky > 0.0005 ? 0.35 + 0.5 * clamp(s.qSky * 20, 0, 1) : 0.1, 9 * clamp(s.qSky * 30, 0, 1));
     set(R.steam, -99, 0.5, 0.7, 0, 0.16 + 0.62 * clamp(s.qSteam, 0, 1), 34 * s.qSteam);
     set(R.condenser, 2.6, 0.14, 0.3, 0, 0.05 + 0.42 * clamp(s.qSteam, 0, 1), 9 * s.qSteam);
     set(R.sea, -5, 0.1, 0.44, 0, 0, 10 * s.qSea);
-    R1[R.sea].z = ease('sea', this.seaCut && this.seaCut[u.kind] ? -5 : 40);
+    R1[R.sea].z = ease('sea', cut('sea', -5, 40));
     // one scale for all water: the pool boils at 100 degrees, which is still cool beside a reactor
     const tp = P ? clamp((s.tPool - 20) / 85, 0, 1) : 0.1,
       st = 0.12 + tp * 0.22,
       go = clamp(s.qPool * 5, 0, 1);
     set(R.store, P ? 22 + s.pool * 9.6 : -3.4 + s.tank * 8.0, st, st + 0.03, P ? s.poolBoil : 0, 0, 0);
     // the standby pipes: full to the top behind a shut valve, as long as there is water at either end
+    const loop = ease('loop', cut('pool', 21.2, s.level > 0.6 ? 40 : lev)),
+      dry = clamp((28 - loop) / 8, 0, 1);
     if (P) {
-      const loop = ease('loop', s.level > 0.6 ? 40 : lev);
       set(R.poolup, loop, hi, mix(st, hi - 0.03, go), 0, 0, 0);
-      set(R.pooldown, loop, lo, mix(st, st * 0.6 + lo * 0.4, go), 0, 0, 0);
+      set(R.pooldown, ease('down', cut('pool', 12.9, s.level > 0.6 ? 40 : lev)), lo, mix(st, st * 0.6 + lo * 0.4, go), 0, 0, 0);
       set(R.drain, ease('drain', s.pool > 0.02 ? 40 : lev), lo, st, 0, 0, 0);
-    } else set(R.inject, ease('inject', s.tank > 0.03 || s.nInject > 0.05 ? 40 : lev), lo, st, 0, 0, 0);
+    } else set(R.inject, ease('inject', cut('inject', 2.6, s.tank > 0.03 || s.nInject > 0.05 ? 40 : lev)), lo, st, 0, 0, 0);
+    set(R.rod, s.level > 0.985 ? 99 : lev, hi, hi, 0, 0.3, 0);
+    if (!P) set(R.ctvent, -99, 0.4, 0.4, 0, s.qVent > 0.005 ? 0.75 : 0, 7 * clamp(s.qVent * 1.5, 0, 1));
+    if (!P) set(R.fill, s.hose > 0.02 ? 99 : -99, 0.12, 0.12, 0, 0, 2.6 * (s.hose || 0));
     set(
       R.ctmt,
-      -4 + s.sump,
+      // the pit in the floor fills first
+      P ? -4 + s.sump : s.sump < 0.03 ? mix(-5.65, -3.97, s.sump / 0.03) : -4 + s.sump,
       0.3,
       0.3,
       0,
@@ -318,7 +353,17 @@ export class World {
       0.25 + 1.2 * clamp(s.ctmtSteam, 0, 1),
     );
     set(R.air, -99, 0, clamp((s.tCtmt - 30) / 80, 0, 1), 0, P ? clamp((s.qAir - 0.48) * 3, 0, 1) : 0, 16 * s.qAir);
-    set(R.roof, 52.6 + s.roofTank * 4.2, 0.12, 0.12, 0, 0, 0);
+    // the tanks that push their water in by themselves, and the pipe that stands full as long as they are not empty
+    set(R.press, T.y0 + (T.y1 - T.y0) * 0.8 * s.press, 0.13, 0.13, 0, 0, 3 * s.qPress);
+    set(R.pressline, ease('press', s.press > 0.01 ? 40 : lev), 0.13, 0.13, 0, 0, 3 * s.qPress);
+    if (P) {
+      // the roof tank feeds a pipe on each side; past the valve there is water only while it runs
+      const wets = s.qFilm > 0.01;
+      set(R.roof, s.roofTank < 0.004 ? 48 : 52.6 + s.roofTank * 4.2, 0.12, 0.12, 0, 0, 1.2 * s.qFilm);
+      set(R.spray, wets ? 99 : -99, 0.12, 0.12, 0, 0, 1.2 * s.qFilm);
+      set(R.gutter, s.qRain > 0.005 ? 38.05 + 0.4 * clamp(s.qRain * 3, 0, 1) : -99, 0.2, 0.2, 0, 0, 0);
+      set(R.spout, s.qRain > 0.005 ? 99 : -99, 0.2, 0.2, 0, 0, 0);
+    }
     // the pump room fills first, and the engines stand half under when the model stops them (flood 0.12)
     const F = clamp(s.flood, 0, 1),
       deep =
@@ -328,6 +373,9 @@ export class World {
             ? mix(-8.2, -5.4, (F - 0.04) / 0.08)
             : mix(-5.4, -1.2, (F - 0.12) / 0.88);
     set(R.cellar, F > 0 ? deep : -99, 0.2, 0.2, 0, 0, 0);
+    // it runs in through the gate and over the floor of the hall, as long as there is room below
+    const over = 1.05 * ss(0, 0.02, F) * (1 - ss(0.8, 1, F));
+    set(R.hall, over > 0.03 ? over : -99, 0.2, 0.2, 0, 0, 0);
     l.uFilm.value.set(P ? clamp(s.qFilm, 0, 1) : 0, P ? clamp(s.qRain || 0, 0, 1) : 0, 0);
     f.Q.set(
       P ? 5.5 * s.qPool : 0,
@@ -338,17 +386,20 @@ export class World {
     const c = f.section;
     c.uFission.value = clamp(s.fission, 0, 1.5) * fill;
     c.uHeat.value.set(s.glow, s.breach, s.corium, s.melt);
-    u.boiler.set(hi, lo, 7 * s.qPrimary, dt);
+    u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry);
     u.condenser.set(0.05, 0.4, 5 * s.qSea, dt);
-    if (u.pool) u.pool.set(mix(st, hi, go), mix(st, st * 0.6 + lo * 0.4, go), 4 * s.qPool, dt);
+    if (u.pool) u.pool.set(mix(st, hi, go), mix(st, st * 0.6 + lo * 0.4, go), 4 * s.qPool, dt, dry);
     u.core.set(s, lev, dt);
     u.tops.set(s, R0, u.level);
+    u.falls.flood(over, deep, s.hose || 0, R0[R.store].x);
+    if (P) u.falls.set(s, R0[R.store].x);
     u.power.set(s, dt);
     u.arrows.set(s, dt, this.shared.uPx.value * this.shared.uCam.value.z);
     for (const g of u.gates) {
       const w = g.open(s);
       g.w = g.w === undefined ? w : g.w + (w - g.w) * Math.min(1, dt * 2.5);
-      g.mesh.position.x = u.sign * (g.u + g.side * g.w * g.r * 2.1);
+      if (g.flat) g.mesh.position.y = g.y + g.side * g.w * g.r * 1.9;
+      else g.mesh.position.x = u.sign * (g.u + g.side * g.w * g.r * 2.1);
     }
     // ---- rotors ----
     const w = {
@@ -378,7 +429,10 @@ export class World {
       const here = FR.intersectsBox(u.room);
       u.inside.visible = u.wet.visible = here;
       u.seen ||= here;
-      const cut = this.shared.uClip.value.x < 1e3 || u.light.uBlown.value > 0.5 || u.light.uHole.value.z > 0 ? 1 : 0;
+      const cut =
+        this.shared.uClip.value.x < 1e3 || u.light.uBlown.value > 0.5 || u.light.uHole.value.z > 0 || u.light.uGapB.value[0].x > 0
+          ? 1
+          : 0;
       for (const s of u.solid) {
         const on = FR.intersectsBox(s.box);
         s.mesh.visible = on && lit;
@@ -392,16 +446,10 @@ export class World {
     this.jolt = 0;
     this.flash = 0;
     this.wasWave = -1;
-    if (this.sea) {
-      this.sea.reset();
-      this.sea.muddy.value = 0;
-    }
+    if (this.sea) this.sea.reset();
     this.settle();
-    const cut = (u) => {
-      const e = run.events.find((q) => q.id === 'break-sea' && (q.unit === u || q.unit === 'both'));
-      return e ? e.t : 1e12;
-    };
-    this.cutAt = { active: cut('active'), passive: cut('passive') };
+    this.cuts = { active: {}, passive: {} };
+    for (const [u, pipe, t] of breaksOf(run)) this.cuts[u][pipe] = Math.min(t, this.cuts[u][pipe] ?? 1e12);
     if (this.extras) this.extras.restart(run);
     if (this.fx) this.fx.restart(run, t);
   }
@@ -414,11 +462,10 @@ export class World {
       for (const g of u.gates) g.w = undefined;
     }
   }
-  seek(run, t, was) {
+  seek(run, t) {
     this.jolt = this.flash = 0;
     this.settle();
-    const w = run.sample(t).site.waveT;
-    if (this.sea && (w > 4 || run.sample(was).site.waveT > 4)) this.sea.reset();
+    if (this.sea) this.sea.reset();
     if (this.fx) this.fx.seek(run, t);
   }
   event(e) {
@@ -521,25 +568,27 @@ export class World {
       mix(0.15, mix(1.0, 0.8, gold), dl),
       mix(0.235, mix(1.0, 0.56, gold), dl),
     );
-    if (this.cutAt) this.seaCut = { active: clock.t >= this.cutAt.active, passive: clock.t >= this.cutAt.passive };
+    this.when = clock.t;
     const S = this.stage;
     S.sky.u.uNight.value = S.fin.u.uLift.value = 1 - dl;
     S.sky.u.uTintLow.value.set(1, mix(1, 0.72, gold), mix(1, 0.46, gold));
     S.sky.u.uTintTop.value.set(1, mix(1, 0.9, gold), mix(1, 0.84, gold));
     S.fin.u.uExp.value = mix(1.55, 1.24, dl);
+    snap.active.hose = this.extras.hose(snap.active, clock);
     this.apply(this.units[0], snap.active, snap.site, dt);
     this.apply(this.units[1], snap.passive, snap.site, dt);
     // while the stations grow out of the ground, nothing that belongs to them hangs in the air
     for (const u of this.units) {
       u.fluid.mesh.visible = this.reveal > 0.995;
       u.tops.root.visible = u.power.mesh.visible = u.fluid.mesh.visible;
+      u.falls.root.visible = u.fluid.mesh.visible;
       if (this.fill < 0.99) u.arrows.mesh.visible = false;
-      for (const g of u.gates) g.mesh.visible = this.reveal > 0.985;
+      for (const g of u.gates) g.mesh.visible = this.reveal > 0.985 && !(g.name === 'relief' && u.light.uBlown.value > 1.5);
       u.fluid.points.visible = this.reveal > 0.995 && this.fill > 0.6 && this.q.on.water;
       for (const b of [u.boiler, u.condenser, u.pool, u.core])
         if (b) {
           b.mesh.visible = this.reveal > 0.985;
-          if (b.rods && this.reveal < 0.985) b.rods.visible = false;
+          if (b.rods && (this.reveal < 0.985 || u.light.uBlown.value > 1.5)) b.rods.visible = false;
         }
     }
     const n = this.stir > 0 ? 6 : 1;
@@ -547,9 +596,7 @@ export class World {
       for (let i = 0; i < n; i++) for (const u of this.units) if (u.seen || n > 1) u.fluid.step(n > 1 ? 0.04 : dt);
     this.stir--;
     for (const u of this.units) u.seen = false;
-    const w = snap.site.waveT;
-    if (this.q.on.sea)
-      this.sea.step(dt * (w > 0 && w < 160 ? clamp((clock.speed || 4) / 4, 0.5, 2) : 1), w > 9 ? (w - 9) / 4 : -1, 14);
+    if (this.q.on.sea) this.sea.follow(dt, snap.site.waveT);
     S.fin.u.uBloom.value = this.q.on.glow ? 0.9 : 0;
     if (this.fx) this.fx.frame(dt, snap, clock);
     this.extras.frame(snap, clock, this.follow);

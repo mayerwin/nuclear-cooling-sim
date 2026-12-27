@@ -62,10 +62,9 @@ prettier --write "src/**/*.{js,mjs,css}" "tools/*.mjs"     the format of the sou
 ```
 
 The page's query: `quick` (no start screen), `scenario=`, `t=` seconds,
-`view=`, `focus=active|both|passive`, `quality=high|medium|low`, `lang=en|fr`, `tanks` (the
-pressurised tanks, on trial), `guided=0` (both clocks run side by side, no narrator; the
-default is the guided film). In the console
-`app` holds everything: `app.player.load('tsunami', { t: 3000 })`,
+`view=`, `focus=active|both|passive`, `quality=high|medium|low`, `lang=en|fr`,
+`guided=0` (both clocks run side by side, no narrator; the default is the guided film).
+In the console `app` holds everything: `app.player.load('tsunami', { t: 3000 })`,
 `app.go('core', 'passive')`, `app.rig.snap = true` (no camera travel).
 
 The loop for a change: edit, stamp, look at what changed and read the picture,
@@ -85,8 +84,9 @@ src/player.js  time: which run, where in it, how fast; free, or along the film
 src/render/    world.js reads the model and sets everything drawn; surface.js solids, fluid.js the
                section, tops.js the water behind it, sea.js, fx.js smoke, fire and pieces, breaks.js where
                pipes tear, machines.js tubes and fuel, shore.js the far land, power.js the current and
-               the line, extras.js the wrecked engines, the drop and the tanks on trial,
-               arrows.js the way of the heat, stage.js the camera's eye and the light on one thing
+               the line, extras.js the wrecked engines and the drop, falls.js water that falls through
+               the air and the steam in the chimney, arrows.js the way of the heat,
+               stage.js the camera's eye and the light on one thing
 src/view/      rig.js camera and views
 src/ui/        tape.js the chain, director.js where to look, things.js what things are, card.js pictures
                and maps beside the story, panels.js words and sheets, labels.js, controls.js hands

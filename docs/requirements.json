@@ -65,9 +65,9 @@
   "id": "P5",
   "area": "Purpose",
   "status": "DONE",
-  "verified": "2026-12-25",
+  "verified": "2026-12-27",
   "req": "The outcomes agree with what really happened.",
-  "check": "node src/sim/test.mjs: 5388 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.",
+  "check": "node src/sim/test.mjs: 5394 checks, among them the timelines of Fukushima, Three Mile Island and Chernobyl within stated bands. The verdict names the real accident beside the result.",
   "proof": [
    "verdict"
   ],
@@ -192,6 +192,18 @@
   "was": []
  },
  {
+  "id": "L8",
+  "area": "Liquids",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "Steam seen from above is a body, not a hollow shell.",
+  "check": "The steam in the chimney is a volume that the eye looks into; the plume starts inside it.",
+  "proof": [
+   "steam"
+  ],
+  "was": []
+ },
+ {
   "id": "M1",
   "area": "Machines and joints",
   "status": "DONE",
@@ -219,12 +231,13 @@
   "id": "M2",
   "area": "Machines and joints",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-27",
   "req": "No glass, collars, rings or unexplained objects; nothing hollow that should read solid.",
-  "check": "Read in every view: what is drawn has a name or gives scale.",
+  "check": "Read in every view: what is drawn has a name or gives scale. The yellow rings behind the reactor (edges of walkways and a hatch) are gone; the crane that every reactor building has stays, in grey.",
   "proof": [
    "loop",
-   "roof"
+   "roof",
+   "cables"
   ],
   "was": [
    "G1",
@@ -324,13 +337,81 @@
  {
   "id": "M7",
   "area": "Machines and joints",
-  "status": "WATCH",
-  "verified": "2026-12-25",
-  "req": "The pressurised tanks the narrator speaks of are drawn, if that makes the pipe break clearer.",
-  "check": "A trial, off by default: Settings, Pressurised tanks, or ?tanks in the address. The same second without and with them. The owner decides whether they stay.",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "The pressurised tanks the narrator speaks of are drawn, in both stations and for everyone.",
+  "check": "The owner decided on 2026-12-27: what is spoken of is shown, and these tanks are a key part of the safety. Cut open with their pipe and valve; the label counts the water down as it is pushed in.",
   "proof": [
-   "tanks-off",
-   "tanks-on"
+   "tanks"
+  ],
+  "was": []
+ },
+ {
+  "id": "M8",
+  "area": "Machines and joints",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "What the narrator names is there to be seen when it is named.",
+  "check": "The pump on the boiler’s own steam, the drain in the floor and its blocked strainer, the fire engine and its hose, the weeds at the intake, the lid of the Soviet reactor, the vents, and the sea water running down to the engines.",
+  "proof": [
+   "steampump",
+   "drain",
+   "clog",
+   "hose",
+   "weeds",
+   "lid",
+   "vents",
+   "pours"
+  ],
+  "was": []
+ },
+ {
+  "id": "M9",
+  "area": "Machines and joints",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "It can be seen how the roof tank reaches the steel shell.",
+  "check": "Two pipes, cut open like all others, each with a valve that power holds shut. They end over the crown of the shell.",
+  "proof": [
+   "roofpipes"
+  ],
+  "was": []
+ },
+ {
+  "id": "M10",
+  "area": "Machines and joints",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "It is clear why the steam that turns to water ends in the pool and not all over the reactor.",
+  "check": "It turns to water on the inner steel shell, clings to it and runs down; a gutter round the shell catches it and a spout leads it to the pool. The concrete stays dry and says so.",
+  "proof": [
+   "gutter",
+   "rain"
+  ],
+  "was": []
+ },
+ {
+  "id": "M11",
+  "area": "Machines and joints",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "The air gap reads: air down on the outside, round the end of a thin guide, up along the steel.",
+  "check": "The gap has air down to its floor, no black void; the guide is open at the inlet, closed over the turn, and has a name in the roof view.",
+  "proof": [
+   "gap",
+   "inlet"
+  ],
+  "was": []
+ },
+ {
+  "id": "M12",
+  "area": "Machines and joints",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "A cable leads to something or is not there.",
+  "check": "The passive station has no emergency pump, so no cable goes to one.",
+  "proof": [
+   "cables"
   ],
   "was": []
  },
@@ -338,9 +419,9 @@
   "id": "A1",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-27",
   "req": "The wave comes from the horizon, climbs the quay, floods the engines, and is gone when the words say so.",
-  "check": "Shallow water solved over the real ground. It runs through the inlet and past the cut, floods the engines and is gone when the words say so; the engine room stays full, as it did at Fukushima.",
+  "check": "Shallow water solved over the real ground. It runs through the inlet and past the cut, floods the engines and is gone when the words say so; the engine room stays full, as it did at Fukushima. The same second of the accident always shows the same water, at any pace and after any jump.",
   "proof": [
    "wave",
    "flood",
@@ -370,11 +451,12 @@
   "id": "A3",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-27",
   "req": "After a meltdown the damage can be seen in the reactor and in the building.",
-  "check": "Glowing debris, a hole through the vessel, a pool of melt on the concrete.",
+  "check": "A heap of broken, glowing fuel on the stumps of the rods, dark crust with glowing cracks under water, a hole through the vessel, a pool of melt on the concrete.",
   "proof": [
-   "melt"
+   "melt",
+   "heap"
   ],
   "was": [
    "SPECS-3.8",
@@ -428,9 +510,9 @@
   "id": "A7",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-27",
   "req": "A fire that burns the cables shows fire and smoke where it burns.",
-  "check": "Flames in the cable room of both stations.",
+  "check": "Flames in the cable room of both stations. They start in one place and eat their way along the trays, smoke hangs under the ceiling, the trays stay black; where the story burns the batteries, they burn.",
   "proof": [
    "fire"
   ],
@@ -440,9 +522,9 @@
   "id": "A8",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-27",
   "req": "The cracked pool leaks where it is cracked, and the level falls.",
-  "check": "Water runs from the pool wall; the label counts the pool down.",
+  "check": "Water spurts from the torn wall of the pool, falls and stands on the floor; the label counts the pool down.",
   "proof": [
    "crack"
   ],
@@ -962,6 +1044,16 @@
   "req": "A beautiful voice tells the story.",
   "check": "151 lines in English and 151 in French, recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. Every line was played to a small speech recogniser: the English came back right, the French with the spelling slips of a weak recogniser and no wrong or missing line. The gate checks that voice and film keep time. The owner has not listened to the French.",
   "proof": []
+ },
+ {
+  "id": "N4",
+  "area": "Sound",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "The voice never says a word twice, even when the computer stumbles.",
+  "check": "Heard by the owner: \"begins to cool it cool it\". It was the page, which set the recording back when the picture had been late. It now waits for the voice instead. The gate stalls the page on purpose and listens for a jump back; the old code fails it.",
+  "proof": [],
+  "was": []
  },
  {
   "id": "Q1",

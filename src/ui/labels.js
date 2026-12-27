@@ -1,16 +1,26 @@
 // Labels in the manner of an exhibition cutaway: a name, what it is doing now, a hair line.
 import { FUEL_TOP } from '../sim/run.js';
-import { BREAKS } from '../render/breaks.js';
 import { tr } from '../i18n.js';
 export const temp = (c) => Math.round(c / (c < 400 ? 1 : 10)) * (c < 400 ? 1 : 10) + ' °C';
 const pct = (x) => Math.round(Math.max(0, Math.min(1, x)) * 100) + '%';
 const run = (n, on = 'running', off = 'stopped') => (n > 0.92 ? [on, ''] : n > 0.03 ? ['slowing down', 'warn'] : [off, 'crit']);
-const fuel = (s) =>
+// the temperature of the fuel changes many times a second: every place that says it says the same number
+const said = {};
+export const heat = (s, kind) => {
+  const t = performance.now(),
+    q = (said[kind] ||= { t: -1e9, v: 0 });
+  if (t - q.t > 350) {
+    q.t = t;
+    q.v = s.tClad;
+  }
+  return temp(q.v);
+};
+const fuel = (s, kind) =>
   s.melt > 0.5
     ? ['melted', 'crit']
     : s.melt > 0.01
       ? ['melting', 'crit']
-      : [temp(s.tClad), s.tClad > 900 ? 'crit' : s.tClad > 420 ? 'warn' : ''];
+      : [heat(s, kind), s.tClad > 900 ? 'crit' : s.tClad > 420 ? 'warn' : ''];
 // the fuel stands in the lower half of the reactor, from about 13% to 52% of its water
 const water = (s) =>
   s.level > 0.985
@@ -43,19 +53,33 @@ const engines = (s, kind) =>
               ? ['ready']
               : ['not running', 'crit'];
 const boiler = (s, kind) =>
-  s.nAux > 0.3
+  /^Living/.test(s.status)
     ? ['filled by the steam pump', 'warn']
     : s.sgLevel > 0.45
       ? kind === 'passive' && s.qPool > 0.02
         ? ['not needed now']
         : /^(Full|Low)/.test(s.status)
           ? ['turns heat into steam']
-          : s.level < FUEL_TOP || s.melt > 0.05
+          : s.level < FUEL_TOP || (s.melt > 0.05 && s.qAux < 0.02)
             ? ['cools nothing now']
             : ['takes the leftover heat']
-      : s.sgLevel > 0.06
-        ? ['drying out', 'warn']
-        : ['dry', 'crit'];
+      : calm(s, kind)
+        ? ['not needed now']
+        : s.sgLevel > 0.06
+          ? ['drying out', 'warn']
+          : ['dry', 'crit'];
+// the pump on the boiler's own steam: it needs no power line, but its valves hang on the batteries
+const backup = (s) => s.nAux > 0.05 && s.ac;
+const steampump = (s) =>
+  backup(s)
+    ? null
+    : s.nAux > 0.05
+      ? ['driven by the boiler’s own steam', 'ok']
+      : s.ac
+        ? ['ready']
+        : s.dc
+          ? ['waiting']
+          : ['stopped: no batteries', 'crit'];
 // in the passive station a machine that stands still is no bad news once the pool has taken over
 const calm = (s, kind) => kind === 'passive' && (s.qPool > 0.02 || s.valveDrain > 0.5);
 const condenser = (s, kind) =>
@@ -73,16 +97,19 @@ const spare = (s) =>
       ? ['pumped in', 'ok']
       : s.status === 'Losing water' || s.level < 0.9
         ? ['turned down to a trickle', 'crit']
-        : ['waiting', '']
+        : ['tops the reactor up', 'ok']
     : s.tank < 0.05
       ? ['used up', 'warn']
-      : s.ac
-        ? [pct(s.tank)]
-        : ['no pump to move it', 'crit'];
+      : s.nAux > 0.05 && s.qSea < 0.1 && !(s.hose > 0)
+        ? ['goes to the boiler, ' + pct(s.tank) + ' left']
+        : s.ac
+          ? [pct(s.tank)]
+          : ['no pump to move it', 'crit'];
 /** The emergency pump has power and is wanted, and yet it stands still: choked, or its cables have burnt. */
 export const failed = (s) => s.ac && s.nInject < 0.1 && /^(Nothing|Losing|Fuel|Melted through)/.test(s.status);
 const mainpump = (s, kind) => (calm(s, kind) ? ['not needed'] : run(s.nPrimary));
-let torn = 0, // when the passive station's pool pipe broke
+let burnt = {}, // when the batteries burnt, by station
+  torn = 0, // when the passive station's pool pipe broke
   hurt = {}, // when the engines were wrecked, by station
   now = 0,
   drop = null; // the drop the tour follows
@@ -94,7 +121,7 @@ const pipe = (s) =>
       ? ['done: the pool falls in']
       : s.valvePool > 0.5
         ? ['stopped: the pool is too low', 'warn']
-        : ['full, valve shut'];
+        : ['full, waiting'];
 const pool = (s) =>
   s.pool < 0.04
     ? ['empty', s.level > FUEL_TOP ? 'warn' : 'crit']
@@ -113,12 +140,19 @@ const roof = (s) =>
     : s.roofTank < 0.03
       ? ['empty', 'warn']
       : ['waiting'];
+const roofvalve = (s) => (s.qFilm > 0.01 || s.roofTank < 0.02 ? ['open, by itself'] : ['shut, opens without power']);
 // the depth at which the model stops the engines
 export const flood = (s) => s.flood > 0.12;
-let tanks = false;
-const accum = (s) =>
-  !tanks ? null : s.accum > 0.97 ? ['full, waiting'] : s.accum > 0.03 ? ['pushes its water in', 'ok'] : ['has done its work'];
-export const showTanks = (v) => (tanks = v);
+const press = (s) =>
+  s.qPress > 0.004
+    ? ['pushes its water in', 'ok']
+    : s.press > 0.97
+      ? ['full, waiting']
+      : s.press > 0.03
+        ? [pct(s.press) + ' left']
+        : ['has done its work'];
+// they melt with the fuel
+const rods = (s) => (s.melt > 0.45 ? null : s.rods > 0.5 ? ['in: reaction stopped'] : ['out']);
 const A = 'a',
   P = 'p',
   B = 'ap';
@@ -133,7 +167,8 @@ const L = [
     [60, 41.2],
     'mid',
     'Boiler',
-    (s) => (s.sgLevel > 0.45 ? [''] : s.sgLevel > 0.06 ? ['drying out', 'warn'] : ['dry', 'crit']),
+    (s, kind) =>
+      s.sgLevel > 0.45 ? [''] : calm(s, kind) ? ['not needed now'] : s.sgLevel > 0.06 ? ['drying out', 'warn'] : ['dry', 'crit'],
   ],
   [
     'station',
@@ -150,7 +185,7 @@ const L = [
   ['station', 'p', [81, 57.5], [94.5, 59.5], 'start', 'Roof tank', roof],
   ['station', 'a', [88, 0.5], [90, -12.4], 'mid', 'Spare water', spare],
 
-  ['reactor', B, [74.5, 8], [66.4, 1.2], 'mid', 'Fuel', fuel],
+  ['reactor', B, [74.5, 5], [74.5, -2.6], 'mid', 'Fuel', fuel],
   ['reactor', B, [60, 38.4], [60, 40.4], 'mid', 'Boiler', boiler],
   ['reactor needs', B, [67.9, 3.6], [67, -3.2], 'mid', 'Main pump', mainpump],
   [
@@ -167,9 +202,65 @@ const L = [
           ? ['open, so the pool can fall in', 'ok']
           : ['open: water escapes', 'crit'],
   ],
-  ['reactor', B, [75.3, 26], [75.3, 33], 'mid', 'Control rods', (s) => (s.rods > 0.5 ? ['in: reaction stopped'] : ['out'])],
+  ['reactor', B, [75.3, 26], [75.3, 33], 'mid', 'Control rods', rods],
+  [
+    'reactor station',
+    A,
+    [94, 33],
+    [99, 37],
+    'start',
+    'Vent',
+    (s) => (s.qVent > 0.01 ? ['open: radioactive steam out', 'crit'] : null),
+  ],
+  [
+    'reactor',
+    A,
+    [84, -5],
+    [87.6, -7.6],
+    'start',
+    'Floor drain',
+    (s) =>
+      s.sump < 0.03 || s.tank > 0.09
+        ? null
+        : failed(s)
+          ? ['clogged with torn insulation', 'crit']
+          : s.nInject > 0.3
+            ? ['the pump drinks from it', 'ok']
+            : null,
+  ],
+  [
+    'power engine',
+    B,
+    [46.9, 29],
+    [50.5, 32.4],
+    'start',
+    'Steam vent',
+    (s) => (s.qSky > 0.0005 ? ['lets the boiler’s steam out', 'warn'] : null),
+  ],
+  ['engine', A, [44.05, 12.6], [41.4, 9.2], 'mid', 'Steam pump', steampump],
+  [
+    'engine spend station',
+    A,
+    [44.05, 12.6],
+    [41.4, 9.2],
+    'mid',
+    'Backup pump',
+    (s) => (backup(s) ? ['running, fills the boiler', 'ok'] : null),
+  ],
+  ['engine', B, [60, 26], [60, 40.4], 'mid', 'Boiler', boiler],
+  ['hose reactor', A, [100, 2.4], [100, 6.4], 'mid', 'Fire engine', (s) => (s.hose > 0 ? ['fills the tank', 'ok'] : null)],
+  ['hose', A, [87.6, 4], [84, 9.6], 'mid', 'Spare water', spare],
   ['reactor', 'p', [87, 32.6], [86.4, 37.4], 'mid', 'Water pool', pool],
-  ['reactor', 'p', [80.6, 22], [77.2, 37.4], 'mid', 'Hot water rises', (s) => (s.qPool > 0.02 ? ['by itself', 'ok'] : pipe(s))],
+  [
+    'reactor',
+    'p',
+    [80.6, 22],
+    [77.2, 37.4],
+    'mid',
+    'Hot water rises',
+    // once the pool has fallen in there is nothing left in this pipe
+    (s) => (s.valveDrain > 0.5 ? null : s.qPool > 0.02 ? ['by itself', 'ok'] : pipe(s)),
+  ],
   [
     'reactor',
     'p',
@@ -177,7 +268,7 @@ const L = [
     [96.5, 9],
     'start',
     'Cool water sinks',
-    (s) => (s.qPool > 0.02 ? ['no pump needed', 'ok'] : pipe(s)),
+    (s) => (s.valveDrain > 0.5 ? null : s.qPool > 0.02 ? ['no pump needed', 'ok'] : pipe(s)),
   ],
   [
     'reactor roof',
@@ -199,9 +290,18 @@ const L = [
   ],
   ['passive', 'p', [85.6, 32], [97.5, 35], 'start', 'Water pool', pool],
   ['passive', 'p', [81, 57.5], [94.5, 61], 'start', 'Roof tank', roof],
-  ['passive', 'p', [71, 47.2], [71, 42.6], 'mid', 'Steel shell', () => ['turns steam back to water']],
-  ['passive', 'p', [74.5, 8], [66.4, 1.2], 'mid', 'Fuel', fuel],
-  ['reactor', 'a', [87.6, 5], [87.4, 11.5], 'mid', 'Spare water', spare],
+  ['passive', 'p', [66, 46.9], [66, 42.8], 'mid', 'Steel shell', () => ['turns steam back to water']],
+  [
+    'passive',
+    'p',
+    [88.3, 36],
+    [97.5, 38.6],
+    'start',
+    'Gutter',
+    (s) => (s.qRain > 0.005 ? ['leads the water home', 'ok'] : ['waiting']),
+  ],
+  ['passive', 'p', [74.5, 5], [74.5, -2.6], 'mid', 'Fuel', fuel],
+  ['reactor', 'a', [87.6, 4], [87.4, 8.2], 'mid', 'Spare water', spare],
   [
     'reactor',
     'a',
@@ -223,8 +323,9 @@ const L = [
 
   ['core', B, [76.4, 7], [85.2, 5.6], 'mid', 'Fuel', fuel],
   ['core', B, [77.5, 11.6], [85.4, 11.6], 'mid', 'Top of the fuel', (s) => (s.level < 0.9 && s.melt < 0.3 ? [''] : null)],
-  ['core', B, [73.2, 15.4], [66, 24.4], 'mid', 'Control rods', (s) => (s.rods > 0.5 ? ['in: reaction stopped'] : ['out'])],
-  ['core', B, [78, 'level'], [85.6, 20.2], 'mid', 'Water', water],
+  ['core', B, [73.2, 15.4], [66, 24.4], 'mid', 'Control rods', rods],
+  ['core', A, [78, 'level'], [83.4, 25.4], 'mid', 'Water', water], // clear of the pressurised tank
+  ['core', P, [78, 'level'], [85.6, 20.2], 'mid', 'Water', water],
   [
     'core',
     B,
@@ -289,17 +390,32 @@ const L = [
     'mid',
     'Batteries',
     (s, kind) =>
-      flood(s)
+      now >= burnt[kind]
         ? kind === 'passive'
-          ? ['others stand upstairs']
-          : s.battery > 0.02
-            ? ['drowning', 'warn']
-            : ['under water', 'crit']
-        : s.battery > 0.02
-          ? [pct(s.battery), s.battery < 0.3 ? 'warn' : '']
-          : ['flat', 'crit'],
+          ? ['burnt, not needed']
+          : ['burnt', 'crit']
+        : kind === 'passive' && s.battery <= 0.02
+          ? ['gone, not needed']
+          : flood(s)
+            ? kind === 'passive'
+              ? ['others still work']
+              : s.battery > 0.02
+                ? ['drowning', 'warn']
+                : ['under water', 'crit']
+            : s.battery > 0.02
+              ? [pct(s.battery), s.battery < 0.3 ? 'warn' : '']
+              : ['flat', 'crit'],
   ],
-  ['backup', B, [18.6, -12.4], [19, -8.4], 'start', 'Sea pump', (s, kind) => (calm(s, kind) ? ['not needed'] : run(s.nSea))],
+  [
+    'backup',
+    B,
+    [18.6, -12.4],
+    [19, -8.4],
+    'start',
+    'Sea pump',
+    // after the stop it turns at less than half speed: that is all the leftover heat needs
+    (s, kind) => (calm(s, kind) ? ['not needed'] : s.ac && s.qSea > 0.3 ? ['running'] : run(s.nSea)),
+  ],
   ['backup', B, [33, 5], [33, 12.2], 'mid', 'Condenser', condenser],
 
   [
@@ -321,17 +437,29 @@ const L = [
     'passive',
     'p',
     () => [drop.x, drop.y],
-    () => [drop.x + (drop.x > 71 ? 11 : -11), drop.y - 4],
+    () => [drop.x - 12, drop.y + 1.6],
     'mid',
     'One drop of water',
     () => ({ steam: ['rises as steam', ''], rain: ['turns to rain', 'ok'] })[drop?.part],
   ],
   ['drop', 'p', [87, 32.6], [86.4, 37.4], 'mid', 'Water pool', pool],
-  ['reactor', A, [86.9, 16], [86.9, 20.4], 'mid', 'Pressurised tank', accum],
-  ['reactor', P, [87, 0], [96.5, 0.4], 'start', 'Pressurised tank', accum],
+  ['reactor', A, [86.9, 17.5], [86.9, 24.4], 'mid', 'Pressurised tank', press],
+  ['reactor', P, [86.6, 2], [96.5, 1.4], 'start', 'Pressurised tank', press],
   ['roof', 'p', [81, 57], [90, 63.4], 'mid', 'Roof tank', roof],
   ['roof', 'p', [71, 59], [62, 63.4], 'mid', 'Warm air out', (s) => (s.qAir > 0.03 ? ['rises by itself', 'ok'] : [''])],
   ['roof', 'p', [92.6, 40], [93, 47], 'mid', 'Cool air in', () => ['']],
+  ['roof', 'p', [74.9, 49.4], [82, 45.2], 'mid', 'Roof valve', roofvalve],
+  ['roof', 'p', [51.6, 34], [47.4, 45], 'mid', 'Air guide', () => ['cool air down, warm air up']],
+  ['roof', 'p', [49.8, 31], [44.6, 34], 'mid', 'Concrete wall', () => ['protects the steel, stays dry']],
+  [
+    'roof',
+    'p',
+    [88.3, 36],
+    [96, 34],
+    'start',
+    'Gutter',
+    (s) => (s.qRain > 0.005 ? ['leads the water back to the pool', 'ok'] : ['waiting']),
+  ],
   [
     'roof',
     'p',
@@ -339,7 +467,7 @@ const L = [
     [71, 44.4],
     'mid',
     'Steel shell',
-    (s) => (s.ctmtSteam > 0.03 ? ['steam turns back to water', 'ok'] : ['']),
+    (s) => (s.qRain > 0.005 || s.ctmtSteam > 0.03 ? ['steam turns to water on its cold inside', 'ok'] : ['cold']),
   ],
   [
     'roof',
@@ -357,13 +485,12 @@ const L = [
             ? ['pressure rising', 'warn']
             : ['closed'],
   ],
-  ['roof', 'a', [95, 58], [90, 63], 'mid', 'Vent stack', () => ['']],
   ['site', B, [71, 52], [71, 63], 'mid', 'Reactor building', (s) => (s.explosionT >= 0 ? ['blown open', 'crit'] : [''])],
   ['site', B, [34, 27], [34, 38], 'mid', 'Turbine hall', () => ['']],
 ];
 
 const VIEW = { blast: 'station' },
-  ALSO = { needs: 'backup', steamline: 'reactor' };
+  ALSO = { needs: 'backup', steamline: 'reactor', floor: 'reactor', spend: 'reactor' };
 const NS = 'http://www.w3.org/2000/svg',
   SIDE = { mid: 0, start: 1 },
   GAP = 4;
@@ -379,14 +506,15 @@ export class Labels {
     this.svg = svg;
     for (const l of L) for (const k of l[1]) this.add(l, k);
   }
-  /** What the visitor broke says so itself. */
-  broke(list, name, snap = 0, wrecks = {}) {
+  /** What the visitor broke says so itself. where: the place of each break in the drawing. */
+  broke(where, list, name, snap = 0, wrecks = {}, fires = {}) {
     hurt = wrecks;
+    burnt = fires;
     for (const l of this.list) if (l.own) for (const e of [l.e, l.p, l.c]) e.remove();
     this.list = this.list.filter((l) => !l.own);
     torn = list.find((b) => b.pipe === 'pool' && b.unit === 'passive')?.t || snap;
     for (const b of list) {
-      const [u, y] = BREAKS[b.pipe];
+      const [u, y] = where[b.pipe];
       this.add(['*', '', [u, y], [u - 1, y + 7], 'mid', 'You broke this', () => [name(b.pipe), 'crit']], b.unit[0], b.t);
     }
   }
@@ -506,12 +634,17 @@ export class Labels {
       y1 = y0 + v.px[3];
     if (b.x < x0 - 30 || b.x > x1 + 30 || b.y < y0 || b.y > y1 || a.x < x0 - 40 || a.x > x1 + 40 || a.y < y0 || a.y > y1)
       return false;
+    // nor does a line cross the words to reach something that lies under them
+    if (rig.words.some((q) => q.fixed < 0 && a.x > q.x && a.x < q.x + q.w && a.y > q.y && a.y < q.y + q.h) || a.y > rig.foot)
+      return false;
     if (!l.w) {
       l.w = l.e.offsetWidth;
       l.h = l.e.offsetHeight;
     }
     l.x = Math.max(x0, Math.min(x1 - l.w, l.side > 0 ? b.x : l.side < 0 ? b.x - l.w : b.x - l.w / 2));
     l.y = b.y - l.h / 2;
+    // the names of what runs down outside the steel stand outside it, or nowhere: on a phone they would hide the pool
+    if (at[0] > 89 && l.side && l.x < a.x && l.x + l.w > a.x) return false;
     return true;
   }
 

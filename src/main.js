@@ -1,8 +1,9 @@
 // Puts the page together: the world, the player, the words and the controls.
 import { World } from './render/world.js';
+import { BREAKS } from './render/breaks.js';
 import { Rig, VIEWS } from './view/rig.js';
 import { Player, SCENARIOS } from './player.js';
-import { Labels, follow, showTanks } from './ui/labels.js';
+import { Labels, follow } from './ui/labels.js';
 import { Tape } from './ui/tape.js';
 import { Panels, ICON, PIPE } from './ui/panels.js';
 import { Controls } from './ui/controls.js';
@@ -62,11 +63,6 @@ const aim = () => {
   panels.sync();
 };
 app.aim = aim;
-/** The pressurised tanks are drawn on trial. */
-app.tanks = (on) => {
-  world.extras.tanks = on;
-  showTanks(on);
-};
 /** The visitor takes the camera. A film waits meanwhile; play or "Follow the story" goes on with it. */
 app.own = () => {
   app.auto = false;
@@ -194,14 +190,20 @@ player.on.beat = (b) => {
 player.on.load = () => {
   panels.timeline();
   const E = player.run.events,
-    hurt = (u) => E.find((e) => /wreck/.test(e.text) && (e.unit === u || e.unit === 'both'))?.t ?? 1e12;
-  labels.broke(player.breaks, (k) => PIPE[k][0], E.find((e) => e.id === 'poolSnap')?.t, {
-    active: hurt('active'),
-    passive: hurt('passive'),
-  });
+    // the earth shakes under both, whoever the diary speaks of
+    hurt = E.find((e) => /wreck/.test(e.text))?.t ?? 1e12,
+    burnt = (u) => E.find((e) => e.id === 'batteryFire' && (e.unit === u || e.unit === 'both'))?.t ?? 1e12;
+  labels.broke(
+    BREAKS,
+    player.breaks,
+    (k) => PIPE[k][0],
+    E.find((e) => e.id === 'poolSnap')?.t,
+    { active: hurt, passive: hurt },
+    { active: burnt('active'), passive: burnt('passive') },
+  );
   world.restart(player.run, player.t);
 };
-player.on.seek = (was) => world.seek(player.run, player.t, was);
+player.on.seek = () => world.seek(player.run, player.t);
 player.on.play = () => panels.sync();
 player.on.end = () => {
   panels.sync();
@@ -343,7 +345,6 @@ async function begin() {
     throw e;
   }
   player.takes = await takes;
-  app.tanks(Q.has('tanks'));
   player.load(player.id);
   app.ready = true;
   panels.pads(rig);

@@ -5,9 +5,12 @@ import * as THREE from 'three';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const MAX = 420,
   GAP = 3.6;
-const VERT = `in vec4 at; in float al; uniform float uPx; uniform vec3 uCam; out vec2 vQ; out float vA;
-void main() { vQ = position.xy * 2.; vA = al; float d = length(uCam - vec3(at.xy, 0.)), s = clamp(d * uPx * mix(7., 10., al), .34, 1.9); vec2 t = at.zw, q = vQ * s; vec3 w = vec3(at.xy + t * q.x + vec2(-t.y, t.x) * q.y, .14); gl_Position = al < .02 ? vec4(9.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`;
-const FRAG = `precision highp float; in vec2 vQ; in float vA; out vec4 o; void main() { float d = abs(vQ.x + abs(vQ.y) * .85 - .38), e = max(d - .15, abs(vQ.y) - .72), w = fwidth(e) + .02, k = 1. - smoothstep(-w, w, e), s = 1. - smoothstep(.0, .24, e); o = vec4(vec3(k) * vA, max(k, s * .5) * vA); }`;
+// al: how bright, how deep behind the cut, and what flows: 0 water, 1 air, 2 steam, 3 drops
+const VERT = `in vec4 at; in vec3 al; uniform float uPx; uniform vec3 uCam; out vec2 vQ; out float vA, vK;
+void main() { vQ = position.xy * 2.; vA = al.x; vK = al.z; float d = length(uCam - vec3(at.xy, al.y)), s = clamp(d * uPx * mix(7., 10., al.x), .34, 1.9) * (al.z > 2.5 ? .8 : 1.); vec2 t = at.zw, q = vQ * s; vec3 w = vec3(at.xy + t * q.x + vec2(-t.y, t.x) * q.y, al.y); gl_Position = al.x < .02 ? vec4(9.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+const FRAG = `precision highp float; in vec2 vQ; in float vA, vK; out vec4 o; float chev(vec2 q, float at, float th, float wide) { return max(abs(q.x + abs(q.y) * .85 - at) - th, abs(q.y) - wide); }
+void main() { float e; vec3 c = vec3(1.); if (vK < .5) e = chev(vQ, .38, .15, .72); else if (vK < 1.5) { e = min(chev(vQ, .62, .055, .6), min(chev(vQ, .28, .055, .6), chev(vQ, -.06, .055, .6))); c = vec3(1., .90, .72); } else if (vK < 2.5) { e = chev(vQ, .38, .09, .72); c = vec3(.86, .90, .94); } else { vec2 q = vQ - vec2(.22, 0.); float a = clamp(-q.x / 1.0, 0., 1.); e = length(vec2(q.x + a * .9, q.y)) - .36 * (1. - a); c = vec3(.62, .87, 1.); }
+  float w = fwidth(e) + .02, k = 1. - smoothstep(-w, w, e), s = 1. - smoothstep(.0, .24, e); o = vec4(c * k * vA, max(k, s * .5) * vA); }`;
 
 const arc = (cx, cy, r, a0, a1, n = 10) =>
   Array.from({ length: n + 1 }, (_, i) => {
@@ -68,50 +71,113 @@ export function circuits(D, kind) {
     // tank water, out of its two pipes and down the outside of the shell
     for (const s of [1, -1])
       C['film' + (s > 0 ? 1 : 2)] = [
-        [c + s * 6.4, 52.4],
-        [c + s * 6.4, 50.6],
-        [c + s * 5.2, 48.4],
-        ...dome(18.75, 11.0, Math.acos(0.3), 0, s),
-        [c + s * 18.75, 33],
+        [c + s * 5.9, 53.6],
+        [c + s * 5.9, 50.1],
+        [c + s * 5.2, 49.35],
+        [c + s * 2.3, 49.35],
+        [c + s * 1.6, 48.7],
+        ...dome(18.75, 11.0, Math.acos(0.11), 0.3, s),
       ];
-    // outside air: in under the eaves; then up along the shell, over its crown and out at the top
-    for (const s of [1, -1]) {
+    // outside air: in under the eaves, down behind the air guide, round its lower end, up along the hot steel
+    // and out at the top
+    for (const s of [1, -1])
       C['air' + (s > 0 ? 1 : 2)] = [
-        [c + s * 26, 40.2],
+        [c + s * 26, 40.1],
         [c + s * 21.4, 40.0],
-        [c + s * 20, 37.4],
-        [c + s * 19.95, 33],
+        [c + s * 20.1, 38.8],
+        [c + s * 19.95, 36],
+        [c + s * 19.95, 0.6],
+        [c + s * 19.8, -1.2],
+        [c + s * 19.1, -1.2],
+        [c + s * 18.92, 0.6],
+        [c + s * 18.92, 36],
+        ...dome(19.3, 12.2, 0.05, 1.05, s),
+        [c + s * 7.4, 48.9],
+        [c + s * 4.4, 50.9],
+        [c + s * 1.9, 53.4],
+        [c + s * 1.6, 61],
       ];
-      C['air' + (s > 0 ? 3 : 4)] = [
-        [c + s * 19.2, 0.5],
-        [c + s * 19.2, 36],
-        ...dome(19.4, 13.2, 0.12, PI / 2 - 0.22, s),
-        [c + s * 1.6, 53.4],
-        [c + s * 1.4, 61],
-      ];
-    }
-    // the indoor weather: steam up from the pool, rain down the inside of the shell, back into the pool
-    C.rain = [[84.6, 32.4], [83.6, 36], [80.6, 41], [79.6, 44.2], ...dome(17.5, 9.8, 1.0, 0, 1), [88.2, 34.8], [87.2, 31.6]];
-  } else C.inject = [...P.inject, [77.6, 8.2], [77.4, 5.6], [76.2, 3], [74.5, 3.6]];
+    // the indoor weather: steam up from the pool, water down the inside of the shell into the gutter, and through
+    // its spout back into the pool
+    C.rain = [
+      [84.6, 32.4],
+      [83.6, 36],
+      [80.6, 41],
+      [79.6, 44.2],
+      ...dome(17.5, 9.8, 1.0, 0.2, 1),
+      [88.4, 38.4],
+      [88.3, 37.4],
+      [88.3, 32],
+    ];
+    C.rain2 = [[83.4, 33.6], [77, 39.6], [70, 43.2], [64, 44.6], ...dome(17.5, 9.8, 1.1, 0.2, -1), [53.6, 38.5]];
+  } else {
+    const into = [
+      [77.6, 8.2],
+      [77.4, 5.6],
+      [76.2, 3],
+      [74.5, 3.6],
+    ];
+    C.inject = [...P.inject, ...into];
+    // out of the sump in the floor, once the tank is empty
+    C.floor = [[84.9, -5.3], [84.9, -2.9], [84.4, -2.3], ...P.inject.slice(1), ...into];
+    // the pump on the boiler's own steam: steam down to its turbine, water from the spare tank to the boiler's pipe
+    C.pumpsteam = [
+      [44.05, 23.0],
+      [44.05, 13.6],
+    ];
+    // (nothing is drawn where the pipe goes through the walls and the ground)
+    C.pumpwater = [
+      [86, -3.1],
+      [51.8, -3.1],
+    ];
+    C.pumpwater2 = [
+      [46.5, 0.4],
+      [46.5, 11.6],
+    ];
+    C.pumpout = [
+      [46.5, 13.2],
+      [46.5, 17.2],
+      [45.6, 17.2],
+    ];
+    C.pumpfeed = [[45.4, 17.4], [45.4, 18.4], [46, 18.9], ...P.feed.slice(-1), [57.0, 18.4], [57.0, 17.6]];
+    C.fill = [...P.fill];
+  }
+  C.vent = [...P.vent];
+  C.press = [...P.pressline, [77.6, P.pressline[P.pressline.length - 1][1] - 1], [76.2, 2.6], [74.5, 3.6]];
   return C;
 }
 /** How strongly each circuit flows (0: still) and how fast its arrows ride, metres a second. */
+const own = (s) => (s.nAux > 0.05 && !s.ac ? 1 : 0),
+  aux = (s) => (s.nAux > 0.05 && s.qSea < 0.1 ? 1 : 0);
 const FLOW = {
+  floor: (s) => [s.tank < 0.09 ? s.qInject * 3 : 0, 3],
+  pumpsteam: (s) => [own(s), 5],
+  pumpwater: (s) => [aux(s), 4],
+  pumpwater2: (s) => [aux(s), 4],
+  pumpout: (s) => [aux(s), 3],
+  pumpfeed: (s) => [aux(s), 3],
+  fill: (s) => [s.hose || 0, 3],
+  vent: (s) => [s.qSky * 30, 5],
   loop: (s) => [s.qPrimary, 2.2 + 5 * s.qPrimary],
   steam: (s) => [s.qSteam * 1.5, 3 + 7 * s.qSteam],
   feed: (s) => [s.qFeed * 2, 1.5 + 5 * s.qFeed],
   sea: (s) => [s.qSea, 1.5 + 5 * s.qSea],
   pool: (s) => [s.qPool * 5, 2.6 + 2 * s.qPool],
   drain: (s) => [s.qDrain * 3, 2.4],
-  inject: (s) => [Math.max(s.qInject * 3, s.nInject * 0.5), 3],
+  inject: (s) => [s.tank < 0.09 ? 0 : Math.max(s.qInject * 3, s.nInject * 0.5), 3],
   film1: (s) => [s.qFilm * 4, 3.4],
   film2: (s) => [s.qFilm * 4, 3.4],
   air1: (s) => [(s.qAir - 0.52) * 5, 3.6],
   air2: (s) => [(s.qAir - 0.52) * 5, 3.6],
-  air3: (s) => [(s.qAir - 0.52) * 5, 3.6],
-  air4: (s) => [(s.qAir - 0.52) * 5, 3.6],
   rain: (s) => [s.qRain * 3, 2.6],
+  rain2: (s) => [s.qRain * 3, 2.6],
+  press: (s) => [s.qPress * 6, 3],
 };
+
+// what flows, how deep behind the cut it does, and how far apart its marks ride
+const KIND = { air: 1, steam: 2, vent: 2, pumpsteam: 2, rain: 3, film: 3 },
+  DEEP = { pumpsteam: -2.6, pumpwater: -5.9, pumpout: -2.6 },
+  WIDE = { air: 2.4, rain: 1.5, film: 1.5 };
 
 export class Arrows {
   constructor(unit, shared, scene, D) {
@@ -121,10 +187,23 @@ export class Arrows {
     this.list = Object.entries(circuits(D, unit.kind)).map(([name, pts]) => {
       const L = [0];
       for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      return { name, pts, L, len: L[L.length - 1], x: 0, a: 0, flow: FLOW[name] };
+      const id = name.replace(/\d$/, '');
+      return {
+        name,
+        id,
+        pts,
+        L,
+        len: L[L.length - 1],
+        x: 0,
+        a: 0,
+        flow: FLOW[name],
+        kind: KIND[id] || 0,
+        z: DEEP[id] || 0.14,
+        gap: GAP * (WIDE[id] || 1),
+      };
     });
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
-    this.al = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1).setUsage(THREE.DynamicDrawUsage);
+    this.al = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3).setUsage(THREE.DynamicDrawUsage);
     const g = new THREE.InstancedBufferGeometry(),
       q = new THREE.PlaneGeometry(1, 1);
     g.index = q.index;
@@ -165,13 +244,14 @@ export class Arrows {
       odd = clamp((0.115 - mpp) / 0.03);
     for (const c of this.list) {
       const [q, v] = c.flow(s),
-        hi = this.hi.has(c.name.replace(/\d$/, '')),
+        hi = this.hi.has(c.id) || (/^pump/.test(c.id) && this.hi.has('pump')) || (c.id === 'floor' && this.hi.has('inject')),
+        G = c.gap,
         want = this.on ? clamp(q * 3) * (hi ? 1 : some ? 0.2 : 0.42) : 0;
       c.a += (want - c.a) * (this.now ? 1 : 1 - Math.exp(-dt * 3));
       if (c.a < 0.02) continue;
-      c.x = (c.x + v * dt) % (2 * GAP);
+      c.x = (c.x + v * dt) % (2 * G);
       let i = 0;
-      for (let d = c.x - GAP, j = 0; d < c.len && n < MAX; d += GAP, j++) {
+      for (let d = c.x - G, j = 0; d < c.len && n < MAX; d += G, j++) {
         const w = j % 2 ? 1 : odd;
         if (d < 0 || w < 0.02) continue;
         while (i < c.L.length - 2 && c.L[i + 1] < d) i++;
@@ -184,7 +264,10 @@ export class Arrows {
         at[k + 1] = a[1] + (b[1] - a[1]) * t;
         at[k + 2] = ((b[0] - a[0]) / l) * this.sign;
         at[k + 3] = (b[1] - a[1]) / l;
-        al[n++] = c.a * w * clamp(d / 2) * clamp((c.len - d) / 2);
+        al[n * 3] = c.a * w * clamp(d / 1.5) * clamp((c.len - d) / 1.5);
+        al[n * 3 + 1] = c.z;
+        al[n * 3 + 2] = c.kind;
+        n++;
       }
     }
     this.now = false;

@@ -1,5 +1,6 @@
-// The narrator: one recording for each beat of the film. The film and the voice keep each other's time: the
-// film waits for a recording that is still on its way, and is nudged along while the voice speaks.
+// The narrator: one recording for each beat of the film. The voice sets the pace: the film waits for a recording
+// that is still on its way, and catches up with the voice after a hitch. A sentence is never wound back, unless
+// the visitor goes back in time.
 const SILENCE = 'data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgICA';
 
 export class Voice {
@@ -93,7 +94,9 @@ export class Voice {
     if (go) {
       el.muted = this.muted;
       if (el.playbackRate !== p.rate) el.playbackRate = p.rate;
-      const d = el.currentTime - off;
+      const d = el.currentTime - off,
+        jump = this.sought !== p.sought;
+      this.sought = p.sought;
       if (el.paused) {
         if (!el.ended && !this.asked) {
           if (Math.abs(d) > 0.12) el.currentTime = off;
@@ -103,8 +106,10 @@ export class Voice {
           };
           el.play().then(done, done);
         }
-      } else if (Math.abs(d) > 0.6) el.currentTime = off;
-      else p.x = Math.max(b.x0, Math.min(b.x1 - 0.05, p.x + d * Math.min(1, dt * 2)));
+      } else if (jump && Math.abs(d) > 0.12) el.currentTime = off;
+      else if (d < -0.6)
+        p.wait = true; // the voice is late: the film stands still until it has caught up
+      else p.x = Math.max(b.x0, Math.min(b.x1 - 0.05, p.x + (d > 0.6 ? d : d * Math.min(1, dt * 2))));
     } else if (!el.paused && this.id && this.ready) el.pause();
     this.talking = !!(go && !this.muted);
   }

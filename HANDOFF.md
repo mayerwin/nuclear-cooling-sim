@@ -10,15 +10,20 @@ moment the clock stops and both cores stand side by side. Every story plays like
 that, one after the other. Taking the camera pauses it. "Active", "Both" and
 "Passive" in the bar leave the film and let both clocks run.
 
-Since 2026-12-25 it speaks **English and French**, follows the browser and can be
-changed in Settings. Cards beside the story show what the cut cannot: the leftover
-heat, the lamp of 1979, the button of 1986, the land that has to be left. The city
-behind the stations is gone: one power line over the bay shows the current.
+It speaks **English and French**, follows the browser and can be changed in
+Settings. Cards beside the story show what the cut cannot: the leftover heat, the
+lamp of 1979, the button of 1986, the land that has to be left.
+
+**What the narrator names is drawn**: the pressurised tanks, the steam pump, the
+drain in the floor, the fire engine and its hose, the weeds, the burning cables, the
+lid of the reactor. Keep it so: a word with nothing in the picture is a defect.
 
 - The beats: `src/story/film.js`. The words: `src/story/narration.js` and
   `narration.fr.js`. The voice: `src/voice.js`, recorded by `tools/narrate.mjs`.
 - Languages: `src/i18n.js`, `src/lang/fr.js`. A third one needs those two files, a
   line in `LANGS`, `speak()` and `TONGUES` in `tools/narrate.mjs`.
+- What comes, goes or falls with a story (crane, lid, fire engine, weeds) is a `dyn_`
+  part of the Blender files, moved by `Extras.loose` in `src/render/extras.js`.
 - Consistency: `src/sim/audit.mjs` holds the rules of what cannot be true together.
   Add a rule when you find another.
 - What leads the eye: the chain (`src/ui/tape.js`), the light and the arrows
@@ -27,8 +32,6 @@ behind the stations is gone: one power line over the bay shows the current.
 
 The gate passes in all parts. What is not DONE in the register:
 
-- **The pressurised tanks (M7)** are a trial, off by default. The owner decides:
-  keep them on for everyone, or take `Extras` tanks, their label and the switch out.
 - **The voice (N3).** The owner has not listened to the French.
 - **Real phones (S3).** Only the emulator: layout is right, speed is unknown.
 - **Safari (S4).** Playwright's Firefox and WebKit ran the version of 2026-12-22. A
@@ -48,13 +51,14 @@ The gate passes in all parts. What is not DONE in the register:
 - The machines stand on one plane and are drawn wide. The help sheet says so.
 - The passive station's roof tank is not endless: about three days, then a hose
   fills it. After that, or without it, air alone carries most of the heat.
+- It works out every accident and every broken pipe, but not what a blow does to a
+  wall: nobody can throw something at a station and get an honest answer.
 - Speed: the graphics chip is the limit, not the processor. Halving the smoothing of
   edges or the depth of the colours would be faster and was left out: both show.
 
 ## If you continue
 
-1. Ask the owner about the tanks (M7), and whether a share button is wanted later.
-2. Show the film to someone who knows nothing of reactors, say nothing, and ask
+1. Show the film to someone who knows nothing of reactors, say nothing, and ask
    afterwards why one station held.
-3. Open it on a real phone and in a real Safari, with the sound on. Pictures a second
+2. Open it on a real phone and in a real Safari, with the sound on. Pictures a second
    are in Settings; the `low` row of `src/quality.js` is the one to adjust.

@@ -1,5 +1,6 @@
 // Every solid in the world: tiled detail textures under light baked in Cycles.
 import * as THREE from 'three';
+import { RIP } from './breaks.js';
 
 // name: [texture, metres per tile, tint, metalness, roughness, normal strength]
 const S = {
@@ -31,6 +32,8 @@ const S = {
   glass: ['steel', 2, [0.1, 0.15, 0.18], 0.2, 0.08, 0],
   lamp: ['steel', 2, [1, 1, 1], 0, 0.6, 0],
   beacon: ['steel', 2, [0.6, 0.1, 0.05], 0, 0.5, 0],
+  weed: ['grass', 1.6, [0.62, 0.78, 0.4], 0, 0.7, 1],
+  wool: ['sand', 1.1, [1.3, 1.15, 0.72], 0, 0.95, 1],
 };
 export const TEXTURES = [...new Set(Object.values(S).map((s) => s[0])), 'soil', 'cliff'];
 
@@ -61,8 +64,13 @@ const GONE = /* glsl */ `
 float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 float fb(vec2 p) { return vn(p) * .5 + vn(p * 2.03) * .25 + vn(p * 4.1) * .125 + vn(p * 8.3) * .0625; }
-bool off() { if (vP.z > uClip.x) return true; if (uBlown < .5 || vP.y < 36.95) return false; vec3 q = vec3(abs(vP.x) - 71., vP.y - 37., vP.z); return dot(q.xz, q.xz) / 380. + q.y * q.y / 166. > .995 && abs(q.x) < 23.; }
+// uBlown 1: the dome is gone; 2: the lid of the reactor as well
+bool off() { if (vP.z > uClip.x) return true; if (uBlown > 1.5 && vP.y > 17.12 && vP.y < 29.4 && vP.z > -5.5 && abs(abs(vP.x) - 74.5) < 5.35) return true; if (uBlown < .5 || vP.y < 36.95) return false; vec3 q = vec3(abs(vP.x) - 71., vP.y - 37., vP.z); return dot(q.xz, q.xz) / 380. + q.y * q.y / 166. > .995 && abs(q.x) < 23.; }
 float tear() { float t = 9.; if (uHole.z > 0.) { vec3 q = vP - vec3(uHole.xy, 0.); float r = length(q * vec3(1., 1., .8)); if (r < uHole.z + 1.5) t = r - uHole.z * (.62 + .60 * fb(vP.xy * 1.1 + 3.) + .28 * vn(vP.xy * 4.3)); } return t; }
+${RIP}
+// a crack that runs through the wall of the pool: 1 inside it
+uniform vec4 uCrack;
+float ck(float more) { if (uCrack.z <= 0.) return 0.; vec2 q = vec2(abs(vP.x), vP.y) - uCrack.xy; if (q.x < -.1 || q.x > 6.6 || abs(q.y) > 6. || (vP.z > -8. && q.x > .72)) return 0.; float w = uCrack.z * (.20 - .024 * q.x) * (.55 + .9 * vn(vec2(q.x * 9., 4.))) + more, zig = (vn(vec2(q.x * 1.7, 3.)) - .5) * 1.7 * smoothstep(.2, 1.6, q.x) + (vn(vec2(q.x * 5.5, 9.)) - .5) * .5 + (vn(vec2(q.x * 17., 5.)) - .5) * .2; float a = abs(q.y - q.x * .55 - zig) - w, b = q.x < 1.9 ? 9. : abs(q.y - 1.05 + (q.x - 1.9) * 1.1 - (vn(vec2(q.x * 4., 21.)) - .5) * .8) - w * .55; return 1. - smoothstep(-.02, .05 + more, min(a, b)); }
 `;
 // Depth alone, before any light is worked out. Then every pixel is lit once, for the surface that is seen.
 const DEPTH_V =
@@ -71,10 +79,10 @@ const DEPTH_F = 'out vec4 o; void main() { o = vec4(0.); }';
 const DEPTH_CUT =
   'uniform vec4 uClip, uHole; uniform float uBlown; in vec3 vP; out vec4 o;\n' +
   GONE +
-  'void main() { if (off() || tear() < 0.) discard; o = vec4(0.); }';
+  'void main() { if (off() || tear() < 0. || rip() < 0.) discard; o = vec4(0.); }';
 const FRAG = /* glsl */ `
 precision highp float; ${LIGHT}
-uniform sampler2D tC, tN, tC2, tN2, tC3; uniform float uTile, uMetal, uRough, uNor, uCalm; uniform vec3 uTint; uniform vec3 uLamp, uGlow, uFire, uDyn; uniform vec4 uClip; uniform float uWet; uniform vec3 uVoid; uniform float uBlown; uniform vec4 uHole;
+uniform sampler2D tC, tN, tC2, tN2, tC3; uniform float uTile, uMetal, uRough, uNor, uCalm; uniform vec3 uTint; uniform vec3 uLamp, uGlow, uFire, uDyn; uniform vec4 uClip; uniform float uWet; uniform vec3 uVoid; uniform float uBlown, uSoot; uniform vec4 uHole;
 #ifdef LM
 uniform sampler2D tDay, tAux; in vec2 vL;
 #endif
@@ -116,6 +124,11 @@ void main() {
 #endif
   vec3 R = reflect(-V, N); float nv = max(dot(N, V), .02), fr = pow(1. - nv, 5.); vec3 F0 = mix(vec3(.04), alb, uMetal); vec4 r4 = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(r4.x * r4.x, exp2(-9.28 * nv)) * r4.x + r4.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r4.zw; vec3 Fe = F0 * ab.x + ab.y;
   if (torn < .5) { alb *= mix(.35, 1., smoothstep(0., .5, torn)); }
+  if (uSoot > 0.) { vec3 q = vec3(abs(vP.x), vP.yz); if (q.x > 28.5 && q.x < 45.5 && q.y < -1.1 && q.y > -8.3) { float s = smoothstep(-7.2, -2.4, q.y + 1.6 * (fb(q.xy * .8) - .5)), k = q.y > -3.4 && q.z > -1.7 && q.x < 43.2 ? 1. : .85 * s; float so = min(uSoot, 1.); alb *= 1. - .94 * k * so; rough = mix(rough, 1., k * so); Fe *= 1. - .85 * k * so; if (uSoot > 1. && q.x > 29. && q.x < 32.6 && q.y < -4.4 && q.z > -4.) { float b = (uSoot - 1.) * (.80 + .20 * smoothstep(.3, .6, fb(q.xy * 2.1))); alb = mix(alb, vec3(.020, .018, .017), b); Fe *= 1. - b; } } }
+#ifndef MOVES
+  float edge = rip(); if (edge < .2) { alb = mix(vec3(.62, .60, .57), alb, smoothstep(.02, .2, edge)); }
+  float crack = ck(0.); if (uCrack.z > 0.) alb *= (1. - .45 * ck(.22)) * (1. - .93 * crack); // wet round it, dark inside
+#endif
   float lum = dot(E, vec3(.3, .5, .2)), open_;
 #ifdef EXT
   open_ = smoothstep(-.25, .15, R.y);
@@ -139,6 +152,9 @@ void main() {
   col = mix(col, uVoid, smoothstep(-15., -46., vP.y));
 #endif
   if (uClip.y > 0.) { float e = uClip.x - vP.z; col += vec3(1., .62, .25) * exp(-e * 3.) * uClip.y * 6.; }
+#ifndef MOVES
+  if (crack > 0. && vP.z > -.06) { float s = vn(vec2(vP.x * 5. + uTime * 7., vP.y * 6. - vP.x * 3.)) * .6 + vn(vec2(vP.x * 13. + uTime * 11., vP.y * 15.)) * .4; col = mix(col, (vec3(.06, .30, .46) + vec3(.55, .66, .72) * s * s * s * 1.6) * E, crack); } // where the wall is cut the water shows in it
+#endif
   o = vec4(max(col, 0.), 1.);
 }`;
 

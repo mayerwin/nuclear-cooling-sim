@@ -250,18 +250,31 @@ if (parts.some((p) => p !== 'paper')) {
         say(`  ${id}${off ? ' (passive off)' : ''}: ${r.len.toFixed(0)} s to watch | ${r.a} | ${r.p}`);
         await shot(p, 'run-' + id + (off ? '-off' : ''));
       }
-    // the wave on a slow machine: ten pictures a second must not blow the sea up
-    const top = await p.evaluate(() => {
+    // the wave on a slow machine: ten pictures a second must not blow the sea up, nor show another sea
+    const sea = await p.evaluate(() => {
       const sea = app.world.sea,
-        a = new Float32Array(400 * 108 * 4);
-      sea.reset();
-      for (let t = 0; t < 25; t += 0.1) sea.step(0.1, t, 14);
-      app.world.stage.r.readRenderTargetPixels(sea.s[sea.k], 0, 0, 400, 108, a);
-      let m = 0;
-      for (let i = 0; i < a.length; i += 4) m = a[i] < 1e9 ? Math.max(m, a[i]) : Infinity;
-      return m;
+        at25 = (dt) => {
+          const a = new Float32Array(400 * 108 * 4);
+          for (const t of sea.kept) if (t) t.dispose();
+          sea.kept = [];
+          sea.reset();
+          for (let w = 9; w < 109; w += dt * 4) sea.follow(dt, w);
+          sea.follow(dt, 109);
+          app.world.stage.r.readRenderTargetPixels(sea.s[sea.k], 0, 0, 400, 108, a);
+          return a;
+        },
+        a = at25(0.1),
+        b = at25(1 / 60);
+      let top = 0,
+        apart = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        top = a[i] < 1e9 ? Math.max(top, a[i]) : Infinity;
+        apart += Math.abs(a[i] - b[i]) / (400 * 108);
+      }
+      return { top, apart };
     });
-    if (!(top < 70)) fail(`the sea at 10 pictures a second: ${top} m high`);
+    say(`  the wave at 10 pictures a second: ${sea.top.toFixed(1)} m at most, ${sea.apart.toFixed(3)} m from the one at 60`);
+    if (!(sea.top < 70 && sea.apart < 0.1)) fail('the sea depends on the pace: ' + JSON.stringify(sea));
     await p.context().close();
   }
   const VIEWS = ['station', 'reactor', 'core', 'power', 'backup', 'roof', 'site'];
@@ -383,7 +396,6 @@ if (parts.some((p) => p !== 'paper')) {
         { tr } = I,
         texts = (x) => (typeof x === 'string' ? tr(x) : x && Object.values(x).forEach(texts));
       app.player.playing = false;
-      app.tanks(true);
       for (const s of R.SCENARIOS) {
         for (const c of s.chapters) for (const k of ['title', 'one', 'off', 'active', 'passive']) texts(c[k]);
         for (const a of s.timeline) texts(a.text);
@@ -475,6 +487,24 @@ if (parts.some((p) => p !== 'paper')) {
     await is('the voice does not speak', () => app.voice.talking && !app.voice.el.paused && app.voice.el.currentTime > 1);
     await is('the voice is not in time', () => Math.abs(app.voice.el.currentTime - (app.player.x - app.player.beat.vx)) < 0.35);
     await is('the plant is not quieter under the voice', () => app.sound._under.gain.value < 0.9);
+    // a computer that is busy: the page stands still for most of a second, twice; no word is said again
+    const hitch = await p.evaluate(async () => {
+      const { el } = app.voice,
+        nap = (ms) => new Promise((r) => setTimeout(r, ms)),
+        clip = app.voice.id;
+      let wound = 0;
+      const seek = () => wound++;
+      el.addEventListener('seeking', seek);
+      for (let k = 0; k < 2; k++) {
+        const t = performance.now();
+        while (performance.now() - t < 1100);
+        await nap(900);
+      }
+      el.removeEventListener('seeking', seek);
+      return { wound, same: clip === app.voice.id, off: el.currentTime - (app.player.x - app.player.beat.vx) };
+    });
+    if (hitch.wound) fail('hands: after a hitch the voice is wound back, and says something twice');
+    if (!hitch.same || Math.abs(hitch.off) > 0.4) fail('hands: after a hitch film and voice are apart: ' + JSON.stringify(hitch));
     // it goes back in time for the other station
     const turn = await p.evaluate(() => app.player.film.B.findIndex((b) => b.side === 'passive'));
     await p.evaluate((i) => app.player.put(app.player.film.B[i].x0 - 0.5), turn);

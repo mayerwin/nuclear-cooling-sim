@@ -15,6 +15,10 @@ export const VIEWS = {
   drop: { box: [62, 98, 0, 33], pitch: 0.03, close: [17.5, 11] }, // goes with this.track
   needs: { box: [13, 73, -18, 14], pitch: 0.06 },
   steamline: { box: [30, 82, -4, 41], pitch: 0.05 },
+  engine: { box: [34, 60, 6, 28], pitch: 0.05 }, // the pump on the boiler's own steam, and the boiler it fills
+  hose: { box: [79, 107, -7, 14], pitch: 0.06 },
+  spend: { box: [42, 93, -7, 36], pitch: 0.05 }, // the spare water, the pump and the boiler that lives on it
+  floor: { box: [60, 95, -8, 14], pitch: 0.07 }, // the drain in the floor, and the pump that drinks from it
   blast: { box: [22, 112, -18, 100], wide: [-140, 140, -34, 104], pitch: 0.03 },
   site: { name: 'From the air', box: [-6, 104, -30, 76], wide: [-120, 120, -40, 76], yaw: -0.52, pitch: 0.42 },
 };
@@ -52,6 +56,7 @@ export class Rig {
     this.stiff = 2.6;
     this.pad = { top: 0, bottom: 0 };
     this.words = [];
+    this.foot = 1e9;
     this.snap = true;
     this.views = [
       { cam: this.cams[0], x: 0, y: 0, w: 1, h: 1, kind: 'active' },

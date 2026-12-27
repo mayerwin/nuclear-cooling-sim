@@ -20,7 +20,7 @@ export const SAY_FR = {
   'normal.9':
     'Suivons une goutte. Le combustible la rend chaude et légère, alors elle monte. Dans le bassin, elle cède sa chaleur, et redevient lourde. Alors elle redescend, vers le combustible. Rien ne la pousse. Rien ne peut donc l’arrêter.',
   'normal.10':
-    'Au bout de quelques heures, le bassin bout. Sa vapeur redevient de l’eau sur une coque d’acier froide, et retourne au bassin. Dehors, l’eau du toit et l’air emportent la chaleur.',
+    'Au bout de quelques heures, le bassin bout. Sa vapeur redevient de l’eau sur une coque d’acier froide, s’y accroche, et ruisselle. Une gouttière la ramène au bassin. Dehors, l’eau du toit et l’air emportent la chaleur.',
   'normal.11':
     'L’une a donc besoin de pompes, et l’autre seulement de la gravité. Coupons maintenant le courant, et voyons ce qui se passe.',
 
@@ -36,7 +36,7 @@ export const SAY_FR = {
     'Aucune pompe ne tourne ici, et il n’en faut aucune. L’eau chaude monte, l’eau froide descend, et le bassin prend la chaleur.',
   'blackout.3.a': 'Les heures passent. La pompe à vapeur remplit toujours le générateur de vapeur, et ses batteries se vident.',
   'blackout.3.p':
-    'Le bassin bout maintenant, exactement comme prévu. La vapeur redevient de l’eau sur la coque d’acier, et retourne au bassin.',
+    'Le bassin bout maintenant, exactement comme prévu. La vapeur redevient de l’eau sur la coque d’acier, et une gouttière la ramène au bassin.',
   'blackout.4.a':
     'Après huit heures, les batteries sont vides, et la dernière pompe s’arrête. Le générateur de vapeur sera bientôt à sec.',
   'blackout.4.p': 'Cette centrale n’a pas besoin de batteries pour rester froide. La gravité ne tombe jamais en panne.',
@@ -108,9 +108,9 @@ export const SAY_FR = {
   'stuckvalve.1.p': 'La même soupape se coince ici. Quand la pression baisse, le chemin vers le bassin s’ouvre tout seul.',
   'stuckvalve.2.a':
     'Les instruments indiquent trop d’eau, alors l’équipe réduit l’eau de secours. C’est une erreur de bonne foi.',
-  'stuckvalve.2.p': 'Ici, personne n’a rien à décider. Le bassin et les réservoirs de réserve agissent tout seuls.',
+  'stuckvalve.2.p': 'Ici, personne n’a rien à décider. Le bassin et les réservoirs sous pression agissent tout seuls.',
   'stuckvalve.3.a': 'Il s’échappe plus d’eau qu’il n’en entre, et aucun instrument ne montre le peu qu’il en reste.',
-  'stuckvalve.3.p': 'Les réservoirs de réserve remplacent ce qui s’échappe, et ce réacteur reste plein.',
+  'stuckvalve.3.p': 'Les réservoirs sous pression remplacent ce qui s’échappe, et ce réacteur reste plein.',
   'stuckvalve.4.a': 'Au bout de presque deux heures, le haut du combustible sort de l’eau.',
   'stuckvalve.4.p': 'Ici, le combustible reste couvert, alors que la même soupape a fui tout aussi longtemps.',
   'stuckvalve.5.a': 'À nu, le combustible brûle dans la vapeur, et le haut du cœur fond.',
@@ -155,9 +155,9 @@ export const SAY_FR = {
     'L’équipe appuie sur le bouton d’arrêt d’urgence. Mais le bout des barres commence par ajouter de la puissance, au pire moment.',
   'runaway.2.p': 'Le même bouton. Les barres tombent, et en quelques secondes la réaction s’arrête.',
   'runaway.3.a': 'La puissance bondit à cent fois la normale, et fait éclater le réacteur.',
-  'runaway.3.p': 'Ici, il ne reste que la chaleur résiduelle, et le refroidissement ordinaire l’emporte.',
+  'runaway.3.p': 'Ici, il ne reste que la chaleur résiduelle, et le bassin au-dessus du réacteur la prend.',
   'runaway.4.a': 'Le graphite du cœur brûle, et emporte des poussières radioactives très haut dans le ciel.',
-  'runaway.4.p': 'Ici, il y a toujours du courant, et les pompes habituelles le refroidissent. Rien n’est abîmé.',
+  'runaway.4.p': 'Ici, l’eau continue de monter et de redescendre, bien calmement. Rien n’est abîmé.',
   'runaway.5.a': 'Le lendemain, des bus évacuent quarante-neuf mille personnes de la ville la plus proche.',
   'runaway.5.p': 'Ce réacteur est froid et calme. Personne n’a besoin de partir.',
   'runaway.6':

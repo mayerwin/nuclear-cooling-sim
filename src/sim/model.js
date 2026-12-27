@@ -557,6 +557,13 @@ export function advance(s, dt) {
   nuclear(s, dt);
   core(s, dt);
   if (!s.destroyed) primary(s, dt);
+  else if (s.mAcc > 0) {
+    // nothing holds the pressurised tank shut any more: its water ends up on the floor
+    const m = Math.min(s.mAcc, 2400 * dt);
+    s.mAcc -= m;
+    s.fAcc = m / dt;
+    addSump(s, m, 40);
+  } else s.fAcc = 0;
   boiler(s, dt);
   stores(s, dt);
   containment(s, dt);
@@ -1430,7 +1437,7 @@ function boiler(s, dt) {
     const elec = s.auxOk && s.ac,
       turb = !s.passive && s.auxOk && s.steamPumpOk && s.dc && s.tG > 165;
     let w = 0;
-    if (!s.passive && (elec || turb) && s.fFeed < 5 && s.mTank > 5000 && s.mG < SG0) {
+    if (!s.passive && (elec || turb) && s.fFeed < 5 && s.mTank > 5000 && s.mG < SG0 * 1.01) {
       w = Math.min(60, want);
       const m = Math.min(s.mTank, w * dt);
       // the condenser gives the water back, the sky does not
@@ -1445,7 +1452,9 @@ function boiler(s, dt) {
       if (!s.ac && s.t - s.tNoAc > 15 && s.brkArea === 0)
         say(s, 'backupStart', 'good', 'A backup pump starts, driven by the reactor’s own steam. It needs batteries.');
     }
-    s.nAux = w > 0.5 ? Math.min(1, s.nAux + dt / 8) : coast(s.nAux, dt, 10, 0.01);
+    // a pump on steam does not stop each time the boiler is full: it is turned down to a trickle
+    const turning = w > 0.5 || (turb && !elec && s.mTank > 5000 && s.mG > 0.5 * SG0);
+    s.nAux = turning ? Math.min(1, s.nAux + dt / 8) : coast(s.nAux, dt, 10, 0.01);
     if (!s.passive && !s.crewRefilled && s.crew && s.siteOpen && s.brkArea === 0 && !s.bleed && s.mTank < 0.14 * TANK0) {
       s.crewRefilled = true;
       jolt(s);
@@ -1981,6 +1990,8 @@ export const LERP = [
   'pBoiler',
   'cmt',
   'accum',
+  'press',
+  'qPress',
 ];
 export const STEP = ['breach', 'explosionT', 'vented', 'grid', 'diesel', 'ac', 'dc', 'poolCrack', 'statusId'];
 
@@ -2127,6 +2138,9 @@ export function readout(s, o) {
   o.pBoiler = psat(s.tG);
   o.cmt = P ? s.mCmt / 140000 : 0;
   o.accum = s.mAcc / 100000;
+  // all tanks that push their water in by themselves, drawn as one
+  o.press = P ? (s.mAcc + s.mCmt) / 240000 : o.accum;
+  o.qPress = (s.fAcc + (P ? s.fCmt : 0)) / 1000;
   o.statusId = statusOf(s, mf, dm, melted);
   return o;
 }

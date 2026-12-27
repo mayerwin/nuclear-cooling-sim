@@ -1272,8 +1272,12 @@ dd {
   padding: 0 30px;
   border-radius: 12px;
 }
+#start #go {
+  margin-right: 18px;
+}
 #start .hear {
-  margin-left: 18px;
+  display: inline-block; /* the sentence stays in one piece: beside the button, or under it */
+  margin: 14px 0 0;
   font-size: 16px;
   color: #dfe4e6;
 }

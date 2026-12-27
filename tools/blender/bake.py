@@ -59,7 +59,7 @@ def ready(kind):
                 continue
             bpy.context.scene.collection.objects.link(o)
             nm = o.name.split('.')[0]
-            if nm.startswith(('imp_', 'rotor')):
+            if nm.startswith(('imp_', 'rotor', 'dyn_')):
                 L['dyn'].append(o)
                 continue
             L['V' if nm.endswith('_V') else 'L' if part == 'coast' else 'I'].append(o)
@@ -220,9 +220,9 @@ def bake(layer, kind, size, spp, first=True):
     s.render.bake.use_pass_color = False
     s.render.bake.margin = 6
     lights(layer, kind)
-    for o in list(bpy.data.objects):
-        if o.name.startswith(('rotor', 'imp_')):
-            pass
+    for o in bpy.data.objects:  # what comes and goes throws no shadow that stays
+        if o.name.startswith('dyn_'):
+            o.hide_render = True
     m = bpy.data.materials.get('glass')
     for k in ('I', 'L', 'V'):
         t = time.time()
@@ -281,7 +281,7 @@ def mesh(kind):
         off[0] += len(b)
         return o
 
-    names = ['G_I', 'G_L', 'G_V'] + [o.name for o in bpy.data.objects if o.name.startswith(('imp_', 'rotor'))]
+    names = ['G_I', 'G_L', 'G_V'] + [o.name for o in bpy.data.objects if o.name.startswith(('imp_', 'rotor', 'dyn_'))]
     for nm in names:
         o = bpy.data.objects[nm]
         me = o.data

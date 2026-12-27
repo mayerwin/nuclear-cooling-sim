@@ -286,7 +286,8 @@ def site(ground):
         body(add_mesh('drum%d' % n[0], v, t), 'PASSIVE', 'CONVEX_HULL', **ground)
 
     us, ds = np.arange(-60, 201, 1.5), np.r_[-3, np.arange(0, 131, 1.5)]
-    level = lambda u, d: LAY['BED_Y'] + 0.4 if abs(u) < Q[1] - 0.5 else coast.height(u, d)
+    # (the reactor's own floor lies four metres lower than the yard: see 'wall' and the block below it)
+    level = lambda u, d: LAY['BED_Y'] + 0.4 if abs(u) < Q[1] - 0.5 else -7 if math.hypot(u - AXIS, d) < 20.6 else coast.height(u, d)
     v = [(AXIS - u, d, level(u, max(d, 0))) for d in ds for u in us]
     m = len(us)
     t = []
@@ -301,16 +302,24 @@ def site(ground):
         a, b = sorted((s * 12.4, s * 13.9))
         block(a, b, -1, LAY['SEAWALL_TOP'], -3, 62)
     block(H['u0'] - 0.3, H['u1'] + 0.3, 0, H['y1'], -3, 23)                    # the turbine hall and its roof
+    block(H['u1'] + 0.2, 50, 0, H['y1'], -3, 23)                              # nothing gets stuck in the gap between the two buildings
     block(50, 66, 0, 9.5, 38, 50)
     block(74, 88, 0, 6.4, 39, 48)
     block(19.6, 37, 0, 4.4, 24.4, 28.4)                                      # transformers
-    drum(95.2, 0.95, 0, 56)                                                  # the vent stack (its foot is close enough)
-    drum(LAY['CORE']['u'], 4.75, 1.0, 21.4)                                  # inside: reactor, boiler, tank, crane
+    drum(LAY['CORE']['u'], 4.75, 1.0, 21.4)                                  # inside: reactor, boiler, the two tanks
     drum(LAY['SGU'], 4.6, 12, 36)
+    k = LAY['PRESS']['active']
+    drum(k['u'], 2.4, k['y0'] - 0.3, k['y1'] + 0.3)
     k = LAY['TANK']
-    block(k['u0'] - 0.3, k['u1'] + 0.3, -4, k['y1'] + 0.9, 0, 5.8)
+    block(k['u0'] - 0.3, k['u1'] + 0.3, -4, k['y1'] + 0.9, 0, k['z'] + 0.3)
+    # the crane has come down with the roof and leans on the wall: src/render/extras.js has the same numbers
+    t, w = 1.08, 17.6
+    c, s = math.cos(t), math.sin(t)
     for d in (5.4, 8.0):
-        block(AXIS - 17.6, AXIS + 17.6, 39.3, 40.9, d, d + 0.75)
+        v = [(AXIS - (80.9 + a * c - b * s), dd, 12.6 + a * s + b * c) for a in (-w, w) for dd in (d, d + 0.75) for b in (-0.9, 0.7)]
+        q = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+        n[0] += 1
+        body(add_mesh('crane%d' % n[0], v, q), 'PASSIVE', 'CONVEX_HULL', **ground)
 
 
 def simulate(shards, centre, volume, stays, push, frames=FRAMES, landed=None):

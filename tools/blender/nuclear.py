@@ -129,7 +129,7 @@ def build(D, kind):
             m = 'steel'
         else:
             pr = v['outer']
-            m = 'steel' if v['name'] == 'rpv' else 'lagging'
+            m = 'steel' if v['name'] in ('rpv', 'press') else 'lagging'
         steel.append(lathe(v['name'], pr, m, 'y', (v['u'], 0, 0), 72, False))
     # the head's flange, a real joint with its studs, on the vessel it belongs to
     steel.append(
@@ -143,7 +143,12 @@ def build(D, kind):
         )
     )
     for p in S['pipes']:
-        steel.append(tube(p['name'], line(p), p['r'] + p['t'], p['paint'] if p['paint'] != 'steel' else 'steel', 36))
+        way = line(p)
+        if p['circuit'] == 'rod':  # closed at the top
+            way[-1] = way[-1] + Vector((0, 0, 0.14))
+            u, y = p['pts'][0]
+            steel.append(lathe('coil', [(0, y + 3.1), (0.33, y + 3.1), (0.36, y + 3.14), (0.36, y + 5.4), (0.33, y + 5.44), (0, y + 5.44)], 'steel', 'y', (u, 0, 0), 28, False))
+        steel.append(tube(p['name'], way, p['r'] + p['t'], p['paint'], 36))
 
     def bulge(c, e, m):
         u0, y0, r0 = c
@@ -184,24 +189,46 @@ def build(D, kind):
                 b['r'] * 0.8 + 0.05,
             )
         )
-    for n, u, y, r in (('relief', ru + 2.6, 22.3, 0.82), ('drain', 83.7, 16.2, 0.95), ('pooldown', 86.9, 13.4, 1.0)):
+    for n, u, y, r in (
+        ('relief', ru + 2.6, 22.3, 0.82),
+        ('drain', 83.7, 16.2, 0.95),
+        ('pooldown', 86.9, 13.4, 1.0),
+        ('vent', D['VENT'], 25.5, 0.62),
+    ):
         if n in P:
             o = lathe(
                 'valve',
                 [(0, -r), (r * 0.7, -r * 0.9), (r, -r * 0.45), (r, r * 0.45), (r * 0.7, r * 0.9), (0, r)],
-                'red' if n == 'relief' else 'green',
+                'red' if n in ('relief', 'vent') else 'green',
                 'y',
                 (u, 0, y),
                 36,
                 False,
             )
             steel.append(o)
+    # valves in a level run: on each roof pipe, and the flap that the reactor's own pressure holds shut
+    flat = [(n, D['CX'] + s * 3.9, 49.35, 0.66) for n, s in (('spray1', 1), ('spray2', -1)) if n in P]
+    if 'ctvent' in P:
+        flat.append(('ctvent', 93.15, 31.0, 0.7))
+    flat.append(('pressline', 83.3, P['pressline']['pts'][2][1], 0.78))
+    for n, u, y, r in flat:
+        steel.append(
+            lathe(
+                'valve',
+                [(0, -r), (r * 0.7, -r * 0.9), (r, -r * 0.45), (r, r * 0.45), (r * 0.7, r * 0.9), (0, r)],
+                'green',
+                'u',
+                (u, 0, y),
+                36,
+                False,
+            )
+        )
     A = fold(steel)
     # ---- cavities ------------------------------------------------------------------------
     for v in S['vessels']:
         cav.append(lathe('c', v['profile'], 'steel_in', 'y', (v['u'], 0, 0), 72, False))
     for p in S['pipes']:
-        cav.append(tube('c', line(p, 0.06 if p['name'] in ('intake', 'outfall', 'relief') else 0), p['r'], 'steel_in', 36))
+        cav.append(tube('c', line(p, 0.06 if p['name'] in ('intake', 'outfall', 'relief', 'vent', 'fill', 'ctvent') else 0), p['r'], 'steel_in', 36))
     for p in S['pipes']:
         if p.get('case'):
             cav.append(bulge(p['case'], 0, 'steel_in'))
@@ -261,10 +288,10 @@ def build(D, kind):
         parts.append(tube('stud', [q + Vector((0, 0, 17.7)), q + Vector((0, 0, 18.35))], 0.13, 'steel', 8))
         parts.append(tube('nut', [q + Vector((0, 0, 17.86)), q + Vector((0, 0, 18.1))], 0.2, 'steel', 6))
     house = []
-    for j, d in enumerate((0.42, 1.5, 2.55)):
+    for d in (1.5, 2.55):  # the first row is cut open: it belongs to the steel
         for i in range(-2, 3):
-            u = ru + i * 1.05 + (0.0 if j != 1 else 0.0)
-            if math.hypot(i * 1.05, d) > 2.7 or (i == 2 and j == 0):
+            u = ru + i * 1.05
+            if math.hypot(i * 1.05, d) > 2.7:
                 continue
             y0 = 17.1 + (3.9 + 0.5) * math.sqrt(max(0, 1 - (math.hypot(i * 1.05, d) / 4.75) ** 2)) - 0.3
             house.append(
@@ -295,6 +322,12 @@ def build(D, kind):
         pl = lathe('tsp', [(0, y), (3.02, y), (3.02, y + 0.1), (0, y + 0.1)], 'steel', 'y', (sg, 0, 0), 48, False)
         section(pl)
         parts.append(pl)
+    ring = lathe('dryring', [(3.55, 33.0), (4.08, 33.0), (4.03, 33.18), (3.55, 33.18)], 'steel', 'y', (sg, 0, 0), 64)
+    section(ring)
+    parts.append(ring)
+    for d in (1.05, 2.35):  # the plates that dry the steam hang from two beams
+        w = math.sqrt(3.7**2 - d * d)
+        parts += ibeam('dryb', (sg - w, d, 33.05), (sg + w, d, 33.05), 0.3, 0.22, 0.05)
     for i in range(-3, 4):
         for d in (0.6, 1.9):
             parts.append(box('dry', sg + i * 0.95 - 0.34, sg + i * 0.95 + 0.34, 31.0, 32.9, d, d + 0.9, 'steel', 0.05))
@@ -325,7 +358,7 @@ def build(D, kind):
             parts.append(box('foot', a.x - 0.7, a.x + 0.7, fl, fl + 0.18, d - 0.7, d + 0.7, 'steel', 0.03))
             parts.append(box('lug', a.x - 0.5, a.x + 0.5, 12.9, 13.7, d - 0.9, d + 0.5, 'steel', 0.04))
     # ---- the valves' actuators: air drives them, a spring opens them when the power goes ---------------
-    for n, u, y in (('relief', ru + 2.6, 22.3), ('drain', 83.7, 16.2), ('pooldown', 86.9, 13.4)):
+    for n, u, y in (('relief', ru + 2.6, 22.3), ('drain', 83.7, 16.2), ('pooldown', 86.9, 13.4), ('vent', D['VENT'], 25.5)):
         if n not in P:
             continue
         s = 1 if n != 'pooldown' else -1
@@ -343,6 +376,23 @@ def build(D, kind):
             )
         )
         move(parts[-1], u + s * (r + 0.75), y, 0.3, Matrix.Rotation(math.pi if s < 0 else 0, 4, 'Z'))
+    for n, u, y, r in flat[:-1]:  # the roof's valves have the same kind of actuator, standing on top
+        q = P[n]['r']
+        parts.append(cyl('stem', (u, 0.3, y + q), (u, 0.3, y + q + 0.5), 0.1, 'steel', 10))
+        parts.append(
+            lathe('act', [(0, 0), (0.34, 0), (0.4, 0.06), (0.4, 0.24), (0.34, 0.3), (0.24, 0.32), (0.24, 0.7), (0, 0.74)], 'yellow', 'y', (u, 0.3, y + q + 0.4), 24, False)
+        )
+    # ---- what carries the pressurised tank -----------------------------------------------------------
+    a = D['PRESS'][kind]
+    if kind == 'passive':
+        for s in (-1, 1):
+            parts.append(cyl('pleg', (a['u'] + s * 1.5, 1.4, fl), (a['u'] + s * 1.5, 1.4, a['y0'] + 0.58), 0.17, 'steel', 14))
+            parts.append(box('pft', a['u'] + s * 1.5 - 0.35, a['u'] + s * 1.5 + 0.35, fl, fl + 0.1, 1.05, 1.75, 'steel', 0.02))
+    else:
+        d1 = math.sqrt(19.6**2 - (abs(a['u'] - D['CX']) + 1.2) ** 2)
+        for s in (-1.2, 1.2):  # brackets from the wall behind it
+            y = a['y0'] + 1.1
+            parts += ibeam('pb', (a['u'] + s, 1.95, y), (a['u'] + s, d1 + 0.2, y), 0.5, 0.3)
     # ---- pumps ------------------------------------------------------------------------------------
     imps = out['imps'] = []
     for m in S['pumps']:
@@ -351,6 +401,19 @@ def build(D, kind):
         near = a if m['dir'] > 0 else b
         parts.append(cyl('shaft', (m['u'], 0, m['y']), (near, 0, m['y']), m['r'] * 0.13 + 0.03, 'steel_cut', 16))
         parts += motor('motor', a, b, m['y'], m['mr'], 'blue' if m['name'] == 'seapump' else 'green')
+        # it stands on something: a block of concrete, or a table when the floor is far below
+        foot = m['y'] - m['mr'] * 1.42
+        low = {'seapump': D['PUMPROOM']['y0'], 'feedpump': 0.0}.get(m['name'], fl)
+        w = m['mr'] * 0.95
+        if foot - low < 2:
+            parts.append(box('plinth', a, b + 0.05, low, foot, -w, w, 'concrete', 0.04))
+        else:
+            parts.append(box('table', a - 0.1, b + 0.15, foot - 0.22, foot, -w - 0.1, w + 0.5, 'steel', 0.03))
+            for uu in (a + 0.12, b - 0.08):
+                for d in (0.34, w + 0.3):  # behind the cut, where there is a floor to stand on
+                    parts.append(cyl('tleg', (uu, d, low + 0.09), (uu, d, foot - 0.23), 0.13, 'steel', 14))
+                    parts.append(box('tft', uu - 0.3, uu + 0.3, low, low + 0.08, d - 0.3, d + 0.3, 'steel', 0.02))
+                parts.append(cyl('tbr', (uu, 0.34, low + 0.5), (uu, w + 0.3, foot - 0.5), 0.05, 'steel', 8))
     # ---- the pool, higher than the reactor -----------------------------------------------------------
     if kind == 'passive':
         p = D['POOL']
@@ -369,9 +432,31 @@ def build(D, kind):
         for u, d in ((82.6, 8.6), (87.6, 8.6), (82.6, 3.4)):
             parts.append(cyl('col', (u, d, fl), (u, d, p['y0'] - 0.7), 0.42, 'concrete', 20))
         parts += ibeam('bm', (82.0, 8.6, p['y0'] - 1.1), (88.4, 8.6, p['y0'] - 1.1), 0.6, 0.4)
-        parts += rail('pr', [(81.95, 0.3, p['y1']), (81.95, 10.2, p['y1'])], 1.1, 1.6)
+        parts += rail('pr', [(81.95, 0.3, p['y1']), (81.95, 10.2, p['y1'])], 1.1, 1.6, 'steel')
         up = P['poolup']['line'][-1]
         dn = P['pooldown']['line'][0]  # the heat exchanger's two headers
         parts.append(box('hdr', up[0] - 0.1, up[0] + 0.75, up[1] - 0.75, up[1] + 0.75, 0.02, 4.6, 'steel', 0.08))
         parts.append(box('hdr', dn[0] - 0.75, dn[0] + 0.75, dn[1] - 0.55, dn[1] + 0.3, 0.02, 4.6, 'steel', 0.08))
+    else:
+        # the lid once more, on its own: in one story it is thrown off
+        y0 = 17.1
+        pr = [q for q in S['vessels'][0]['outer'] if q[1] >= y0 - 1e-6 and q[0] > 1e-6]
+        top = max(q[1] for q in S['vessels'][0]['outer'])
+        inn = [(4.2 * math.cos(a), y0 + 3.9 * math.sin(a)) for a in (math.pi / 2 * i / 20 for i in range(20))]
+        lid = [lathe('lid', pr + [(0, top), (0, y0 + 3.9)] + inn[::-1], 'steel', 'y', (ru, 0, 0), 64)]
+        lid.append(lathe('lidf', [(4.2, y0), (5.15, y0), (5.15, 17.7), (4.95, 17.9), (4.2, 17.9)], 'steel', 'y', (ru, 0, 0), 64))
+        o = fold(lid)
+        section(o)
+        smooth(o)
+        tubes = [o]
+        for i in range(-2, 3):
+            for d in (0.1, 1.5, 2.55):
+                r = math.hypot(i * 1.05, d)
+                if r < 2.7 and not (i == 2 and d < 1):
+                    y = y0 + 4.4 * math.sqrt(1 - (r / 4.75) ** 2) - 0.3
+                    tubes.append(cyl('stub', (ru + i * 1.05, d, y), (ru + i * 1.05 + 0.3 * math.sin(i * 7 + d * 5), d, y + 2.2 + 3.1 * abs(math.sin(i * 3 + d * 9))), 0.22, 'steel', 12))
+        o = join('dyn_lid', tubes)
+        o.data.transform(Matrix.Translation((-ru, 0, -y0)))
+        o.location = (ru, 0, y0)
+        out['dyn'] = [o]
     return out

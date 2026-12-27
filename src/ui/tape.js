@@ -2,7 +2,7 @@
 // next one with it, and the word "so" lights up between them. On the right the first link may break and
 // nothing follows: gravity does not need it. A tag under a link says what knocked it over; the line beside
 // the name says where the heat goes; the line at the end says how long the fuel has left.
-import { temp } from './labels.js';
+import { heat } from './labels.js';
 import { FUEL_TOP } from '../sim/run.js';
 import { tr } from '../i18n.js';
 
@@ -146,7 +146,7 @@ export function links(s, passive, off, again = false) {
         ? ['melting', 'crit']
         : again && s.tClad > 420 && s.level > FUEL_TOP
           ? ['cooling down', 'warn']
-          : [temp(s.tClad), s.tClad > 900 ? 'crit' : s.tClad > 420 ? 'warn' : 'ok'];
+          : [heat(s, passive ? 'passive' : 'active'), s.tClad > 900 ? 'crit' : s.tClad > 420 ? 'warn' : 'ok'];
   const walls =
     s.released >= 0.5
       ? ['radiation out', 'crit']

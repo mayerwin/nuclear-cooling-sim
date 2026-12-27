@@ -8,6 +8,7 @@
  * film   an accident, a beat of its guided film (its number, or what it is: 'b.look === "same"'), and how many
  *        seconds before the end of that beat
  * fr     in French
+ * near   [u, y, zoom, pitch, yaw]: a close look at a point of the drawing, after go
  * js     anything else, run in the page
  * wait   how long to let it play before the picture, in ms
  */
@@ -30,7 +31,7 @@ const SHOTS = {
   wave: { load: ['tsunami', 2980], js: 'app.follow()', wait: 8000 },
   flood: { load: ['tsunami', 3060], go: ['backup', 'both'], wait: 3500 },
   dry: { load: ['tsunami', 9000], go: ['station', 'both'], wait: 3500 },
-  blast: { load: ['tsunami', 85990], js: 'app.go("blast", "both")', wait: 1900 },
+  blast: { load: ['tsunami', 86156.5], js: 'app.go("blast", "both")', wait: 1900 },
   broken: { load: ['tsunami', 100000], go: ['station', 'both'], wait: 3500 },
   rubble: { load: ['tsunami', 100000], go: ['blast', 'active'], wait: 3500 },
   // the story leads: where to look, one thing at a time
@@ -69,6 +70,7 @@ const SHOTS = {
     after: 'app.panels.drop()',
   },
   melt: { load: ['tsunami', 40000], go: ['core', 'both'], wait: 3000 },
+  heap: { load: ['stuckvalve', 12500], go: ['reactor', 'active'], near: [74.5, 8, 0.2], wait: 3000 },
   break: {
     load: ['normal', 5],
     go: ['reactor', 'active'],
@@ -123,9 +125,22 @@ const SHOTS = {
   thump: { film: ['stuckvalve', 'b.c === 7 && b.side === "active"', 99], wait: 1500 },
   wreck: { load: ['quake', 300], go: ['backup', 'active'], js: 'app.rig.user.zoom = 0.5', wait: 3500, after: 'app.rig.reset()' },
   drift: { load: ['tsunami', 87500], go: ['station', 'active'], js: 'app.player.playing = false', wait: 4500 },
-  // on trial: the same second without and with the pressurised tanks
-  'tanks-off': { load: ['pipebreak', 26], go: ['reactor', 'both'], wait: 2500 },
-  'tanks-on': { load: ['pipebreak', 26], go: ['reactor', 'both'], js: 'app.tanks(true)', wait: 2500, after: 'app.tanks(false)' },
+  tanks: { load: ['pipebreak', 26], go: ['reactor', 'both'], wait: 2500 },
+  // what the owner and the reviewer of 2026-12-27 stumbled over
+  steam: { load: ['blackout', 60000], go: ['reactor', 'passive'], near: [71, 56, 1, 0.6], wait: 3000 },
+  roofpipes: { load: ['blackout', 60000], go: ['reactor', 'passive'], near: [71, 50, 0.42], wait: 3000 },
+  gutter: { load: ['blackout', 60000], go: ['reactor', 'passive'], near: [86, 35, 0.32], wait: 3000 },
+  gap: { load: ['blackout', 60000], go: ['reactor', 'passive'], near: [91, 2, 0.24], wait: 2500 },
+  inlet: { load: ['blackout', 60000], go: ['reactor', 'passive'], near: [91, 40, 0.24], wait: 2500 },
+  cables: { load: ['normal', 14], go: ['reactor', 'passive'], near: [52, 0, 0.7], wait: 2000 },
+  steampump: { film: ['blackout', 'b.c === 2 && b.side === "active"', 4], wait: 2500 },
+  drain: { film: ['pipebreak', 'b.c === 3 && b.side === "active"', 4], wait: 2500 },
+  clog: { film: ['pipebreak', 'b.c === 4 && b.side === "active"', 3.4], wait: 2500 },
+  hose: { film: ['heatsink', 'b.c === 5 && b.side === "active"', 3.4], wait: 2500 },
+  pours: { load: ['tsunami', 3024], go: ['reactor', 'active'], near: [32, 0, 0.42, 0.1], js: 'app.player.rate = 1', wait: 1500 },
+  weeds: { load: ['heatsink', 60], go: ['reactor', 'active'], near: [8, -5, 0.4], wait: 2500 },
+  lid: { load: ['runaway', 900], go: ['reactor', 'active'], near: [72, 18, 0.7], wait: 2500 },
+  vents: { load: ['heatsink', 3000], go: ['reactor', 'active'], near: [46, 28, 0.4], wait: 2500 },
   // in French
   'fr-film': { fr: true, film: ['tsunami', 'b.c === 3 && b.side === "active"', 3] },
   'fr-same': { fr: true, film: ['blackout', 'b.look === "same"', 4], wait: 2500 },
@@ -209,9 +224,16 @@ for (const n of want) {
       P.put(Math.max(b.x0 + 0.01, b.x1 - back));
       app.rig.snap = back < 90;
     }, s.film);
+  if (s.near)
+    await p.evaluate(
+      ([[u, y, zoom, pitch = 0, yaw = 0], side]) =>
+        Object.assign(app.rig.user, { x: (side === 'active' ? -1 : 1) * (u - 72), y: y - 17, zoom, pitch, yaw }),
+      [s.near, s.go[1]],
+    );
   if (s.js) await p.evaluate(s.js);
   await p.waitForTimeout(s.wait ?? 2200);
   await p.screenshot({ path: `${OUT}/${n}.jpg`, type: 'jpeg', quality: 84 });
+  if (s.near) await p.evaluate(() => app.rig.reset());
   if (s.after) await p.evaluate(s.after);
   if (p !== desk) await p.context().close();
   console.log(' ', n);

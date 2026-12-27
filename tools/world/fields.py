@@ -28,8 +28,9 @@ W, H = int(L.WIN['w'] / HX), int(L.WIN['h'] / HX)
 SS = 8
 REG = dict(
     primary=1, sgwater=2, steam=3, condenser=4, sea=5, store=6, ctmt=7, air=8, roof=9, cellar=10, feed=11,
-    poolup=12, pooldown=13, drain=14, inject=15,
-)  # the last four stand full of water behind a shut valve: each has a level and two ends of its own
+    poolup=12, pooldown=13, drain=14, inject=15, gutter=16, spout=17, spray=18, press=19, pressline=20,
+    vent=21, hall=22, fill=23, rod=24, ctvent=25,
+)  # poolup to inject stand full of water behind a shut valve: each has a level and two ends of its own
 
 
 def raster(g):
@@ -68,7 +69,8 @@ def cover(g):
 
 
 class Domain:
-    def __init__(self, g):
+    def __init__(self, g, eps=1e-7):
+        self.eps = eps
         im = raster(g).astype(np.float32)
         self.frac = im.reshape(H, SS, W, SS).mean((1, 3))
         ax = im.reshape(H, SS, W * SS).mean(1)
@@ -90,7 +92,7 @@ class Domain:
     def lap(self):
         I = self.idx
         r, c, v = [], [], []
-        d = np.full(self.n, 1e-7)
+        d = np.full(self.n, self.eps)
         for a, i, j in ((self.ax[:, 1:W], I[:, :-1], I[:, 1:]), (self.ay[1:H], I[:-1], I[1:])):
             m = a > 1e-4
             p, q, w = i[m], j[m], a[m]
@@ -119,8 +121,8 @@ class Domain:
             b -= fx[:, 1:] - fx[:, :-1] + fy[1:] - fy[:-1]
         p = np.zeros((H, W))
         p[self.on] = self._lu.solve(b[self.on])
-        # what the 1e-7 regularisation had to swallow: large only if a source cannot reach its sink
-        lost = 1e-7 * np.abs(p).sum()
+        # what the regularisation had to swallow: large only if a source cannot reach its sink
+        lost = self.eps * np.abs(p).sum()
         assert lost < 0.02 * max(1.0, np.abs(b).sum() / 2), f'a circuit is not connected ({lost:.3f} of the flow is lost)'
         fx[:, 1:W] -= (p[:, 1:] - p[:, :-1]) * self.ax[:, 1:W]
         fy[1:H] -= (p[1:] - p[:-1]) * self.ay[1:H]
@@ -224,23 +226,44 @@ def build(kind, png=None):
     heat = np.where(core & P.on, 1.0, 0)
     heat /= heat.sum()
     pin = [(cold_top, 0.0)]
-    for n, val in (('poolup', 1), ('pooldown', 0), ('drain', 0), ('inject', 0), ('relief', 1)):
+    for n, val in (('poolup', 1), ('pooldown', 0), ('drain', 0), ('inject', 0), ('pressline', 0), ('relief', 1)):
         if n in pipes:
             q = pipes[n]
             far = S.pipe_poly(q).difference(box(ru - 6, 0, ru + 5.6, 21.2))
             pin.append((far, val))
+    pin.append((S.vessel_poly(next(v for v in st['vessels'] if v['name'] == 'press')), 0))
     gp = np.clip(P.carry(fp, heat, pin, diff=0.03), 0, 1.02)
     g[P.on] = gp[P.on]
     # a standby pipe is a body of water of its own; g is how far along it one is, 0 at the reactor
-    for n in ('poolup', 'pooldown', 'drain', 'inject'):
+    for n in ('poolup', 'pooldown', 'drain', 'inject', 'suck', 'pressline'):
         if n not in pipes:
             continue
         q = pipes[n]
         m = (cover(S.pipe_poly(q).buffer(0.12)) > 0.02) & P.on & (U > ru + 4.45)
-        region[m] = REG[n]
+        region[m] = REG['inject' if n == 'suck' else n]
         ln = LineString(S.rounded(q['pts'], q['bend']))
         a = shapely.line_locate_point(ln, shapely.points(U[m], Y[m]), normalized=True)
         g[m] = a if n == 'poolup' else 1 - a
+    if kind == 'active':  # the end that stands in the tank is part of the tank
+        region[(region == REG['inject']) & (U > L.TANK['u0'])] = REG['store']
+    for n in pipes:  # the tubes of the control rods, above the lid
+        if n.startswith('rod'):
+            m = (cover(S.pipe_poly(pipes[n]).buffer(0.06)) > 0.02) & P.on & (Y > 20.95)
+            region[m] = REG['rod']
+            g[m] = 1
+    # the pressurised tank and its pipe have a flow of their own, which ends where the reactor's water begins
+    tk = S.vessel_poly(next(v for v in st['vessels'] if v['name'] == 'press'))
+    m = (cover(tk.buffer(0.12)) > 0.02) & P.on
+    region[m] = REG['press']
+    g[m] = 0.5
+    a = L.PRESS[kind]
+    PT = Domain(unary_union([tk, S.pipe_poly(pipes['pressline'])]))
+    e = pipes['pressline']['pts'][-1]
+    f = PT.solve([(box(a['u'] - 2, a['y1'] - 3.2, a['u'] + 2, a['y1'] - 2.2), 1), (box(e[0], e[1] - 0.4, e[0] + 0.3, e[1] + 0.4), -1)])
+    pu, pv = PT.cell(f)
+    m = PT.on & ((region == REG['press']) | (region == REG['pressline']))
+    A[0][m], A[1][m] = pu[m], pv[m]
+    peak['press'] = float(np.percentile(np.hypot(pu, pv)[m], 99.5))
     upper = box(ru - 4.1, 12.6, ru + 4.1, 20.0)
     if kind == 'passive':
         up, dn = pipes['poolup'], pipes['pooldown']
@@ -311,6 +334,20 @@ def build(kind, png=None):
     mark(ST, REG['condenser'], (Y < 9.7) & (U < 40))
     mark(ST, REG['steam'])
     g[ST.on] = np.where(Y < 13, 0.35, np.where(U < 41.2, np.clip((U - 28) / 12, 0.35, 1), 1))[ST.on]
+    for n in ('vent', 'fill', 'ctvent'):  # steam that leaves over the roof; water out of a hose; the building's own vent
+        if n in pipes:
+            q = pipes[n]
+            VT = Domain(S.pipe_poly(q))
+            a, b = q['pts'][0], q['pts'][-1]
+            tip = lambda p, y0, y1: box(p[0] - 0.5, y0, p[0] + 0.5, y1)
+            top = (b[1], b[1] + 0.4) if n == 'fill' else (b[1] - 0.4, b[1])  # the hose pipe ends downwards
+            f = VT.solve([(tip(a, a[1] - 0.4, a[1] + 0.4), 1), (tip(b, *top), -1)])
+            vu, vv = VT.cell(f)
+            m = VT.on & (region == 0)
+            A[0][m], A[1][m] = vu[m], vv[m]
+            region[m] = REG[n]
+            g[m] = 0.5
+            on |= VT.on
     # ---- the sea --------------------------------------------------------------------------
     sea = unary_union([q for q in D['sea'].geoms])
     SE = Domain(sea.intersection(unary_union([box(-1, -20, L.QUAY[0] + 0.01, L.SEA_Y), box(L.QUAY[0], -20, 45, 12)])))
@@ -354,14 +391,14 @@ def build(kind, png=None):
     on |= CT.on
     g[CT.on] = 0.5
     if kind == 'passive':
-        AI = Domain(D['air'])
+        AI = Domain(D['air'], 1e-9)  # a long way through a narrow gap
         mark(AI, REG['air'])
         on |= AI.on
         k = L.CTMT['passive']
         f = AI.solve(
             [
-                (box(L.CX - k['go'] - 1.2, 38, L.CX - k['go'] - 0.6, 42), 0.5),
-                (box(L.CX + k['go'] + 0.6, 38, L.CX + k['go'] + 1.2, 42), 0.5),
+                (box(L.CX - k['go'], 38, L.CX - k['go'] + 0.4, 42), 0.5),
+                (box(L.CX + k['go'] - 0.4, 38, L.CX + k['go'], 42), 0.5),
                 (box(L.CX - 3.4, 59, L.CX + 3.4, 59.8), -1),
             ]
         )
@@ -369,11 +406,25 @@ def build(kind, png=None):
         r = abs(U - L.CX)
         g[AI.on] = np.where((r > k['baffle']) & (Y < 41.5), 0, np.clip((Y - 2) / 45, 0, 1))[AI.on]
         RF = Domain(D['roof'])
+        mark(RF, REG['spray'], abs(U - L.CX) < 3.9)
         mark(RF, REG['roof'])
         on |= RF.on
-    CE = Domain(D['cellar'])
-    mark(CE, REG['cellar'])
-    on |= CE.on
+        t = k['tank']
+        for s_ in (1, -1):  # each half of the tank has a pipe of its own
+            HF = Domain(D['roof'].intersection(box(L.CX, 40, 98, 62) if s_ > 0 else box(40, 40, L.CX, 62)))
+            c0 = L.CX + s_ * (t[0] + t[1]) / 2
+            mx = L.CX + s_ * 1.6
+            f = HF.solve([(box(c0 - 3.5, t[3] - 1.4, c0 + 3.5, t[3] - 0.6), 1), (box(mx - 0.4, 48.5, mx + 0.4, 48.8), -1)])
+            put(A, 0, HF, f, 'roof')
+        for n in ('gutter', 'spout'):
+            GD = Domain(D[n])
+            mark(GD, REG[n])
+            on |= GD.on
+            g[GD.on] = 0.5
+    for n in ('cellar', 'hall'):
+        CE = Domain(D[n])
+        mark(CE, REG[n])
+        on |= CE.on
     # ---- pack -----------------------------------------------------------------------------------
     allg = unary_union([v for v in D.values()])
     im = raster(allg.difference(D['ctmt']))

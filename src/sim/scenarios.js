@@ -96,7 +96,7 @@ export const SCENARIOS = [
         106,
         'shell',
         'The water comes back',
-        'After hours the pool boils. Its steam turns to rain on the steel shell and falls back in. Roof water and air cool the shell.',
+        'After hours the pool boils. Its steam turns to water on the steel shell, and a gutter leads it back in. Roof water and air cool the shell.',
         'Without its pool, roof water and air draught, nothing here cools the fuel when the pumps stop.',
         { run: 'boil', who: 'passive', at: 20000, rate: 20 },
       ),
@@ -240,7 +240,7 @@ export const SCENARIOS = [
       page(
         3018,
         'The engines drown',
-        'Sea water drowns the engines and batteries, so every pump stops.',
+        'Sea water drowns the engines, then the batteries. Soon every pump stops.',
         'The basement floods here too, but nothing down there does the cooling.',
       ),
       page(
@@ -453,19 +453,19 @@ export const SCENARIOS = [
         288,
         'An honest mistake',
         'The gauges say the reactor is too full, so the crew turns the water down.',
-        'Nobody has to decide. The pool and spare tanks act by themselves.',
+        'Nobody has to decide. The pool and the pressurised tanks act by themselves.',
       ),
       page(
         ['active', 'low'],
         'The water leaks away',
         'More water leaks out than comes in, and no gauge shows how little is left.',
-        'Spare tanks replace what leaks out, so the water here stays.',
+        'Pressurised tanks replace what leaks out, so the water here stays.',
       ),
       page(
         ['active', 'uncover'],
         'The fuel is bare',
         'After nearly two hours of leaking, water drops below the top of the fuel.',
-        'Spare tanks replaced the lost water, so the fuel stays covered.',
+        'Pressurised tanks replaced the lost water, so the fuel stays covered.',
       ),
       page(
         ['active', 'melt'],
@@ -623,6 +623,10 @@ export const SCENARIOS = [
         'warn',
         'The crew presses the emergency stop button.',
       ),
+      // the test is over: where there is still a reactor its pumps are switched back on
+      act(75, 'passive', (p) => {
+        p.rcpOn = true;
+      }),
     ],
     chapters: [
       page(
@@ -647,13 +651,13 @@ export const SCENARIOS = [
         ['active', 'explosion'],
         'The reactor explodes',
         'Power leaps to a hundred times normal and bursts the reactor.',
-        'Only leftover heat remains, and ordinary cooling carries it away.',
+        'Only leftover heat remains, and the pool above the reactor takes it.',
       ),
       page(
         6 * 3600,
         'The fire burns',
         'Burning graphite lifts radioactive dust high into the sky.',
-        'The power is still on, so its normal pumps cool it. Nothing is damaged.',
+        'The water goes on rising and sinking by itself. Nothing is damaged.',
       ),
       page(
         36 * 3600,
@@ -672,7 +676,7 @@ export const SCENARIOS = [
 
   {
     id: 'heatsink',
-    title: 'The sea is gone',
+    title: 'The intake is blocked',
     year: 2009,
     place: 'Cruas, France',
     hook: 'Weeds block the cooling water intake. Where can the heat go now?',
@@ -687,14 +691,14 @@ export const SCENARIOS = [
         },
         'seaLost',
         'crit',
-        'Weeds and storm debris block the water intake. The sea is lost.',
+        'Weeds and storm debris block the water intake. No sea water comes in.',
       ),
     ],
     chapters: [
       calm('In a moment weeds block the cooling water from the sea.'),
       page(
         10,
-        'The sea is gone',
+        'No sea water',
         'The reactor stops. Its heat now has to boil spare water into the sky.',
         'The reactor stops. Its heat now goes to the pool above it.',
       ),
@@ -945,13 +949,13 @@ export const SCENARIOS = [
 const LOOK = {
   blackout: ['day', 'dark', 'steampump', 'rainflat', 'flat', 'bare', 'melt', 'blast', 'end'],
   tsunami: ['day', 'quake', 'wave', 'wave', 'dry', 'bare', 'meltrain', 'melt', 'blast', 'end'],
-  pipebreak: ['day', 'burst', 'refill', 'floor', 'clog', 'meltrain', 'thump', 'end'],
+  pipebreak: ['day', 'burst', 'cover', 'floor', 'clog', 'meltrain', 'thump', 'end'],
   stuckvalve: ['day', 'valve', 'mistake', 'bare', 'bare', 'bare', 'hand', 'thump', 'end'],
   quake: ['day', 'crack', 'steampump', 'flat', 'resort', 'bare', 'meltrain', 'blast', 'end'],
   runaway: ['day', 'reactor', 'reactor', 'blast', 'end', 'end', 'end'],
-  heatsink: ['day', 'seagone', 'wires', 'spend', 'spend', 'refill', 'end'],
-  fire: ['day', 'fire', 'wires', 'dry', 'hand', 'after', 'end'],
-  everything: ['day', 'crack', 'wave', 'dry', 'resort', 'bare', 'meltrain', 'blast', 'end'],
+  heatsink: ['day', 'seagone', 'wires', 'spend', 'spend', 'hose', 'end'],
+  fire: ['day', 'fire', 'wires', 'dry', 'handpump', 'after', 'end'],
+  everything: ['day', 'crack', 'wavepool', 'dry', 'resort', 'bare', 'meltrain', 'blast', 'end'],
 };
 for (const s of SCENARIOS)
   if (LOOK[s.id])

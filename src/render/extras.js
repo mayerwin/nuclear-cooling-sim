@@ -1,5 +1,5 @@
-// What a story adds to a station: engines under fallen concrete, the pressurised tanks on trial, and the one
-// drop of water that the tour follows round.
+// What a story adds to a station: engines under fallen concrete, and the one drop of water that the tour
+// follows round.
 import * as THREE from 'three';
 import { mergeGeometries } from './merge.js';
 import { PAL } from './fluid.js';
@@ -72,50 +72,6 @@ function rubble(seed) {
   return [mergeGeometries(con), mergeGeometries(steel)];
 }
 
-// the pressurised tanks: middle, floor, height, radius, and the way of their pipe to the reactor
-const TANK = {
-  active: {
-    u: 86.9,
-    y: 9.2,
-    h: 8.6,
-    r: 2.3,
-    pipe: [
-      [86.9, 9.6],
-      [86.9, 7.6],
-      [78.6, 7.6],
-    ],
-  },
-  passive: {
-    u: 85.4,
-    y: -2.6,
-    h: 6.8,
-    r: 2.3,
-    pipe: [
-      [85.4, -2.2],
-      [85.4, -3.3],
-      [81.6, -3.3],
-      [81.6, 4.6],
-      [78.5, 4.6],
-    ],
-  },
-};
-const outline = (r, h, y) => {
-  const p = [],
-    n = 12,
-    k = r * 0.62; // flat domes, like every pressure vessel
-  for (let i = 0; i <= n; i++) p.push([r * Math.sin((i / n) * (Math.PI / 2)), y + k - k * Math.cos((i / n) * (Math.PI / 2))]);
-  for (let i = 0; i <= n; i++) p.push([r * Math.cos((i / n) * (Math.PI / 2)), y + h - k + k * Math.sin((i / n) * (Math.PI / 2))]);
-  return p;
-};
-const WATER_V =
-  'out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-const WATER_F =
-  'precision highp float;\n' +
-  PAL +
-  `uniform vec3 uAmb; uniform float uTop, uTime; in vec3 vP; out vec4 o;
-float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-void main() { float s = uTop - vP.y + .05 * sin(vP.x * 2.1 + uTime * 1.3); if (s < 0.) discard; vec3 c = pal(.13); float w = n(vP.xy * 1.1 + uTime * vec2(.06, .09)) * .6 + n(vP.xy * 2.7 - uTime * .1) * .4; vec3 q = c * (uAmb + .15) * (1.5 + .9 * w) + uAmb * .16 * smoothstep(.22, .0, s); o = vec4(q, .90); }`;
-
 const DROP_V = `in vec3 at; uniform float uPx; uniform vec3 uCam; out vec2 vQ; out float vA;
 void main() { vQ = position.xy * 2.; vA = at.z; float r = max(length(uCam - vec3(at.xy, 0.)) * uPx * 15., .5) * (.30 + .70 * at.z); gl_Position = projectionMatrix * viewMatrix * vec4(at.xy + vQ * r, .3, 1.); }`;
 const DROP_F =
@@ -124,13 +80,21 @@ const DROP_F =
   `uniform float uT, uShow; in vec2 vQ; in float vA; out vec4 o;
 void main() { float d = length(vQ), w = fwidth(d) + .01, in_ = 1. - smoothstep(.62 - w, .62 + w, d), rim = (1. - smoothstep(.80 - w, .80 + w, d)) * smoothstep(.60 - w, .60 + w, d); vec3 c = pal(uT) * 1.7 + .5 * pow(max(0., 1. - length(vQ - vec2(-.22, .25)) * 2.6), 2.); float head = step(.99, vA); vec3 col = c * in_ + vec3(1.5) * rim * head; float a = max(in_, rim * head) * (head > .5 ? 1. : vA * .75); if (head > .5) { float g = smoothstep(1., .8, d) * .35; a = max(a, g); } a *= uShow; o = vec4(col * a, a); }`;
 const TAIL = 18;
+// how much daylight, lamp light and glow reaches each loose thing
+const LIT = [
+  ['crane', 0.24, 0.62, 0.02],
+  ['hang', 0.24, 0.62, 0.02],
+  ['lid', 0.62, 0.5, 0.05],
+  ['wool', 0.4, 0.75, 0.02],
+  ['weed', 0.5, 0.1, 0],
+  ['engine', 1, 0.1, 0],
+];
 
 export class Extras {
   constructor(world) {
     this.w = world;
-    this.tanks = false;
     this.u = world.units.map((unit) => {
-      const o = { unit, wreck: new THREE.Group(), tank: new THREE.Group(), hurt: 1e12 },
+      const o = { unit, wreck: new THREE.Group(), hurt: 1e12 },
         put = (name, g, dyn, to) => {
           const m = world.surf.make(name, 'D', unit, [0, 0, 1, 1], null);
           m.uniforms.uDyn.value.set(...dyn);
@@ -147,60 +111,12 @@ export class Extras {
       const [con, steel] = rubble(77);
       put('concrete_cut', con, [0.55, 0.9, 0], o.wreck);
       put('steel', steel, [0.5, 0.8, 0], o.wreck);
-      const T = TANK[unit.kind],
-        wall = 0.24,
-        A = outline(T.r, T.h, T.y),
-        B = outline(T.r - wall, T.h - 2 * wall, T.y + wall);
-      const shell = new THREE.LatheGeometry(
-        [...A, ...B.slice().reverse()].map(([x, y]) => new THREE.Vector2(x, y)),
-        28,
-        Math.PI / 2,
-        Math.PI,
-      );
-      shell.translate(T.u, 0, 0);
-      shell.computeVertexNormals();
-      const both = (L) => [
-          ...L.map(([x, y]) => new THREE.Vector2(T.u + x, y)),
-          ...L.slice()
-            .reverse()
-            .map(([x, y]) => new THREE.Vector2(T.u - x, y)),
-        ],
-        ring = new THREE.Shape(both(A));
-      ring.holes.push(new THREE.Path(both(B)));
-      const P = T.pipe.map(([x, y]) => new THREE.Vector3(x, y, -1.5)),
-        way = new THREE.CurvePath();
-      for (let i = 1; i < P.length; i++) {
-        const a = i > 1 ? P[i - 1].clone().lerp(P[i], Math.min(0.5, 0.8 / P[i - 1].distanceTo(P[i]))) : P[0],
-          b = i < P.length - 1 ? P[i].clone().lerp(P[i - 1], Math.min(0.5, 0.8 / P[i - 1].distanceTo(P[i]))) : P[i];
-        if (i > 1) way.add(new THREE.QuadraticBezierCurve3(this.end, P[i - 1], a));
-        way.add(new THREE.LineCurve3(a, b));
-        this.end = b;
-      }
-      put('steel', plain(scaleUv(shell, 6)), [0.6, 0.9, 0], o.tank);
-      put('steel_cut', plain(new THREE.ShapeGeometry(ring)), [0.9, 0.9, 0], o.tank);
-      put('lagging', plain(scaleUv(new THREE.TubeGeometry(way, 90, 0.42, 14), 6)), [0.6, 0.9, 0], o.tank);
-      o.water = { uAmb: unit.light.uAmb, uTime: world.shared.uTime, uTop: { value: 0 } };
-      o.pond = new THREE.Mesh(
-        new THREE.ShapeGeometry(new THREE.Shape(both(B))),
-        new THREE.ShaderMaterial({
-          glslVersion: THREE.GLSL3,
-          vertexShader: WATER_V,
-          fragmentShader: WATER_F,
-          uniforms: o.water,
-          transparent: true,
-          depthTest: false,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        }),
-      );
-      o.pond.scale.x = unit.sign;
-      o.pond.renderOrder = 11;
-      o.T = T;
-      o.wreck.visible = o.tank.visible = o.pond.visible = false;
-      unit.inside.add(o.wreck, o.tank);
-      unit.wet.add(o.pond);
+      o.wreck.visible = false;
+      unit.inside.add(o.wreck);
       return o;
     });
+    for (const { dyn } of world.units)
+      for (const [n, day, lamp, glow] of LIT) if (dyn[n]) for (const m of dyn[n].mats) m.uniforms.uDyn.value.set(day, lamp, glow);
     // the drop, with the way it has just come behind it
     const g = new THREE.InstancedBufferGeometry(),
       q = new THREE.PlaneGeometry(1, 1);
@@ -235,9 +151,64 @@ export class Extras {
   restart(run) {
     for (const o of this.u) {
       const e = run.events.find(
-        (q) => /^(dieselFail|quake)$/.test(q.id) && /wreck/.test(q.text) && (q.unit === 'both' || q.unit === o.unit.kind),
+        (q) => /^(dieselFail|quake)$/.test(q.id) && /wreck/.test(q.text), // the earth shakes under both
       );
       o.hurt = e ? e.t : 1e12;
+    }
+    const when = (id, text) => run.events.find((q) => id.test(q.id) && (!text || text.test(q.text)))?.t ?? 1e12;
+    this.weeds = when(/^seaLost$/, /[Ww]eed/);
+    this.engine = when(/^refill$/);
+    this.clog = when(/^clog$/);
+    this.burning = Math.min(when(/^fire$/), when(/^quake$/, /starts a fire/));
+    this.cells = when(/^batteryFire$/);
+    this.rbmk = run.scenario.reactor === 'rbmk';
+  }
+  /** How hard the fire engine pumps: only as long as the tank has room. */
+  hose(s, clock) {
+    return clock.t < this.engine + 20 ? 0 : s.tank < 0.73 ? 1 : 0.25;
+  }
+  /** Everything loose stands where the story has it at this moment. */
+  loose(snap, clock) {
+    const t = clock.t;
+    for (const { unit } of this.u) {
+      const { dyn, sign, kind, light } = unit,
+        s = snap[kind],
+        boom = this.w.fx.boom ?? -1,
+        blown = kind === 'active' && s.explosionT >= 0;
+      // over 1: the batteries are burnt as well
+      light.uSoot.value = t > this.cells ? 1 + clamp((t - this.cells) / 60) : clamp((t - this.burning) / 400);
+      if (dyn.weed) {
+        const x = clamp((t - this.weeds) / 9);
+        dyn.weed.p.visible = x > 0;
+        dyn.weed.p.position.x = dyn.weed.at[0] - sign * 9 * (1 - x) ** 2;
+        dyn.weed.p.rotation.z = 0.5 * (1 - x) + 0.02 * Math.sin(this.w.time * 0.9);
+      }
+      if (kind !== 'active') continue;
+      dyn.engine.p.visible = t >= this.engine;
+      dyn.wool.p.visible = t >= this.clog;
+      // the crane rests on the dome: when that goes the crane comes down, and ends up leaning on the wall
+      const x = blown ? clamp(boom, 0, 9) : 0,
+        f = clamp(x / 2.4),
+        k = f * f,
+        c = dyn.crane;
+      c.p.visible = this.w.reveal > 0.985;
+      dyn.hang.p.visible = c.p.visible && !blown;
+      c.p.position.set(
+        c.at[0] + sign * 9.9 * k,
+        c.at[1] - 27.6 * k + (f < 1 ? 0 : 0.35 * Math.sin(x * 9) * Math.exp(-2.2 * (x - 2.4))),
+        c.at[2],
+      );
+      c.p.rotation.z = sign * 1.08 * k;
+      const l = dyn.lid;
+      l.p.visible = blown && this.rbmk;
+      if (l.p.visible) {
+        // up through the roof, over, and back down across the mouth it came from
+        const T = 3.4,
+          a = clamp(x / T),
+          h = 4.9 * T * T * a * (1 - a);
+        l.p.position.set(l.at[0] - sign * 0.55 * a, l.at[1] + h - 1.68 * a, l.at[2]);
+        l.p.rotation.z = -sign * (a * Math.PI * 2 + 0.489 * a);
+      }
     }
   }
   /** Where the drop is after x seconds: once round in LAP seconds, on the circuit that is named. */
@@ -248,18 +219,16 @@ export class Extras {
     let i = 0;
     while (i < c.L.length - 2 && c.L[i + 1] < s) i++;
     const t = (s - c.L[i]) / (c.L[i + 1] - c.L[i] || 1);
-    return [c.pts[i][0] + (c.pts[i + 1][0] - c.pts[i][0]) * t, c.pts[i][1] + (c.pts[i + 1][1] - c.pts[i][1]) * t, d];
+    return [c.pts[i][0] + (c.pts[i + 1][0] - c.pts[i][0]) * t, c.pts[i][1] + (c.pts[i + 1][1] - c.pts[i][1]) * t, d, i];
   }
   /** follow: {path, x, lap} while a story follows the drop. */
   frame(snap, clock, follow) {
+    this.loose(snap, clock);
     for (const o of this.u) {
-      const s = snap[o.unit.kind],
-        x = clock.t - o.hurt;
+      const x = clock.t - o.hurt;
       o.wreck.visible = x >= 0;
       // it comes down with the shaking
       if (x >= 0) o.wreck.position.y = 2.6 * (1 - clamp(x / 1.1) ** 2);
-      o.tank.visible = o.pond.visible = this.tanks && this.w.reveal > 0.985;
-      if (this.tanks) o.water.uTop.value = o.T.y + 0.24 + (o.T.h - 0.48) * 0.8 * clamp(s.accum) + 0.02;
     }
     const f = follow;
     this.drop.visible = !!f;
@@ -278,7 +247,7 @@ export class Extras {
     }
     this.at.needsUpdate = true;
     // as warm as the water around it: hot from the fuel up to the pool, cooling there, cool all the way down
-    const [x, y, d] = head,
+    const [x, y, d, leg] = head,
       s = snap.passive,
       R0 = this.w.units[1].fluid.R0,
       hot = R0[12].z,
@@ -297,8 +266,9 @@ export class Extras {
             : cool;
       part = pool ? 'pool' : up ? 'up' : x < 77.6 ? 'fuel' : 'down';
     } else {
-      part = d < 0.32 ? 'steam' : 'rain';
-      t = d < 0.32 ? 0.32 : 0.2;
+      // steam up to the steel, water from there on
+      part = leg < 3 ? 'steam' : 'rain';
+      t = leg < 3 ? 0.32 : 0.2;
     }
     this.du.uT.value = t;
     this.du.uShow.value = clamp(f.x * 2) * clamp((f.end - f.x) * 2);

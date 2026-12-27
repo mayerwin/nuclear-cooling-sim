@@ -330,7 +330,7 @@ const BREAK = {
   coldleg: 'A big pipe bursts',
   steam: 'The steam pipe bursts',
   feed: 'The boiler pipe breaks',
-  sea: 'The sea is gone',
+  sea: 'The sea pipe breaks',
   pool: 'The pool pipe snaps',
   drain: 'The pool drains away',
   inject: 'The spare pipe breaks',

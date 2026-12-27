@@ -31,6 +31,11 @@ WIN = dict(u0=0.0, y0=-20.0, w=98.0, h=80.0)  # the window the fluid field cover
 HALL = dict(u0=15.6, u1=48.4, y1=27.0, wall=0.5, deck=11.2)
 BASEMENT = dict(u0=29.0, u1=45.0, y0=-8.2, y1=-1.2)  # the diesels live here
 PUMPROOM = dict(u0=24.0, u1=28.2, y0=-15.4, y1=-10.4)  # the sea pump's motor
+DOOR = dict(y1=3.4, d=3.2)  # the hall's gate to the quay: the way a wave comes in
+SHAFT = dict(u0=24.3, u1=25.7, d=1.8)  # the ladder down to the pump room
+HATCH = dict(u0=43.3, u1=44.4, d=1.7)  # the ladder down to the engines
+SUMP = dict(u0=82.9, u1=85.3, y0=-5.6, d=2.2)  # where the emergency pump can drink from the floor
+VENT = 46.9  # the pipe that lets the boiler's steam out over the roof
 CX = 71.0  # the containment's axis
 FLOOR = -4.0  # its floor
 SPRING = 37.0
@@ -44,6 +49,9 @@ CTMT = {
         gi=20.5,
         go=21.9,  # air baffle, shield wall
         inlet=(38.7, 41.2),
+        lid=41.35,  # the air guide hangs from the wall ABOVE the inlets, so that the air has to go down first
+        gutter=(16.85, 18.2, 37.85, 38.6),  # catches what runs down the inside of the steel
+        spout=(17.3, 32.7),
         roof_y=42.5,
         roof_t=52.0,
         tank=(4.7, 12.8, 52.6, 57.2),
@@ -57,7 +65,8 @@ SGU = 60.0
 TUBESHEET = (15.6, 16.2)
 SG_LEVEL = 27.6
 POOL = dict(u0=82.5, u1=88.7, y0=22.0, y1=33.0, level=31.6)
-TANK = dict(u0=85.8, u1=90.4, y0=-3.4, y1=5.2, level=4.5)
+TANK = dict(u0=85.8, u1=89.9, y0=-3.4, y1=5.2, z=3.4, level=4.5)
+PRESS = {'active': dict(u=86.9, y0=13.2, y1=21.2, r=2.1), 'passive': dict(u=85.4, y0=-1.5, y1=5.2, r=2.1)}  # the pressurised tanks
 TURB = dict(y=16.4, u0=28.0, u1=41.5)
 GEN = dict(u0=17.6, u1=25.6, r=2.9)
 COND = dict(u0=26.6, u1=39.6, y0=1.0, y1=9.6, box=1.7, mid=4.7, level=2.6)
@@ -133,6 +142,9 @@ def station(kind):
         bend=1.7,
     )
     pipe('relief', [(ru + 2.6, 18.4), (ru + 2.6, 24.6)], 0.42, 'primary', 'relief', t=0.12)
+    for i in range(4):  # the control rods go through the lid in tubes of their own, full of the reactor's water
+        u = ru + (i - 2) * 1.05
+        pipe(f'rod{i}', [(u, 19.9), (u, 27.9)], 0.15, 'primary', 'rod', t=0.11)
 
     # ---- secondary: steam up and over, water back -------------------------------
     pipe(
@@ -146,6 +158,7 @@ def station(kind):
         paint='lagging',
     )
     pipe('exhaust', [(31.2, 14.0), (31.2, 8.4)], 2.1, 'secondary', 'steam', t=0.18)
+    pipe('vent', [(VENT, 23.5), (VENT, 29.6)], 0.34, 'secondary', 'vent', t=0.11)
     pipe(
         'feed',
         [(36.6, 1.75), (45.4, 1.75), (45.4, 18.9), (SGU - 2.4, 18.9)],
@@ -226,7 +239,7 @@ def station(kind):
         pipe('drain', [(83.7, 22.6), (83.7, 10.4), (ru + 3.6, 10.4)], 0.55, 'primary', 'drain', t=0.13, bend=1.1)
     else:
         k = TANK
-        B.append(dict(name='tank', u0=k['u0'], u1=k['u1'], y0=k['y0'], y1=k['y1'], z=5.5, t=0.3, r=0.4, sys='primary', open=True))
+        B.append(dict(name='tank', u0=k['u0'], u1=k['u1'], y0=k['y0'], y1=k['y1'], z=k['z'], t=0.3, r=0.4, sys='primary', open=True))
         pipe(
             'inject',
             [(k['u0'] + 0.6, -2.3), (82.4, -2.3), (82.4, 8.8), (ru + 3.6, 8.8)],
@@ -237,6 +250,24 @@ def station(kind):
             bend=0.9,
             paint='green',
         )
+        pipe('suck', [(84.9, -5.3), (84.9, -2.1)], 0.36, 'primary', 'inject', t=0.11, paint='green')
+        # the last way out for the pressure in the building
+        pipe('ctvent', [(90.3, 31.0), (94.0, 31.0), (94.0, 34.6)], 0.42, 'vent', 'ctvent', t=0.12, bend=0.95)
+        # what a fire engine can be coupled to: through the wall and into the tank
+        pipe('fill', [(93.9, 1.3), (93.9, 7.5), (88.4, 7.5), (88.4, 6.2)], 0.26, 'fill', 'fill', t=0.1, bend=0.8, paint='red')
+    # ---- the pressurised tank: nitrogen on top pushes its water in as soon as the reactor loses its pressure ---
+    a = PRESS[kind]
+    k = a['r'] * 0.62
+    V.append(dict(name='press', u=a['u'], t=0.24, sys='primary', profile=bowl(a['r'], k, a['y0'] + k) + dome(a['r'], k, a['y1'] - k)))
+    if kind == 'passive':
+        way = [(a['u'], a['y0'] + 0.4), (a['u'], -2.95), (81.3, -2.95), (81.3, 4.65), (ru + 3.6, 4.65)]
+    else:
+        way = [(a['u'], a['y0'] + 0.4), (a['u'], 11.3), (ru + 3.6, 11.3)]
+    pipe('pressline', way, 0.42, 'primary', 'press', t=0.13, bend=0.9)
+    if kind == 'passive':
+        # out of the roof tank, through its floor, over the crown of the steel shell: one pipe on each side
+        for n, s in (('spray1', 1), ('spray2', -1)):
+            pipe(n, [(CX + s * 5.9, 53.0), (CX + s * 5.9, 49.35), (CX + s * 1.6, 49.35), (CX + s * 1.6, 48.5)], 0.36, 'roof', 'roof', t=0.13, bend=0.8, paint='green')
     # ---- pumps: a propeller in the straight, a shaft through the elbow, a motor ---
     pumps = [
         dict(name='rcp', u=61.8, y=4.3, r=1.0, dir=1, motor=(66.6, 69.0), mr=1.0),
@@ -277,6 +308,11 @@ def all_layout():
         'HALL',
         'BASEMENT',
         'PUMPROOM',
+        'DOOR',
+        'SHAFT',
+        'HATCH',
+        'SUMP',
+        'VENT',
         'CX',
         'FLOOR',
         'SPRING',
@@ -287,6 +323,7 @@ def all_layout():
         'SG_LEVEL',
         'POOL',
         'TANK',
+        'PRESS',
         'TURB',
         'GEN',
         'COND',

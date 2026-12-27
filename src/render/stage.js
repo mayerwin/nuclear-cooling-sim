@@ -27,7 +27,7 @@ const SKY =
   `uniform sampler2D tSky; uniform mat4 uInvVP; uniform vec3 uTintTop, uTintLow; uniform vec3 uVoid; uniform float uNight, uHaze; in vec2 vU; out vec4 o;
 float h(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main() { vec4 a = uInvVP * vec4(vU * 2. - 1., 1., 1.), b = uInvVP * vec4(vU * 2. - 1., -1., 1.); vec3 d = normalize(a.xyz / a.w - b.xyz / b.w); vec2 e = eq(vec3(d.x, max(d.y, -.02), d.z)); vec3 c = texture(tSky, vec2((e.x - .28) / .44, 1. - (1. - e.y - .215) / .291)).rgb; c = c * c * 2.3; float k = smoothstep(.0, .5, d.y); c *= mix(uTintLow, uTintTop, k) * uSky; vec3 hz = env(normalize(vec3(d.x, .05, d.z)), .5) * uSky * uTintLow; c = mix(c, hz, exp(-max(d.y, 0.) * 14.) * uHaze);
-  vec3 q = floor(d * 260.); float s = h(q); vec3 f = fract(d * 260.) - .5; c += uNight * step(.9965, s) * smoothstep(.25, .0, length(f)) * vec3(.8, .9, 1.) * smoothstep(.02, .3, d.y) * .9 * (.6 + .4 * sin(uTime * 2. + s * 900.)); c += uNight * vec3(.006, .011, .024); o = vec4(mix(c, uVoid, smoothstep(-.006, -.05, d.y)), 1.); }`;
+  vec3 q = floor(d * 260.); float s = h(q); vec3 f = fract(d * 260.) - .5; c += uNight * step(.9965, s) * smoothstep(.25, .0, length(f)) * vec3(.8, .9, 1.) * smoothstep(.02, .3, d.y) * .9 * (.6 + .4 * sin(uTime * 2. + s * 900.)); c += uNight * vec3(.006, .011, .024); o = vec4(mix(c, uVoid, smoothstep(-.03, -.09, d.y)), 1.); }`;
 
 export class Stage {
   constructor(canvas, shared, quality) {

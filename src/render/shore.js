@@ -27,6 +27,12 @@ export const ground = (x, z) => {
   return top(x, k) + (top(x, k + 1) - top(x, k)) * Math.min(1, t);
 };
 
+// the power line's towers: how far out, and how high their feet stand
+export const PYLON = [-95, -205, -335, -490, -650, -800, -950, -1100, -1290].map((z) => [
+  z,
+  z > -690 ? -3.2 : ground(0, z) - (z < -1200 ? 30 : 0.5),
+]);
+
 export class Shore {
   constructor(shared, scene) {
     // the far shore, low and long
@@ -57,5 +63,36 @@ export class Shore {
     );
     land.frustumCulled = false;
     scene.add(land);
+    // the towers in the bay stand on blocks of concrete
+    const feet = PYLON.filter(([z]) => z > -690),
+      g = new THREE.CylinderGeometry(5.6, 6.6, 9, 8).toNonIndexed();
+    g.rotateY(Math.PI / 8);
+    g.computeVertexNormals();
+    const p = [],
+      n = [];
+    for (const [z, y] of feet) {
+      const a = g.attributes.position.array,
+        b = g.attributes.normal.array;
+      for (let i = 0; i < a.length; i += 3) p.push(a[i], a[i + 1] + y - 4.45, a[i + 2] + z);
+      n.push(...b);
+    }
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    fg.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+    const foot = new THREE.Mesh(
+      fg,
+      new THREE.ShaderMaterial({
+        glslVersion: THREE.GLSL3,
+        vertexShader: LV,
+        fragmentShader: LF.replace(
+          'a = mix(vec3(.34, .33, .30), a, smoothstep(-3.6, -1.8, vP.y));',
+          'a = vec3(.40, .39, .37) * (.8 + .3 * t) * mix(.5, 1., smoothstep(-4.6, -4.1, vP.y));',
+        ),
+        uniforms: { ...shared },
+        side: THREE.DoubleSide,
+      }),
+    );
+    foot.frustumCulled = false;
+    scene.add(foot);
   }
 }

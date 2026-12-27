@@ -351,7 +351,7 @@ export class Panels {
   heat(p) {
     const s = p.sample()[p.guided && p.beat.side === 'passive' ? 'passive' : 'active'],
       x = (s.heatMW / 3400) * 100,
-      on = s.fission < 0.03 && x < 8 && s.status !== 'Reactor destroyed' && !(p.sc.reactor && x < 0.6 && s.fission > 0.01),
+      on = s.fission < 0.03 && x < 6.4 && s.status !== 'Reactor destroyed' && !(p.sc.reactor && x < 0.6 && s.fission > 0.01),
       txt = on ? (x >= 1 ? (Math.round(x * 2) / 2).toFixed(1).replace('.0', '') : x.toFixed(1)) + '%' : '';
     if (txt === this.hot) return;
     this.hot = txt;
@@ -379,6 +379,7 @@ export class Panels {
         return { x: r.left, y: r.top, w: r.width, h: r.height, fixed };
       };
       const W = document.createRange();
+      rig.foot = this.el.bar.getBoundingClientRect().top;
       rig.words = [
         box(this.el.tape, 1),
         ...(this.el.sides.hidden ? [] : [box(this.el.sides, -1)]),
@@ -682,7 +683,7 @@ export class Panels {
         .map(([k, n]) => `<button class="btn" data-q="${k}">${n}</button>`)
         .join(
           '',
-        )}</span></div><button class="opt" role="switch" data-voice aria-checked="${voice.on}"><span><b>Narrator</b><small>A voice reads the words of the guided story</small></span><i class="tog"></i></button><button class="opt" role="switch" data-tanks aria-checked="${w.extras.tanks}"><span><b>Pressurised tanks</b><small>On trial: the tanks that squirt water in after a pipe breaks</small></span><i class="tog"></i></button>${S.map(([k, n, d]) => `<button class="opt" role="switch" data-k="${k}" aria-checked="${q.on[k]}"><span><b>${n}</b><small>${d}</small></span><i class="tog"></i></button>`).join('')}</div>`,
+        )}</span></div><button class="opt" role="switch" data-voice aria-checked="${voice.on}"><span><b>Narrator</b><small>A voice reads the words of the guided story</small></span><i class="tog"></i></button>${S.map(([k, n, d]) => `<button class="opt" role="switch" data-k="${k}" aria-checked="${q.on[k]}"><span><b>${n}</b><small>${d}</small></span><i class="tog"></i></button>`).join('')}</div>`,
     );
     const mark = () =>
       e.querySelectorAll('[data-q]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.q === (q.auto ? 'auto' : q.tier)));
@@ -695,7 +696,6 @@ export class Panels {
       const a = x.target.closest('[data-q]'),
         k = x.target.closest('[data-k]'),
         o = x.target.closest('[data-voice]'),
-        n = x.target.closest('[data-tanks]'),
         l = x.target.closest('[data-l]');
       if (l && l.dataset.l !== lang)
         this.app.tongue(l.dataset.l).then(() => {
@@ -703,10 +703,6 @@ export class Panels {
           this.settings();
           this.was = was;
         });
-      if (n) {
-        this.app.tanks(!w.extras.tanks);
-        n.setAttribute('aria-checked', w.extras.tanks);
-      }
       if (o) o.setAttribute('aria-checked', (voice.on = !voice.on));
       if (a) {
         q.auto = a.dataset.q === 'auto';
@@ -729,9 +725,9 @@ export class Panels {
 <section><h3>Play</h3><p>Guided is a film: a narrator shows what happens in the active station, then goes back and shows the same moment in the passive one. Active, Both and Passive let the clock run and leave the comparing to you. G switches. Space pauses, left and right arrows go one step back or on. Drag along the time line to go anywhere in the three days.</p></section>
 <section><h3>Ask and break</h3><p>Click any machine to read what it is and what it does right now. Click a pipe or a wall to break it: everything after that moment is worked out again.</p></section>
 <section><h3>The chain at the top</h3><p>Electricity turns pumps, pumps move water, water cools the fuel, and the walls hold everything in. When one link falls it takes the next with it. A tag says what knocked it over. In the passive station gravity does the work of the pumps, so the first link may break. Click a link to go there.</p></section>
-<section><h3>Does the water run out?</h3><p>The pool inside refills itself: its steam turns to rain on the steel shell and runs back. The roof tank does not. It empties slowly on purpose, because the leftover heat is small, and lasts three days. Then a fire hose refills it, or air alone carries what is left.</p></section>
+<section><h3>Does the water run out?</h3><p>The pool inside refills itself: its steam turns to water on the steel shell, runs down it into a gutter, and from there back into the pool. The roof tank does not. It empties slowly on purpose, because the leftover heat is small, and lasts three days. Then a fire hose refills it, or air alone carries what is left.</p></section>
 <section><h3>What stops the reaction?</h3><p>Not water. Control rods stop the chain reaction in about two seconds. Water is there for the heat that is left in the fuel: 6% of full power at first, 1.5% after an hour, 0.4% after three days.</p></section>
-<section><h3>Colours</h3><p>Water is blue when cool and turns orange as it gets hot. Yellow sparks are electricity. White arrows show which way things flow. Violet light is the chain reaction. A red glow is fuel above 550 °C.</p></section>
+<section><h3>Colours</h3><p>Water is blue when cool and turns orange as it gets hot. Yellow sparks are electricity. Small arrows show which way things flow. Violet light is the chain reaction. A red glow is fuel above 550 °C.</p></section>
 <section><h3>What is calculated</h3><p>Heat, water, steam, pressure, burning fuel cladding and hydrogen are worked out for both stations over three days, with real heat figures. Water in the picture follows a computed flow field scaled by those numbers. The great wave is a real shallow water calculation.</p></section>
 <section><h3>What is simplified</h3><p>One loop stands for several. Machines are arranged on one plane and pipes are drawn wide so you can see inside. The size of a release is an estimate, set against Fukushima and Chernobyl. No real station looks exactly like these two.</p></section>
 <section><h3>Fair play</h3><p>The active station resembles most reactors running today. The passive one resembles the newest designs, such as the AP1000. Modern pump cooled stations have more backups than this one. Passive safety is not magic either: crack the building or switch it off, and it can fail too.</p></section>
@@ -758,7 +754,7 @@ export class Panels {
     const now = e.querySelector('.now');
     localize(e);
     this.now = () => {
-      const t = tr('Now:') + ' ' + tr(say(p.sample()[unit]));
+      const t = tr('Now:') + ' ' + tr(say(p.sample()[unit], unit));
       if (now.textContent !== t) now.textContent = t;
     };
     this.now();

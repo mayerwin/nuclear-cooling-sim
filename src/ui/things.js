@@ -4,8 +4,83 @@ const pct = (x) => Math.round(Math.max(0, Math.min(1, x)) * 100) + '%';
 const turning = (n, off) => (n > 0.92 ? 'Running.' : n > 0.03 ? 'Slowing down.' : 'Stopped. ' + off);
 const live = (s) => (s.ac ? 'It has power.' : 'It has no power.');
 
+const pushed = (s) =>
+  s.qPress > 0.004
+    ? 'It pushes its water in.'
+    : s.press > 0.97
+      ? 'Full. It waits.'
+      : s.press > 0.03
+        ? pct(s.press) + ' left.'
+        : 'Empty. It has done its work.';
+const GUIDE =
+  'A thin wall in the gap between steel and concrete. Outside air has to go down behind it to the very bottom, and then up along the hot steel, so all of the steel is cooled and not only its top.';
+
 // [name, station, box on the cut, what it is, what it does now, the view to see it closer]
 export const THINGS = [
+  [
+    'Drying plates',
+    'ap',
+    [56.4, 30.6, 63.6, 33.3],
+    'They catch the last drops in the steam, so that only dry steam reaches the turbine.',
+    (s) => (s.qSteam > 0.02 ? 'Steam passes.' : 'Hardly any steam comes.'),
+    'reactor',
+  ],
+  [
+    'Crane',
+    'ap',
+    [54, 38.8, 88, 42.4],
+    'Lifts the lid and the fuel when the reactor is opened, about every 18 months.',
+    (s, kind) => (kind === 'active' && s.explosionT >= 0 ? 'Fallen, with the roof.' : 'Parked.'),
+    'reactor',
+  ],
+  [
+    'Steam vent',
+    'ap',
+    [46.1, 24.6, 47.7, 30.2],
+    'When no sea water comes to turn the boiler’s steam back into water, the steam leaves here, over the roof. It is clean, because it never touched the fuel. But every puff is water that the boiler has to get back.',
+    (s) => (s.qSky > 0.0005 ? 'It lets steam out.' : 'It is shut.'),
+    'power',
+  ],
+  [
+    'Steam pump',
+    'a',
+    [43, 11.2, 47.7, 14.4],
+    'It needs no power line: the boiler’s own steam turns it. It brings spare water to the boiler, but its valves live on the batteries.',
+    (s) => (s.nAux > 0.05 ? 'Running.' : s.ac || s.dc ? 'Waiting.' : 'Stopped, because the batteries are gone.'),
+    'engine',
+  ],
+  [
+    'Floor drain',
+    'a',
+    [82.7, -5.8, 85.4, -3.95],
+    'When the spare tank is empty, the emergency pump drinks the spilled water from here. After a big break, torn insulation can block its grid.',
+    (s) => (s.sump < 0.03 ? 'Dry.' : failed(s) ? 'Clogged.' : 'Under water.'),
+    'reactor',
+  ],
+  [
+    'Hose connection',
+    'a',
+    [87.9, 6, 94.6, 8.1],
+    'A fire engine can couple its hose here and fill the spare tank from outside.',
+    (s) => (s.hose > 0 ? 'In use.' : 'Not in use.'),
+    'hose',
+  ],
+  [
+    'Vent of the building',
+    'a',
+    [92.6, 30, 95, 35],
+    'The last way out when the pressure in the building gets too high. Opening it saves the walls, but it lets radioactive steam out.',
+    (s) => (s.qVent > 0.01 ? 'It lets steam out.' : 'It is shut.'),
+    'reactor',
+  ],
+  [
+    'Cables',
+    'ap',
+    [29, -3.4, 43, -1.4],
+    'The cables of all pumps and gauges run through this one room. When they burn, power no longer reaches the machines.',
+    (s) => (s.fire > 0.05 ? 'On fire.' : 'Not burning.'),
+    'backup',
+  ],
   [
     'Relief valve',
     'ap',
@@ -84,10 +159,10 @@ export const THINGS = [
     'ap',
     [29.2, -8, 32.4, -2],
     'They keep gauges, lamps and small valves alive for some hours. They are far too weak for the big pumps.',
-    (s) =>
+    (s, kind) =>
       flood(s)
-        ? s.battery > 0.02
-          ? 'Under water, but others stand upstairs.'
+        ? s.battery > 0.02 && kind === 'passive'
+          ? 'Under water, but the others still work.'
           : 'Under water.'
         : s.battery > 0.02
           ? pct(s.battery) + ' left.'
@@ -141,7 +216,7 @@ export const THINGS = [
     'Water pool',
     'p',
     [81.8, 21.6, 89.4, 33.4],
-    '2,100 tonnes of water above the reactor. Hot reactor water rises into it by itself, cools and sinks back. When the pool boils, its steam turns to rain on the steel shell and runs back in: it refills itself.',
+    '2,100 tonnes of water above the reactor. Hot reactor water rises into it by itself, cools and sinks back. When the pool boils, its steam turns to water on the steel shell, and a gutter leads it back in: it refills itself.',
     (s) =>
       (s.pool < 0.04 ? 'Empty.' : pct(s.pool) + ' full, ' + temp(s.tPool) + '. ') +
       (s.qPool > 0.02 ? 'It takes the heat of the reactor.' : s.pool < 0.04 ? '' : 'It waits. No pump, no power.'),
@@ -156,6 +231,54 @@ export const THINGS = [
       s.roofTank < 0.03
         ? 'Empty. Air alone cools the shell now, or a hose refills it.'
         : pct(s.roofTank) + ' full. ' + (s.qFilm > 0.02 ? 'Running down the steel.' : 'Waiting for the valve to open.'),
+    'roof',
+  ],
+  [
+    'Roof valve',
+    'p',
+    [64, 48.4, 78, 51.4],
+    'Lets the water of the roof tank run onto the steel shell. Compressed air holds it shut. Without power the air escapes, and a spring opens it.',
+    (s) => (s.qFilm > 0.01 ? 'Open.' : s.roofTank < 0.02 ? 'Open, but the tank is empty.' : 'Shut.'),
+    'roof',
+  ],
+  [
+    'Pressurised tank',
+    'a',
+    [84.4, 12.6, 89.4, 21.8],
+    'Water with compressed gas above it. When a pipe bursts and the reactor loses its pressure, the gas pushes the water in. It needs no pump, but it works only once.',
+    pushed,
+    'reactor',
+  ],
+  [
+    'Pressurised tank',
+    'p',
+    [82.9, -2, 87.9, 5.6],
+    'Water with compressed gas above it. When a pipe bursts and the reactor loses its pressure, the gas pushes the water in. It needs no pump, but it works only once.',
+    pushed,
+    'reactor',
+  ],
+  [
+    'Gutter',
+    'p',
+    [87.4, 32.6, 89.4, 39],
+    'Steam turns to water on the cold steel, clings to it and runs down, like the drops on a cold window. The gutter catches it all round the building and leads it back into the pool. Some also drips from the middle of the dome.',
+    (s) => (s.qRain > 0.005 ? 'Running.' : 'Dry.'),
+    'reactor',
+  ],
+  [
+    'Air guide',
+    'p',
+    [50.4, 0, 52.4, 41.5],
+    GUIDE,
+    (s) => (s.qAir > 0.55 ? 'Warm air rises along the steel and pulls fresh air in.' : 'Hardly any draught: the steel is cool.'),
+    'roof',
+  ],
+  [
+    'Air guide',
+    'p',
+    [89.6, 0, 91.6, 41.5],
+    GUIDE,
+    (s) => (s.qAir > 0.55 ? 'Warm air rises along the steel and pulls fresh air in.' : 'Hardly any draught: the steel is cool.'),
     'roof',
   ],
 ];

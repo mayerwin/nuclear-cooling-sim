@@ -83,7 +83,7 @@ if __name__ == '__main__':
     if kit._half[0]:
         bpy.data.objects.remove(kit._half[0], do_unlink=True)
     for name, objs in G.items():
-        if name == 'imps':
+        if name in ('imps', 'dyn'):
             continue
         # small things are lit per vertex, large faces from the light map: thousands of rail posts would eat the atlas
         big = [

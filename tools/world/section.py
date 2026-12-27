@@ -98,66 +98,99 @@ def cavities(kind):
     D = {}
     D['primary'] = unary_union(
         [ves['rpv'], ves['sghead']]
-        + [pipes[k] for k in pipes if k in ('hotleg', 'coldleg', 'relief', 'poolup', 'pooldown', 'drain', 'inject')]
+        + [pipes[k] for k in pipes if k in ('hotleg', 'coldleg', 'relief', 'poolup', 'pooldown', 'drain', 'inject', 'suck', 'pressline') or k.startswith('rod')]
+        + [ves['press']]
     ).difference(unary_union([barrel, divider]))
     turb = turbine_poly()
     D['secondary'] = unary_union([ves['sg'], pipes['steam'], turb, pipes['exhaust'], bx['condenser'], pipes['feed']])
+    D['vent'] = pipes['vent']
+    for k in ('fill', 'ctvent'):
+        if k in pipes:
+            D[k] = pipes[k]
     sea = Polygon([(-1, L.BED_Y), (6, L.BED_Y + 0.2), (L.QUAY[0], L.BED_Y + 1.4), (L.QUAY[0], 9.5), (-1, 9.5)])
     D['sea'] = unary_union([sea, pipes['intake'], pipes['outfall'], bx['boxin'], bx['boxout'], bx['boxturn']])
     if kind == 'passive':
         D['store'] = bx['pool']
         t = L.CTMT['passive']
+        top = t['lid']
         steel_o = ellipse_shell(L.CX, t['ri'] + t['shell'], t['hi'] + t['shell'], L.FLOOR, L.SPRING)
         baf = unary_union(
             [
-                box(L.CX - t['baffle'] - 0.1, L.FLOOR + 4.5, L.CX - t['baffle'] + 0.1, 38.5),
-                box(L.CX + t['baffle'] - 0.1, L.FLOOR + 4.5, L.CX + t['baffle'] + 0.1, 38.5),
+                box(L.CX - t['baffle'] - 0.1, L.FLOOR + 4.5, L.CX - t['baffle'] + 0.1, top + 0.2),
+                box(L.CX + t['baffle'] - 0.1, L.FLOOR + 4.5, L.CX + t['baffle'] + 0.1, top + 0.2),
             ]
         )
         # the ledge that sends the incoming air down before it can go up
         lid = unary_union(
             [
-                box(L.CX - t['gi'] - 0.1, 38.3, L.CX - t['baffle'] + 0.1, 38.5),
-                box(L.CX + t['baffle'] - 0.1, 38.3, L.CX + t['gi'] + 0.1, 38.5),
+                box(L.CX - t['gi'] - 0.1, top, L.CX - t['baffle'] + 0.1, top + 0.2),
+                box(L.CX + t['baffle'] - 0.1, top, L.CX + t['gi'] + 0.1, top + 0.2),
             ]
         )
         roof = Polygon(
             [
-                (L.CX - t['gi'], L.FLOOR + 2.5),
+                (L.CX - t['gi'], L.FLOOR + 0.05),
                 (L.CX - t['gi'], t['roof_y']),
                 (L.CX - t['chimney'], t['roof_t']),
                 (L.CX - t['chimney'], t['top'] + 0.9),
                 (L.CX + t['chimney'], t['top'] + 0.9),
                 (L.CX + t['chimney'], t['roof_t']),
                 (L.CX + t['gi'], t['roof_y']),
-                (L.CX + t['gi'], L.FLOOR + 2.5),
+                (L.CX + t['gi'], L.FLOOR + 0.05),
             ]
         )
         inl = unary_union(
             [
-                box(L.CX - t['go'] - 1.2, t['inlet'][0], L.CX - t['gi'] + 0.1, t['inlet'][1]),
-                box(L.CX + t['gi'] - 0.1, t['inlet'][0], L.CX + t['go'] + 1.2, t['inlet'][1]),
+                box(L.CX - t['go'], t['inlet'][0], L.CX - t['gi'] + 0.1, t['inlet'][1]),
+                box(L.CX + t['gi'] - 0.1, t['inlet'][0], L.CX + t['go'], t['inlet'][1]),
             ]
         )
-        D['air'] = unary_union([roof, inl]).difference(unary_union([steel_o, baf, lid]))
+        sp = [p for p in s['pipes'] if p['name'].startswith('spray')]
+        D['air'] = unary_union([roof, inl]).difference(unary_union([steel_o, baf, lid] + [pipe_poly(p, p['t']) for p in sp]))
         k = t['tank']
-        slope = lambda r: 0.0
-        D['roof'] = unary_union([box(L.CX - k[1], k[2], L.CX - k[0], k[3]), box(L.CX + k[0], k[2], L.CX + k[1], k[3])])
+        D['roof'] = unary_union(
+            [box(L.CX - k[1], k[2], L.CX - k[0], k[3]), box(L.CX + k[0], k[2], L.CX + k[1], k[3])] + [pipe_poly(p) for p in sp]
+        )
+        a, b, y0, y1 = t['gutter']
+        w = 0.16
+        D['gutter'] = unary_union([box(L.CX + s_ * a + s_ * w, y0 + w, L.CX + s_ * b, y1) if s_ > 0 else box(L.CX - b, y0 + w, L.CX - a - w, y1) for s_ in (1, -1)])
+        su, sy = t['spout']
+        D['spout'] = box(L.CX + su - 0.24, sy, L.CX + su + 0.24, y0 + w)
         inner = ellipse_shell(L.CX, t['ri'], t['hi'], L.FLOOR, L.SPRING)
     else:
         D['store'] = bx['tank']
         t = L.CTMT['active']
-        inner = ellipse_shell(L.CX, t['ri'], t['hi'], L.FLOOR, L.SPRING)
+        q = L.SUMP
+        inner = ellipse_shell(L.CX, t['ri'], t['hi'], L.FLOOR, L.SPRING).union(box(q['u0'], q['y0'], q['u1'], L.FLOOR + 0.01))
     # the containment's air: what is left once every machine is taken out
     solid = [pipe_poly(p, p['t']) for p in s['pipes']] + [vessel_poly(v, v['t']) for v in s['vessels']]
     solid += [box_poly(b, b['t']) for b in s['boxes'] if b['name'] == 'tank']
     if kind == 'passive':
         p = L.POOL
         solid.append(box(p['u0'] - 0.7, p['y0'] - 0.8, p['u1'] + 1.0, p['level']))
+        solid += [box(L.CX + a, y0, L.CX + b, y1), box(L.CX - b, y0, L.CX - a, y1), D['spout'].buffer(0.1, join_style=2)]
     D['ctmt'] = inner.difference(unary_union(solid))
     b = L.BASEMENT
     q = L.PUMPROOM
-    D['cellar'] = unary_union([box(b['u0'], b['y0'], b['u1'], b['y1']), box(q['u0'], q['y0'], q['u1'], q['y1'])])
+    a, h = L.SHAFT, L.HATCH
+    D['cellar'] = unary_union(
+        [
+            box(b['u0'], b['y0'], b['u1'], b['y1']),
+            box(q['u0'], q['y0'], q['u1'], q['y1']),
+            box(a['u0'], q['y1'] - 0.01, a['u1'], 0),
+            box(h['u0'], b['y1'] - 0.01, h['u1'], 0),
+        ]
+    )
+    # the floor of the hall and the strip of quay before its gate, where the wave runs in
+    c = L.COND
+    feet = [box(u - 0.5, 0, u + 0.5, c['y0']) for u in (c['u0'] + 2.6, c['u1'] - 2.6)]
+    D['hall'] = box(13.95, 0, L.HALL['u1'] - L.HALL['wall'], 1.35).difference(
+        unary_union(
+            feet
+            + [box_poly(x, x['t']) for x in s['boxes'] if x['name'] == 'condenser']
+            + [pipe_poly(p, p['t']) for p in s['pipes'] if p['name'] in ('feed', 'intake', 'outfall')]
+        )
+    )
     return D
 
 
@@ -183,6 +216,7 @@ def ground(kind):
         box(b['u0'] - 0.6, b['y0'] - 0.7, b['u1'] + 0.6, 1),
         box(q['u0'] - 0.6, q['y0'] - 0.6, q['u1'] + 0.6, q['y1'] + 0.6),
         box(L.HALL['u0'], -0.8, L.HALL['u1'], 1),
+        box(L.SHAFT['u0'] - 0.4, q['y1'], L.SHAFT['u1'] + 0.4, 1),
         box(L.CX - ro, L.FLOOR - 3.6, L.CX + ro, 1),
     ]
     holes += [pipe_poly(p, p['t']) for p in st['pipes'] if p['sys'] == 'sea']

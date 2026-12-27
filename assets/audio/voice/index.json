@@ -40,8 +40,8 @@
   "s": 12.98
  },
  "normal.10": {
-  "f": "normal.10.59fa1fd773.mp3",
-  "s": 11.86
+  "f": "normal.10.924f808e02.mp3",
+  "s": 14.18
  },
  "normal.11": {
   "f": "normal.11.5b5021454e.mp3",
@@ -72,8 +72,8 @@
   "s": 5.26
  },
  "blackout.3.p": {
-  "f": "blackout.3.p.b8291bff5a.mp3",
-  "s": 7.22
+  "f": "blackout.3.p.34b0e97b41.mp3",
+  "s": 7.18
  },
  "blackout.4.a": {
   "f": "blackout.4.a.e551c91ef0.mp3",
@@ -268,16 +268,16 @@
   "s": 7.18
  },
  "stuckvalve.2.p": {
-  "f": "stuckvalve.2.p.c30796c5e8.mp3",
-  "s": 4.58
+  "f": "stuckvalve.2.p.83ed81a3fe.mp3",
+  "s": 5.54
  },
  "stuckvalve.3.a": {
   "f": "stuckvalve.3.a.4591eb6ca5.mp3",
   "s": 4.78
  },
  "stuckvalve.3.p": {
-  "f": "stuckvalve.3.p.ec2970fcad.mp3",
-  "s": 4.58
+  "f": "stuckvalve.3.p.bc4d14e0a6.mp3",
+  "s": 4.54
  },
  "stuckvalve.4.a": {
   "f": "stuckvalve.4.a.82cdc221c6.mp3",
@@ -412,16 +412,16 @@
   "s": 3.82
  },
  "runaway.3.p": {
-  "f": "runaway.3.p.0cee18ece9.mp3",
-  "s": 4.94
+  "f": "runaway.3.p.965d972cb0.mp3",
+  "s": 4.7
  },
  "runaway.4.a": {
   "f": "runaway.4.a.a661f07a28.mp3",
   "s": 5.02
  },
  "runaway.4.p": {
-  "f": "runaway.4.p.f650937123.mp3",
-  "s": 6.89
+  "f": "runaway.4.p.4b35875c14.mp3",
+  "s": 4.9
  },
  "runaway.5.a": {
   "f": "runaway.5.a.fd2526df8c.mp3",

@@ -11,12 +11,15 @@ const FRAG =
   LIGHT +
   PAL +
   /* glsl */ `
-uniform sampler2D tScene, tDepth; uniform mat4 uInvVP; uniform vec4 uVp; uniform vec2 uRes, uRound; uniform vec3 uAmb; uniform float uT, uBoil, uMud, uSky2; in vec3 vP; out vec4 o;
+uniform sampler2D tScene, tDepth; uniform mat4 uInvVP; uniform vec4 uVp; uniform vec2 uRes, uRound; uniform vec3 uAmb; uniform float uT, uBoil, uMud, uSky2; uniform vec3 uGapA, uGapB; in vec3 vP; out vec4 o;
 float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float no(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float hgt(vec2 q) { return no(q * .9 + uTime * vec2(.20, .13)) * .6 + no(q * 2.3 - uTime * vec2(.31, .24)) * .4 + uBoil * no(q * 3.6 + uTime * vec2(1.1, -1.7)) * 1.6; }
 vec3 world(vec2 uv, float z) { vec4 q = uInvVP * vec4((uv - uVp.xy) / uVp.zw * 2. - 1., z * 2. - 1., 1.); return q.xyz / q.w; }
+// no water where a vessel stands in it: a box (centre, half its width, depth) or, without a depth, a circle
+bool in_(vec3 g) { float x = abs(vP.x) - g.x; return g.y > 0. && (g.z > 0. ? abs(x) < g.y && vP.z > -g.z : length(vec2(x, vP.z)) < g.y); }
 void main() {
+  if (in_(uGapA) || in_(uGapB)) discard;
   if (vP.z > .0 || (uRound.y > 0. && length(vec2(abs(vP.x) - uRound.x, vP.z)) > uRound.y)) discard;
   vec2 uv = gl_FragCoord.xy / uRes; float zs = texture(tDepth, uv).r; if (zs < gl_FragCoord.z - 1e-6) discard;
   float e = .08, a = .05 + .16 * uBoil, h0 = hgt(vP.xz); vec3 N = normalize(vec3((h0 - hgt(vP.xz + vec2(e, 0))) / e * a, 1., (h0 - hgt(vP.xz + vec2(0, e))) / e * a));
@@ -63,6 +66,8 @@ export class Tops {
         uMud: { value: o.mud || 0 },
         uSky2: { value: o.sky || 0 },
         uRound: { value: new THREE.Vector2(...(o.round || [0, 0])) },
+        uGapA: { value: new THREE.Vector3(...(o.gaps ? o.gaps[0] : [0, 0, 0])) },
+        uGapB: { value: new THREE.Vector3(...(o.gaps ? o.gaps[1] : [0, 0, 0])) },
       };
       const m = new THREE.Mesh(
         g,
@@ -95,6 +100,10 @@ export class Tops {
       const k = D.TANK;
       add(R.store, rect(k.u0 - 0.05, k.u1 + 0.05, k.z || 5.5), 0, one(k.y0 + 0.05, k.y1));
     }
+    const T = D.PRESS[unit.kind],
+      k = T.r * 0.62;
+    add(R.press, disc(0, 1), T.u, (y) => (y < T.y0 + 0.02 || y > T.y1 ? 0 : y < T.y0 + k ? arch(T.r, k, T.y0 + k - y) : T.r));
+    if (P) add(R.gutter, disc(C.gutter[0] + 0.16, C.ri), D.CX, one(C.gutter[2], C.gutter[3]));
     add(R.sgwater, disc(0, 1), D.SGU, (y) =>
       y < 16.3
         ? 0
@@ -110,9 +119,15 @@ export class Tops {
       y > 20.6 ? 0 : y > 17.1 ? arch(4.2, 3.9, y - 17.1) : y > 4.9 ? 4.22 : y > 1.7 ? arch(4.2, 3.4, 4.9 - y) : 0,
     );
     add(R.condenser, rect(K.u0 + K.box + 0.2, K.u1 - K.box - 0.2, 4.6), 0, one(K.y0 + 0.05, K.y1));
-    add(R.ctmt, disc(0, 1), D.CX, (y) => (y > D.FLOOR + 0.03 ? wall : 0));
+    const q = D.TANK,
+      t = D.PRESS.passive;
+    add(R.ctmt, disc(0, 1), D.CX, (y) => (y > D.FLOOR + 0.03 ? wall : 0), {
+      gaps: [P ? [t.u, t.r + 0.2, 0] : [(q.u0 + q.u1) / 2, (q.u1 - q.u0) / 2 + 0.28, q.z + 0.28], [D.CORE.u, 4.4, 0]],
+    });
     add(R.cellar, rect(B.u0, B.u1, 15), 0, one(B.y0 + 0.05, B.y1 - 0.05), { mud: 1 });
     add(R.cellar, rect(Q.u0, Q.u1, 7), 0, one(Q.y0 + 0.05, Q.y1 - 0.05), { mud: 1 });
+    add(R.hall, rect(D.HALL.u0 + D.HALL.wall, D.HALL.u1 - D.HALL.wall, 22), 0, one(0.03, 2), { mud: 1 });
+    add(R.hall, rect(13.95, D.HALL.u0 + D.HALL.wall, 60), 0, one(0.03, 2), { mud: 1, sky: 0.4 });
   }
   /** R0: the section's own levels and temperatures, so the two can never disagree. */
   set(s, R0, level) {

@@ -121,7 +121,7 @@ const T = {
   'batteries burnt': 'batteries brûlées',
   'pumps slowed down': 'pompes ralenties',
   'cables burnt': 'câbles brûlés',
-  'started by hand': 'démarrée à la main',
+  'started by hand': 'démarrées à la main',
   'sea water blocked': 'eau de mer bloquée',
   'big pumps too hot': 'grosses pompes trop chaudes',
   'main pumps stopped': 'pompes principales arrêtées',
@@ -176,6 +176,49 @@ const T = {
   'Spare water': 'Réserve d’eau',
   'Main pump': 'Pompe principale',
   'Emergency pump': 'Pompe de secours',
+  'Drying plates': 'Plaques de séchage',
+  'They catch the last drops in the steam, so that only dry steam reaches the turbine.':
+    'Elles retiennent les dernières gouttes de la vapeur, pour que seule de la vapeur sèche atteigne la turbine.',
+  'Steam passes.': 'La vapeur passe.',
+  'Hardly any steam comes.': 'Presque plus de vapeur.',
+  Crane: 'Pont roulant',
+  'Lifts the lid and the fuel when the reactor is opened, about every 18 months.':
+    'Il soulève le couvercle et le combustible quand on ouvre le réacteur, environ tous les 18 mois.',
+  'Fallen, with the roof.': 'Tombé, avec le toit.',
+  'Parked.': 'À l’arrêt.',
+  'Steam vent': 'Échappement de vapeur',
+  'When no sea water comes to turn the boiler’s steam back into water, the steam leaves here, over the roof. It is clean, because it never touched the fuel. But every puff is water that the boiler has to get back.':
+    'Quand l’eau de mer ne vient plus changer la vapeur en eau, la vapeur s’échappe ici, au-dessus du toit. Elle est propre : elle n’a jamais touché le combustible. Mais chaque bouffée est de l’eau qu’il faut rendre au générateur de vapeur.',
+  'Steam pump': 'Pompe à vapeur',
+  'It lets steam out.': 'Il laisse sortir la vapeur.',
+  'It is shut.': 'Il est fermé.',
+  'It needs no power line: the boiler’s own steam turns it. It brings spare water to the boiler, but its valves live on the batteries.':
+    'Elle n’a pas besoin du réseau : la vapeur du générateur la fait tourner. Elle lui apporte l’eau de réserve, mais ses vannes vivent sur les batteries.',
+  'Stopped, because the batteries are gone.': 'À l’arrêt : les batteries sont perdues.',
+  'Floor drain': 'Puisard',
+  'When the spare tank is empty, the emergency pump drinks the spilled water from here. After a big break, torn insulation can block its grid.':
+    'Quand le réservoir de secours est vide, la pompe de secours puise ici l’eau tombée au sol. Après une grosse rupture, de l’isolant arraché peut boucher sa grille.',
+  'Clogged.': 'Bouché.',
+  'Hose connection': 'Raccord pompiers',
+  'A fire engine can couple its hose here and fill the spare tank from outside.':
+    'Un camion de pompiers peut y brancher son tuyau et remplir le réservoir de secours de l’extérieur.',
+  'In use.': 'Utilisé.',
+  'Not in use.': 'Inutilisé.',
+  'Vent of the building': 'Évent du bâtiment',
+  'The last way out when the pressure in the building gets too high. Opening it saves the walls, but it lets radioactive steam out.':
+    'La dernière issue quand la pression du bâtiment monte trop. L’ouvrir sauve les murs, mais laisse sortir de la vapeur radioactive.',
+  Cables: 'Câbles',
+  'The cables of all pumps and gauges run through this one room. When they burn, power no longer reaches the machines.':
+    'Les câbles de toutes les pompes et de tous les instruments passent par cette seule pièce. S’ils brûlent, le courant n’arrive plus aux machines.',
+  'On fire.': 'En feu.',
+  'Not burning.': 'Ils ne brûlent pas.',
+  Vent: 'Évent',
+  'open: radioactive steam out': 'ouvert : vapeur radioactive',
+  'clogged with torn insulation': 'bouché par de l’isolant arraché',
+  'the pump drinks from it': 'la pompe y puise',
+  'lets the boiler’s steam out': 'laisse sortir la vapeur',
+  'Fire engine': 'Camion de pompiers',
+  'fills the tank': 'remplit le réservoir',
   'Sea pump': 'Pompe d’eau de mer',
   'Relief valve': 'Soupape',
   'Control rods': 'Barres de contrôle',
@@ -191,10 +234,13 @@ const T = {
   'Cold sea water': 'Eau de mer froide',
   'One drop of water': 'Une goutte d’eau',
   'Pressurised tank': 'Réservoir sous pression',
+  'Roof valve': 'Vanne du toit',
+  Gutter: 'Gouttière',
+  'Air guide': 'Guide d’air',
+  'Concrete wall': 'Mur de béton',
   'Warm air out': 'L’air chaud sort',
   'Cool air in': 'L’air frais entre',
   'Concrete dome': 'Dôme de béton',
-  'Vent stack': 'Cheminée',
   'Reactor building': 'Bâtiment du réacteur',
   'You broke this': 'Cassé par vous',
   'slowing down': 'ralentit',
@@ -226,7 +272,10 @@ const T = {
   'stopped: the pipe is broken': 'à l’arrêt : tuyau cassé',
   'done: the pool falls in': 'fini : le bassin tombe',
   'stopped: the pool is too low': 'à l’arrêt : bassin trop bas',
-  'full, valve shut': 'plein, vanne fermée',
+  'tops the reactor up': 'complète le niveau du réacteur',
+  'gone, not needed': 'perdues, mais inutiles',
+  'driven by the boiler’s own steam': 'entraînée par la vapeur du générateur',
+  'stopped: no batteries': 'à l’arrêt : plus de batteries',
   empty: 'vide',
   'nearly empty': 'presque vide',
   'boiling, #% full': 'bout, plein à # %',
@@ -234,10 +283,19 @@ const T = {
   'brings power in': 'apporte du courant',
   dead: 'coupée',
   'nearly empty, a hose can refill it': 'presque vide, une lance suffit',
+  '#% left': 'reste # %',
   'runs down the steel, #% left': 'coule sur l’acier, reste # %',
   'full, waiting': 'plein, en attente',
   'pushes its water in': 'pousse son eau',
   'has done its work': 'a fait son travail',
+  'open, by itself': 'ouverte, toute seule',
+  'shut, opens without power': 'fermée, s’ouvre sans courant',
+  'cool air down, warm air up': 'l’air frais descend, l’air chaud monte',
+  'protects the steel, stays dry': 'protège l’acier, reste sec',
+  'leads the water home': 'ramène l’eau au bassin',
+  'leads the water back to the pool': 'ramène l’eau au bassin',
+  'steam turns to water on its cold inside': 'la vapeur y redevient de l’eau, à l’intérieur',
+  cold: 'froide',
   'makes electricity': 'produit du courant',
   'open, so the pool can fall in': 'ouverte, pour laisser tomber le bassin',
   'open: water escapes': 'ouverte : l’eau s’échappe',
@@ -260,7 +318,12 @@ const T = {
   'makes nothing': 'ne produit rien',
   'back to the sea': 'retourne à la mer',
   'not moving': 'ne bouge pas',
-  'others stand upstairs': 'd’autres sont à l’étage',
+  'others still work': 'd’autres marchent encore',
+  'burnt, not needed': 'brûlées, mais inutiles',
+  burnt: 'brûlées',
+  'Backup pump': 'Pompe de secours du générateur',
+  'running, fills the boiler': 'tourne, remplit le générateur',
+  'goes to the boiler, #% left': 'va au générateur, reste # %',
   drowning: 'prises par l’eau',
   flat: 'vides',
   'heated by the fuel': 'chauffée par le combustible',
@@ -344,7 +407,9 @@ const T = {
     'Un essai de nuit tourne mal. La centrale active est ici un RBMK soviétique, un réacteur d’un autre genre.',
   'This was a design flaw, not lost cooling. In the other reactors here, losing water stops the reaction.':
     'C’était un défaut de conception, pas une panne de refroidissement. Dans les autres réacteurs d’ici, perdre l’eau arrête la réaction.',
-  'The sea is gone': 'Plus d’eau de mer',
+  'The intake is blocked': 'La prise d’eau est bouchée',
+  'No sea water': 'Plus d’eau de mer',
+  'The sea pipe breaks': 'La conduite de mer casse',
   '#, Cruas, France': '#, Cruas, France',
   'Weeds block the cooling water intake. Where can the heat go now?':
     'Des plantes bouchent la prise d’eau. Où la chaleur peut-elle aller ?',
@@ -398,8 +463,8 @@ const T = {
   'Its passive safety is switched off, so no drop goes round by itself.':
     'Sa sûreté passive est coupée : aucune goutte ne circule toute seule.',
   'The water comes back': 'L’eau revient',
-  'After hours the pool boils. Its steam turns to rain on the steel shell and falls back in. Roof water and air cool the shell.':
-    'Après des heures, le bassin bout. Sa vapeur devient pluie sur la coque d’acier et y retombe. L’eau du toit et l’air refroidissent la coque.',
+  'After hours the pool boils. Its steam turns to water on the steel shell, and a gutter leads it back in. Roof water and air cool the shell.':
+    'Après des heures, le bassin bout. Sa vapeur redevient de l’eau sur la coque d’acier, et une gouttière l’y ramène. L’eau du toit et l’air refroidissent la coque.',
   'Without its pool, roof water and air draught, nothing here cools the fuel when the pumps stop.':
     'Sans son bassin, l’eau du toit et le courant d’air, rien ici ne refroidit le combustible quand les pompes s’arrêtent.',
   'Now break something': 'Maintenant, cassez quelque chose',
@@ -466,8 +531,8 @@ const T = {
   'The engines in the basement still drive the pumps.': 'Les moteurs du sous-sol font encore tourner les pompes.',
   'The pool is cooling the reactor. No engine is running.': 'Le bassin refroidit le réacteur. Aucun moteur ne tourne.',
   'The engines drown': 'Les moteurs sont noyés',
-  'Sea water drowns the engines and batteries, so every pump stops.':
-    'L’eau de mer noie les moteurs et les batteries : toutes les pompes s’arrêtent.',
+  'Sea water drowns the engines, then the batteries. Soon every pump stops.':
+    'L’eau de mer noie les moteurs, puis les batteries. Bientôt, toutes les pompes s’arrêtent.',
   'The basement floods here too, but nothing down there does the cooling.':
     'Le sous-sol est inondé ici aussi, mais rien, en bas, ne sert à refroidir.',
   'The boiler runs dry': 'Le générateur s’assèche',
@@ -532,18 +597,18 @@ const T = {
   'An honest mistake': 'Une erreur de bonne foi',
   'The gauges say the reactor is too full, so the crew turns the water down.':
     'Les instruments disent que le réacteur est trop plein : l’équipe réduit l’eau.',
-  'Nobody has to decide. The pool and spare tanks act by themselves.':
-    'Personne n’a rien à décider. Le bassin et les réservoirs agissent tout seuls.',
+  'Nobody has to decide. The pool and the pressurised tanks act by themselves.':
+    'Personne n’a rien à décider. Le bassin et les réservoirs sous pression agissent tout seuls.',
   'The water leaks away': 'L’eau s’échappe',
   'More water leaks out than comes in, and no gauge shows how little is left.':
     'Il sort plus d’eau qu’il n’en entre, et aucun instrument ne montre le peu qu’il reste.',
-  'Spare tanks replace what leaks out, so the water here stays.':
-    'Des réservoirs remplacent ce qui s’échappe : ici, l’eau reste.',
+  'Pressurised tanks replace what leaks out, so the water here stays.':
+    'Des réservoirs sous pression remplacent ce qui s’échappe : ici, l’eau reste.',
   'The fuel is bare': 'Le combustible est à nu',
   'After nearly two hours of leaking, water drops below the top of the fuel.':
     'Après presque deux heures de fuite, l’eau passe sous le haut du combustible.',
-  'Spare tanks replaced the lost water, so the fuel stays covered.':
-    'Des réservoirs ont remplacé l’eau perdue : le combustible reste couvert.',
+  'Pressurised tanks replaced the lost water, so the fuel stays covered.':
+    'Des réservoirs sous pression ont remplacé l’eau perdue : le combustible reste couvert.',
   'The fuel melts': 'Le combustible fond',
   'Bare fuel burns in the steam, and the top of the core melts.':
     'À nu, le combustible brûle dans la vapeur, et le haut du cœur fond.',
@@ -606,13 +671,13 @@ const T = {
   'The reactor explodes': 'Le réacteur explose',
   'Power leaps to a hundred times normal and bursts the reactor.':
     'La puissance bondit à cent fois la normale et fait éclater le réacteur.',
-  'Only leftover heat remains, and ordinary cooling carries it away.':
-    'Il ne reste que la chaleur résiduelle, et le refroidissement ordinaire l’emporte.',
+  'Only leftover heat remains, and the pool above the reactor takes it.':
+    'Il ne reste que la chaleur résiduelle, et le bassin au-dessus du réacteur la prend.',
   'The fire burns': 'Le feu brûle',
   'Burning graphite lifts radioactive dust high into the sky.':
     'Le graphite en feu emporte des poussières radioactives très haut dans le ciel.',
-  'The power is still on, so its normal pumps cool it. Nothing is damaged.':
-    'Il y a toujours du courant : ses pompes habituelles le refroidissent. Rien n’est abîmé.',
+  'The water goes on rising and sinking by itself. Nothing is damaged.':
+    'L’eau continue de monter et de redescendre toute seule. Rien n’est abîmé.',
   'The town must leave': 'La ville doit partir',
   'The next day, buses take 49,000 people out of the nearest town.':
     'Le lendemain, des bus évacuent 49 000 personnes de la ville la plus proche.',
@@ -711,7 +776,7 @@ const T = {
   'No pump to choke': 'Aucune pompe à étouffer',
   'Hardly any hydrogen': 'Presque pas d’hydrogène',
   'Nobody has to decide': 'Personne n’a à décider',
-  'Spare tanks help out': 'Des réservoirs en renfort',
+  'The tanks help out': 'Des réservoirs en renfort',
   'The pool takes the heat': 'Le bassin prend la chaleur',
   'The leak is closed': 'La fuite est fermée',
   'Nothing to burn': 'Rien à brûler',
@@ -847,7 +912,7 @@ const T = {
   'The test begins. The crew lets the pumps slow down.': 'L’essai commence. L’équipe laisse ralentir les pompes.',
   'The crew presses the emergency stop button.': 'L’équipe appuie sur le bouton d’arrêt d’urgence.',
   'The crew presses the stop button.': 'L’équipe appuie sur le bouton d’arrêt.',
-  'Weeds and storm debris block the water intake. The sea is lost.':
+  'Weeds and storm debris block the water intake. No sea water comes in.':
     'Des plantes et des débris de tempête bouchent la prise d’eau. La mer est perdue.',
   'A candle sets fire to the cables of every backup.': 'Une bougie met le feu aux câbles de tous les secours.',
   'The cables burn through. Pumps and gauges stop working, one after another.':
@@ -1032,8 +1097,6 @@ const T = {
   Low: 'Basse',
   Narrator: 'Narrateur',
   'A voice reads the words of the guided story': 'Une voix lit les textes de l’histoire guidée',
-  'Pressurised tanks': 'Réservoirs sous pression',
-  'On trial: the tanks that squirt water in after a pipe breaks': 'À l’essai : ceux qui injectent de l’eau quand un tuyau casse',
   'Moving sea': 'Mer animée',
   'Waves, and the great wave itself': 'Les vagues, et la grande vague elle-même',
   'Flowing water': 'Eau en mouvement',
@@ -1059,14 +1122,14 @@ const T = {
   'Electricity turns pumps, pumps move water, water cools the fuel, and the walls hold everything in. When one link falls it takes the next with it. A tag says what knocked it over. In the passive station gravity does the work of the pumps, so the first link may break. Click a link to go there.':
     'L’électricité fait tourner les pompes, les pompes font circuler l’eau, l’eau refroidit le combustible, et l’enceinte retient tout. Quand un maillon tombe, il entraîne le suivant. Une étiquette dit ce qui l’a fait tomber. Dans la centrale passive, la gravité fait le travail des pompes : le premier maillon peut casser. Cliquez sur un maillon pour y aller.',
   'Does the water run out?': 'L’eau peut-elle manquer ?',
-  'The pool inside refills itself: its steam turns to rain on the steel shell and runs back. The roof tank does not. It empties slowly on purpose, because the leftover heat is small, and lasts three days. Then a fire hose refills it, or air alone carries what is left.':
-    'Le bassin intérieur se remplit tout seul : sa vapeur devient pluie sur la coque d’acier et y revient. Le réservoir du toit, non. Il se vide lentement, exprès, car la chaleur restante est faible, et il dure trois jours. Ensuite, une lance à incendie le remplit, ou l’air seul emporte ce qui reste.',
+  'The pool inside refills itself: its steam turns to water on the steel shell, runs down it into a gutter, and from there back into the pool. The roof tank does not. It empties slowly on purpose, because the leftover heat is small, and lasts three days. Then a fire hose refills it, or air alone carries what is left.':
+    'Le bassin intérieur se remplit tout seul : sa vapeur redevient de l’eau sur la coque d’acier, ruisselle jusqu’à une gouttière, et retourne au bassin. Le réservoir du toit, non. Il se vide lentement, exprès, car la chaleur restante est faible, et il dure trois jours. Ensuite, une lance à incendie le remplit, ou l’air seul emporte ce qui reste.',
   'What stops the reaction?': 'Qu’est-ce qui arrête la réaction ?',
   'Not water. Control rods stop the chain reaction in about two seconds. Water is there for the heat that is left in the fuel: 6% of full power at first, 1.5% after an hour, 0.4% after three days.':
     'Pas l’eau. Des barres de contrôle arrêtent la réaction en chaîne en deux secondes environ. L’eau sert à emporter la chaleur qui reste dans le combustible : 6 % de la pleine puissance au début, 1,5 % après une heure, 0,4 % après trois jours.',
   Colours: 'Couleurs',
-  'Water is blue when cool and turns orange as it gets hot. Yellow sparks are electricity. White arrows show which way things flow. Violet light is the chain reaction. A red glow is fuel above 550 °C.':
-    'L’eau est bleue quand elle est froide et devient orange en chauffant. Les étincelles jaunes sont l’électricité. Les flèches blanches montrent le sens de circulation. La lumière violette est la réaction en chaîne. Une lueur rouge, c’est du combustible à plus de 550 °C.',
+  'Water is blue when cool and turns orange as it gets hot. Yellow sparks are electricity. Small arrows show which way things flow. Violet light is the chain reaction. A red glow is fuel above 550 °C.':
+    'L’eau est bleue quand elle est froide et devient orange en chauffant. Les étincelles jaunes sont l’électricité. Les petites flèches montrent le sens de circulation. La lumière violette est la réaction en chaîne. Une lueur rouge, c’est du combustible à plus de 550 °C.',
   'What is calculated': 'Ce qui est calculé',
   'Heat, water, steam, pressure, burning fuel cladding and hydrogen are worked out for both stations over three days, with real heat figures. Water in the picture follows a computed flow field scaled by those numbers. The great wave is a real shallow water calculation.':
     'La chaleur, l’eau, la vapeur, la pression, les gaines qui brûlent et l’hydrogène sont calculés pour les deux centrales sur trois jours, avec de vrais chiffres. Dans l’image, l’eau suit un écoulement calculé, réglé sur ces valeurs. La grande vague est un vrai calcul d’eau peu profonde.',
@@ -1159,7 +1222,7 @@ const T = {
   'No sea water comes, so it cools nothing.': 'Il n’arrive plus d’eau de mer : il ne refroidit rien.',
   'They keep gauges, lamps and small valves alive for some hours. They are far too weak for the big pumps.':
     'Elles alimentent instruments, voyants et petites vannes pendant quelques heures. Elles sont bien trop faibles pour les grosses pompes.',
-  'Under water, but others stand upstairs.': 'Sous l’eau, mais d’autres sont à l’étage.',
+  'Under water, but the others still work.': 'Sous l’eau, mais les autres marchent encore.',
   'Under water.': 'Sous l’eau.',
   '#% left.': 'Il reste # %.',
   'Flat.': 'Vides.',
@@ -1182,8 +1245,8 @@ const T = {
     'Fait monter l’eau de réserve dans le réacteur. Il lui faut de l’électricité.',
   'It has power, but it does not work.': 'Elle a du courant, mais elle ne marche pas.',
   'No power.': 'Pas de courant.',
-  '2,100 tonnes of water above the reactor. Hot reactor water rises into it by itself, cools and sinks back. When the pool boils, its steam turns to rain on the steel shell and runs back in: it refills itself.':
-    '2 100 tonnes d’eau au-dessus du réacteur. L’eau chaude du réacteur y monte toute seule, refroidit et redescend. Quand le bassin bout, sa vapeur devient pluie sur la coque d’acier et y revient : il se remplit tout seul.',
+  '2,100 tonnes of water above the reactor. Hot reactor water rises into it by itself, cools and sinks back. When the pool boils, its steam turns to water on the steel shell, and a gutter leads it back in: it refills itself.':
+    '2 100 tonnes d’eau au-dessus du réacteur. L’eau chaude du réacteur y monte toute seule, refroidit et redescend. Quand le bassin bout, sa vapeur redevient de l’eau sur la coque d’acier, et une gouttière l’y ramène : il se remplit tout seul.',
   'Empty.': 'Vide.',
   'It takes the heat of the reactor.': 'Il prend la chaleur du réacteur.',
   'It waits.': 'Il attend.',
@@ -1211,6 +1274,22 @@ const T = {
   'Blown open.': 'Soufflé par l’explosion.',
   'Leaking.': 'Il fuit.',
   'Closed.': 'Étanche.',
+  'Lets the water of the roof tank run onto the steel shell. Compressed air holds it shut. Without power the air escapes, and a spring opens it.':
+    'Laisse couler l’eau du réservoir du toit sur la coque d’acier. De l’air comprimé la tient fermée. Sans courant, l’air s’échappe, et un ressort l’ouvre.',
+  'Open.': 'Ouverte.',
+  'Open, but the tank is empty.': 'Ouverte, mais le réservoir est vide.',
+  'Water with compressed gas above it. When a pipe bursts and the reactor loses its pressure, the gas pushes the water in. It needs no pump, but it works only once.':
+    'De l’eau, et du gaz comprimé au-dessus. Quand un tuyau éclate et que le réacteur perd sa pression, le gaz pousse l’eau dedans. Il ne faut aucune pompe, mais cela ne marche qu’une fois.',
+  'It pushes its water in.': 'Il pousse son eau dans le réacteur.',
+  'Full. It waits.': 'Plein. Il attend.',
+  'Empty. It has done its work.': 'Vide. Il a fait son travail.',
+  'Steam turns to water on the cold steel, clings to it and runs down, like the drops on a cold window. The gutter catches it all round the building and leads it back into the pool. Some also drips from the middle of the dome.':
+    'La vapeur redevient de l’eau sur l’acier froid, s’y accroche et ruisselle, comme les gouttes sur une vitre froide. La gouttière la recueille tout autour du bâtiment et la ramène au bassin. Un peu d’eau tombe aussi du milieu du dôme.',
+  'Dry.': 'À sec.',
+  'A thin wall in the gap between steel and concrete. Outside air has to go down behind it to the very bottom, and then up along the hot steel, so all of the steel is cooled and not only its top.':
+    'Une paroi mince entre l’acier et le béton. L’air du dehors doit descendre derrière elle jusqu’en bas, puis remonter le long de l’acier chaud : tout l’acier est refroidi, et pas seulement le haut.',
+  'Warm air rises along the steel and pulls fresh air in.': 'L’air chaud monte le long de l’acier et aspire de l’air frais.',
+  'Hardly any draught: the steel is cool.': 'Presque pas de courant d’air : l’acier est froid.',
 };
 /** French sets a space before these, and it must never break a line. */
 export const set = (s) => s.replace(/ ([:;?!%»])/g, '\u00a0$1').replace(/(\d) (?=\d{3}\b|°)/g, '$1\u00a0');

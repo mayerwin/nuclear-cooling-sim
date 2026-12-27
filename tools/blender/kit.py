@@ -44,6 +44,8 @@ ALBEDO = {  # what each material bounces while the light is being baked
     'machine': (0.30, 0.40, 0.44),
     'rock': (0.30, 0.27, 0.24),
     'beacon': (0.8, 0.1, 0.05),
+    'weed': (0.10, 0.14, 0.05),
+    'wool': (0.62, 0.52, 0.28),
 }
 
 
@@ -192,7 +194,10 @@ def tube(name, pts, r, material, n=28, caps=True, ends=None):
 
 
 def cyl(name, a, b, r, material, n=24):
-    return tube(name, [a, b], r, material, n)
+    # rings along the way: the light is kept per vertex, and an end that stands in a floor is black
+    a, b = Vector(a), Vector(b)
+    k = max(1, min(12, round((b - a).length / 0.9)))
+    return tube(name, [a.lerp(b, i / k) for i in range(k + 1)], r, material, n)
 
 
 def box(name, u0, u1, y0, y1, d0, d1, material, bevel=0.0, smooth=False):
@@ -320,6 +325,43 @@ def move(o, u=0, y=0, d=0, rot=None):
     if rot:
         m = m @ rot
     o.data.transform(m)
+    return o
+
+
+def lumps(name, spots, material, seed=1, flat=0.6):
+    """Soft heaps: [(u, d, y, size)], each a ball that has been squeezed out of shape."""
+    from mathutils import noise
+
+    out = []
+    for i, (u, d, y, s) in enumerate(spots):
+        b = bmesh.new()
+        bmesh.ops.create_icosphere(b, subdivisions=3, radius=1)
+        for v in b.verts:
+            p = v.co * 1.3 + Vector((i * 3.7 + seed, 0, 0))
+            v.co *= 0.7 + 0.55 * noise.noise(p) + 0.3 * noise.noise(p * 3.1)
+        me = bpy.data.meshes.new(name)
+        b.to_mesh(me)
+        b.free()
+        me.uv_layers.new(name=UVN)
+        me.materials.append(mat(material))
+        me.shade_smooth()
+        o = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(o)
+        me.transform(
+            Matrix.Translation((u, d, y))
+            @ Matrix.Rotation(i * 2.4 + seed, 4, 'Z')
+            @ Matrix.Diagonal((s * (1 + 0.4 * math.sin(i * 5.1)), s, s * flat, 1))
+        )
+        boxuv(o)
+        out.append(o)
+    return out
+
+
+def loose(name, objs, u, d, y):
+    """Things that move or come and go: one object with an origin of its own, lit as it goes."""
+    o = join(name, objs)
+    o.data.transform(Matrix.Translation((-u, -d, -y)))
+    o.location = (u, d, y)
     return o
 
 

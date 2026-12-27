@@ -21,7 +21,7 @@ export const SAY = {
     'That is the weak spot of the active station. Pumps move its water, and pumps need electricity. When the power lines fail, diesel engines in the basement must take over.',
     'The passive station does it without electricity. When the power fails, a valve opens by itself. Hot water rises into the pool, and cool water sinks back. Gravity does the work.',
     'Follow one drop. The fuel makes it hot and light, so it rises. In the pool it gives its heat away, and grows heavy again. So it sinks, back to the fuel. Nothing pushes it, and so nothing can stop it.',
-    'After some hours the pool boils. Its steam turns back to water on a cold steel shell, and runs home. Roof water and air carry the heat away outside.',
+    'After some hours the pool boils. Its steam turns back to water on a cold steel shell, clings to it, and runs down. A gutter leads it home, into the pool. Outside, roof water and air carry the heat away.',
     'So one station needs pumps, and the other needs only gravity. Now let us take the power away, and see what happens.',
   ],
   blackout: [
@@ -33,10 +33,11 @@ export const SAY = {
     [
       'One pump still runs, driven by the reactor’s own steam. But its controls live on batteries, and nothing charges them.',
       'No pump runs here, and none has to. Hot water rises, cold water sinks, and the pool takes the heat.',
+      'No pumps needed',
     ],
     [
       'Hours go by. The steam pump keeps filling the boiler, while its batteries drain.',
-      'Now the pool boils, exactly as planned. The steam turns back to water on the steel shell, and runs home.',
+      'Now the pool boils, exactly as planned. The steam turns back to water on the steel shell, and a gutter leads it home.',
       null,
       'Hours go by',
     ],
@@ -149,13 +150,13 @@ export const SAY = {
     ],
     [
       'The gauges say there is too much water, so the crew turns the emergency water down. It is an honest mistake.',
-      'Here nobody has to decide. The pool and the spare tanks act by themselves.',
+      'Here nobody has to decide. The pool and the pressurised tanks act by themselves.',
       'Nobody has to decide',
     ],
     [
       'More water leaks out than comes in, and no gauge shows how little is left.',
-      'Spare tanks replace what leaks out, and this reactor stays full.',
-      'Spare tanks help out',
+      'Pressurised tanks replace what leaks out, and this reactor stays full.',
+      'The tanks help out',
     ],
     [
       'After nearly two hours, the top of the fuel comes out of the water.',
@@ -233,12 +234,12 @@ export const SAY = {
     ],
     [
       'Power leaps to a hundred times normal, and bursts the reactor.',
-      'Here only leftover heat remains, and ordinary cooling carries it away.',
+      'Here only leftover heat remains, and the pool above the reactor takes it.',
       'Only leftover heat',
     ],
     [
       'The graphite in the core burns, and lifts radioactive dust high into the sky.',
-      'The power is still on here, so the normal pumps keep it cool. Nothing is damaged.',
+      'Here the water goes on rising and sinking, quite calmly. Nothing is damaged.',
       'Nothing is damaged',
     ],
     [

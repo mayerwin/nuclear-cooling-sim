@@ -247,6 +247,78 @@ def cabinets(u0, u1, y, d, h=2.2, w=0.85, material='cabinet', dd=0.7):
     return o
 
 
+def trays(B, dk):
+    """The cables of everything, on two racks under the ceiling of the engine room, and up into the hall."""
+    o = []
+    rnd = __import__('random').Random(8)
+    u0, u1 = B['u0'] + 0.05, 42.55
+    for y in (-2.05, -3.05):
+        for d in (0.35, 1.45):
+            o.append(box('tray', u0, u1 + 0.2, y - 0.02, y + 0.13, d - 0.025, d + 0.025, 'steel'))
+        for i in range(27):
+            o.append(box('rung', u0 + 0.2 + i * 0.5, u0 + 0.26 + i * 0.5, y - 0.02, y + 0.02, 0.35, 1.45, 'steel'))
+        for u in (30.2, 33.2, 36.2, 39.2, 42.2):
+            for d in (0.35, 1.45):
+                o.append(cyl('hang', (u, d, y), (u, d, B['y1']), 0.025, 'steel', 6))
+        paint = ['dark', 'copper', 'dark', 'yellow', 'dark', 'blue', 'dark', 'red', 'dark', 'white', 'dark']
+        for k, m in enumerate(paint):
+            d = 0.45 + 0.9 * k / (len(paint) - 1)
+            a = rnd.random() * 6
+            p = [(u0 + (u1 - u0) * i / 14, d + 0.03 * math.sin(a + i * 0.9), y + 0.07 + 0.015 * math.sin(a * 2 + i * 1.7)) for i in range(15)]
+            e = 42.62 + 0.3 * (k % 2) - (0.12 if y < -2.5 else 0)
+            p += [(e, d, y + 0.3), (e, d, -0.4), (e, d, dk - 0.8)]
+            o.append(tube('cable', p, 0.05, m, 7))
+    for d in (0.35, 1.45):
+        o.append(box('riser', 42.45, 42.95, 0, dk - 0.8, d - 0.025, d + 0.025, 'steel'))
+    for i in range(20):
+        o.append(box('rung', 42.95, 42.99, 0.3 + i * 0.5, 0.36 + i * 0.5, 0.35, 1.45, 'steel'))
+    return o
+
+
+def steampump(D, dk):
+    """A pump on the boiler's own steam: a branch of the steam line, a small turbine, a pump, and the water line from
+    the spare tank to the boiler's pipe."""
+    P = {p['name']: p for p in D['active']['pipes']}
+    y, d = dk + 1.25, 2.6
+    ax = (0, d, y)
+    prof = lambda u0, u1, r, s: [(0, u0), (r * 0.55, u0), (r * 0.72, u0 + 0.05), (r, u0 + s), (r, u1 - s), (r * 0.72, u1 - 0.05), (r * 0.55, u1), (0, u1)]
+    o = [
+        box('bed', 43.2, 47.3, dk, dk + 0.32, d - 0.7, d + 0.7, 'concrete', 0.04),
+        lathe('tcase', prof(43.55, 44.55, 0.82, 0.18), 'red', 'u', ax, 40, False),
+        lathe('tfl', [(0, 43.98), (0.9, 43.98), (0.9, 44.12), (0, 44.12)], 'red', 'u', ax, 40, False),
+        lathe('pcase', prof(46.05, 46.95, 0.66, 0.22), 'green', 'u', ax, 40, False),
+        lathe('pfl', [(0, 46.42), (0.74, 46.42), (0.74, 46.56), (0, 46.56)], 'green', 'u', ax, 40, False),
+        cyl('shaft', (44.5, d, y), (46.1, d, y), 0.09, 'steel_cut', 14),
+        lathe('cpl', [(0, 45.2), (0.24, 45.2), (0.24, 45.5), (0, 45.5)], 'yellow', 'u', ax, 24, False),
+    ]
+    for u in (43.8, 44.3, 46.2, 46.8):
+        o.append(box('foot', u - 0.08, u + 0.08, dk + 0.3, y - 0.3, d - 0.5, d + 0.5, 'dark', 0.01))
+    bend = lambda pts, r, m, n=16: tube('sp', arcs(pts, 2.2 * r), r, m, n)
+    o += [
+        bend([(44.05, 0.98 * (P['steam']['r'] + P['steam']['t']), 23.4), (44.05, d, 23.4), (44.05, d, y + 0.7)], 0.2, 'lagging'),
+        lathe('sv', [(0, -0.4), (0.3, -0.34), (0.36, 0), (0.3, 0.34), (0, 0.4)], 'red', 'y', (44.05, d, 16.4), 24, False),
+        bend([(43.75, d + 0.3, y + 0.5), (43.75, d + 0.75, y + 1.4), (43.75, d + 0.75, 29.2)], 0.24, 'steel'),
+        # out of the spare tank, under the floor and up to the pump
+        bend([(86.6, 3.5, -3.1), (86.6, 5.9, -3.1), (46.5, 5.9, -3.1), (46.5, 5.9, dk + 0.6), (46.5, d, dk + 0.6)], 0.2, 'green'),
+        bend([(46.5, d, y + 0.5), (46.5, d, 17.2), (45.4, 0.98 * (P['feed']['r'] + P['feed']['t']), 17.2)], 0.16, 'green'),
+        lathe('cv', [(0, -0.36), (0.26, -0.3), (0.32, 0), (0.26, 0.3), (0, 0.36)], 'green', 'y', (46.5, d, 15.2), 24, False),
+    ]
+    return o
+
+
+def arcs(pts, r, n=7):
+    """A path in space with round corners."""
+    P = [Vector(p) for p in pts]
+    out = [P[0]]
+    for a, b, c in zip(P, P[1:], P[2:]):
+        e, f = (a - b).normalized(), (c - b).normalized()
+        k = min(r, (a - b).length * 0.45, (c - b).length * 0.45)
+        for i in range(n + 1):
+            t = i / n
+            out.append((b + e * k) * (1 - t) ** 2 + b * 2 * t * (1 - t) + (b + f * k) * t * t)
+    return out + [P[-1]]
+
+
 def build(D, kind):
     H = D['HALL']
     B = D['BASEMENT']
@@ -263,27 +335,44 @@ def build(D, kind):
     holes = lambda names: [tube('h', line(P[n], 0.2), P[n]['r'] + P[n]['t'] + 0.03, 'concrete', 32) for n in names]
     # ---- the slab, the room under it, the pump room under that -----------------------------------------------
     fl = box('slab', H['u0'], H['u1'], -0.8, 0, -1, dep, 'floor', 0.0)
-    minus(fl, holes(['intake', 'outfall']) + [box('h', 30.0, 33.2, -2, 1, 7.5, 9.2, 'concrete')])
+    s, g = D['SHAFT'], D['HATCH']
+    ways = lambda: [
+        box('h', 30.0, 33.2, -2, 1, 7.5, 9.2, 'concrete'),
+        box('h', s['u0'], s['u1'], Q['y1'] - 0.2, 1, -2, s['d'], 'concrete_in'),
+        box('h', g['u0'], g['u1'], -2, 1, -2, g['d'], 'concrete_in'),
+    ]
+    minus(fl, holes(['intake', 'outfall']) + ways())
     section(fl, 'concrete_cut')
     con.append(fl)
     r = box('cellar', B['u0'] - 0.6, B['u1'] + 0.6, B['y0'] - 0.7, -0.8, -1, 15.6, 'concrete')
     minus(
         r,
-        [box('h', B['u0'], B['u1'], B['y0'], B['y1'], -2, 15, 'concrete_in'), box('h', 30.0, 33.2, -2, 1, 7.5, 9.2, 'concrete')],
+        [box('h', B['u0'], B['u1'], B['y0'], B['y1'], -2, 15, 'concrete_in')] + ways(),
     )
     section(r, 'concrete_cut')
     con.append(r)
-    r = box('pumproom', Q['u0'] - 0.6, Q['u1'] + 0.6, Q['y0'] - 0.6, Q['y1'] + 0.6, -1, 7.6, 'concrete')
-    minus(r, [box('h', Q['u0'], Q['u1'], Q['y0'], Q['y1'], -2, 7, 'concrete_in')] + holes(['intake']))
+    r = fold(
+        [
+            box('pumproom', Q['u0'] - 0.6, Q['u1'] + 0.6, Q['y0'] - 0.6, Q['y1'] + 0.6, -1, 7.6, 'concrete'),
+            box('shaft', s['u0'] - 0.4, s['u1'] + 0.4, Q['y1'], -0.8, -1, s['d'] + 0.4, 'concrete'),
+        ]
+    )
+    minus(r, [box('h', Q['u0'], Q['u1'], Q['y0'], Q['y1'], -2, 7, 'concrete_in'), box('h', s['u0'], s['u1'], Q['y1'] - 0.2, 1, -2, s['d'], 'concrete_in')] + holes(['intake']))
     section(r, 'concrete_cut')
     con.append(r)
+    det += ladder('sl', (s['u0'] + s['u1']) / 2 + 0.35, s['d'] - 0.12, Q['y0'], 1.0) + ladder('hl', (g['u0'] + g['u1']) / 2, g['d'] - 0.12, B['y0'], 1.0)
     # ---- walls, roof, frame ----------------------------------------------------------------------------------------
     for u0, u1, nm in ((H['u0'], H['u0'] + W, 'wl'), (H['u1'] - W, H['u1'], 'wr')):
         w = box(nm, u0, u1, 0, 4.2, -1, dep, 'concrete')
         w2 = box(nm, u0 + 0.12, u1 - 0.12, 4.2, H['y1'] - 0.4, -1, dep, 'cladding')
         hs = holes(['outfall']) if nm == 'wl' else []
         if hs:
-            minus(w, hs)
+            gate = D['DOOR']
+            minus(w, hs + [box('h', u0 - 1, u1 + 1, -1, gate['y1'], -2, gate['d'], 'concrete')])
+            # its shutter, rolled up over the opening
+            det.append(cyl('roll', (u1 + 0.32, 0.03, gate['y1'] + 0.34), (u1 + 0.32, gate['d'] + 0.1, gate['y1'] + 0.34), 0.3, 'cladding', 24))
+            det.append(box('shut', u1 + 0.02, u1 + 0.07, gate['y1'] - 0.35, gate['y1'] + 0.34, 0.03, gate['d'], 'cladding'))
+            det.append(box('jamb', u0 - 0.03, u1 + 0.12, 0, gate['y1'] + 0.1, gate['d'], gate['d'] + 0.12, 'machine', 0.01))
         if nm == 'wr':
             minus(w2, holes(['steam', 'feed']))
         section(w, 'concrete_cut')
@@ -300,8 +389,17 @@ def build(D, kind):
             box('mul', 18.4 + i * 4, 21.6 + i * 4, 18.95, 19.05, dep + 0.08, dep + 0.3, 'dark'),
         ]
     rf = box('roof', H['u0'] - 0.3, H['u1'] + 0.3, H['y1'] - 0.4, H['y1'], -1, dep + 0.8, 'concrete')
+    minus(rf, holes(['vent']))
     section(rf, 'concrete_cut')
     con.append(rf)
+    # where the three wires leave: a frame on the roof, and strings of insulators that keep them off it
+    for u in (19.4, 23.8):
+        det += ibeam('gan', (u, 21.0, H['y1']), (u, 21.0, 31.2), 0.34, 0.3, 0.05, 'steel')
+    det += ibeam('gan', (19.2, 21.0, 31.0), (24.0, 21.0, 31.0), 0.34, 0.3, 0.05, 'steel')
+    for i in range(3):
+        u = 20.3 + i * 1.3
+        det.append(cyl('ins', (u, 21.0, 29.25), (u, 21.0, 30.85), 0.035, 'steel', 8))
+        det.append(lathe('ins', [(0, 0)] + [(r, 0.1 * j) for j, r in enumerate([0.17, 0.07] * 6, 1)] + [(0, 1.3)], 'white', 'y', (u, 21.0, 29.35), 14, False))
     for u in (H['u0'] - 0.3, H['u1'] - 0.1):
         p = box('par', u, u + 0.4, H['y1'], H['y1'] + 0.7, -1, dep + 0.8, 'concrete')
         section(p, 'concrete_cut')
@@ -368,12 +466,12 @@ def build(D, kind):
     for d in (3.4, 20.4):
         det.append(box('crr', H['u0'] + 0.7, H['u1'] - 0.7, 21.3, 21.9, d, d + 0.5, 'machine', 0.03))
     for u in (21.2, 23.4):
-        det.append(box('crg', u, u + 0.8, 21.9, 23.4, 3.2, 21, 'yellow', 0.06))
+        det.append(box('crg', u, u + 0.8, 21.9, 23.4, 3.2, 21, 'machine', 0.06))
     det += [
-        box('crt', 21.0, 24.4, 23.4, 24.2, 6.4, 8.6, 'yellow', 0.08),
+        box('crt', 21.0, 24.4, 23.4, 24.2, 6.4, 8.6, 'machine', 0.08),
         cyl('crd', (21.8, 7.5, 24.0), (23.6, 7.5, 24.0), 0.4, 'dark', 18),
         cyl('crw', (22.7, 7.5, 23.4), (22.7, 7.5, 21.0), 0.04, 'dark', 6),
-        box('crb', 22.3, 23.1, 20.2, 21.0, 7.2, 7.8, 'yellow', 0.06),
+        box('crb', 22.3, 23.1, 20.2, 21.0, 7.2, 7.8, 'machine', 0.06),
     ]
     # ---- the condenser's feet, cabinets, the basement -----------------------------------------------------------------------
     c = D['COND']
@@ -382,9 +480,12 @@ def build(D, kind):
     det += cabinets(29.4, 41.0, dk, 19.6) + cabinets(16.6, 20.8, 0, 14.0) + cabinets(33.0, 42.6, B['y0'], 13.6, 2.3)
     dd = diesel(31.6, B['y0'], 3.6)
     out['diesel'] = dd
+    det += trays(B, dk)
+    if kind == 'active':
+        det += steampump(D, dk)
     for k in range(3):  # batteries: what is left when the diesels are gone
         y = B['y0'] + 0.35 + k * 1.05
-        det.append(box('rack', 29.3, 31.1, y - 0.1, y, 1.0, 6.4, 'yellow', 0.01))
+        det.append(box('rack', 29.3, 31.1, y - 0.1, y, 1.0, 6.4, 'machine', 0.01))
         det += [
             box(
                 'cell',
