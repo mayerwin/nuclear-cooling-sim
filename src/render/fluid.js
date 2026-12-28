@@ -137,7 +137,9 @@ void main() {
     float str = (D.r - .5) * .9 + (D1.r - .5) * .7 + (D2.g - .5) * .5; float br = 1. + str * (.62 + .75 * min(sp / 6., 1.));
     // light through moving water draws a web on what stands behind it
     float ca = pow(1. - abs(sin((D2.r + D2.g * .7) * 9. + p.x * .7)), 5.) * .35 * exp(-Lz * .12); bg *= 1. + ca * (open_ || r == 6 ? 1.6 : .6);
-    if (!open_ && r != 6 && r != 7 && r != 10 && r != 22 && !(r == 1 && uHeat.w > .01 && abs(p.x - uCore.x) < 3.1)) bg = mix(amb * vec3(.40, .42, .44), bg, .4); // a shadow on the far wall of a pipe must not look like the end of its water
+    // a shadow on the far wall of a pipe must not look like the end of its water. The molten heap in its basket is no shadow
+    vec2 hq = abs(p - uCore.xy); float heap = r == 1 ? smoothstep(0., .05, uHeat.w) * smoothstep(3.1, 2.8, hq.x) * smoothstep(uCore.w + .9, uCore.w - .6, hq.y) : 0.;
+    if (!open_ && r != 6 && r != 7 && r != 10 && r != 22) bg = mix(amb * vec3(.40, .42, .44), bg, mix(.4, 1., heap));
     vec3 col = bg * tr + c * li * br * (1. - exp(-(k * 1.5 + .12) * (Lz + .25))) * 1.35;
     col += (c * .5 + .06) * li * pow(clamp(D.r * 1.15 - .1, 0., 1.), 6.) * min(sp / 3., 1.) * 1.1;               // quick water catches the light
     if (r == 1) { vec2 q = p - uCore.xy; float a = smoothstep(uCore.z + 1.1, uCore.z - .7, abs(q.x)) * smoothstep(uCore.w + 1.2, uCore.w - .8, abs(q.y)); float gl = uFission * a * (.80 + .45 * (D1.g - .5)); col = mix(col, col * vec3(.16, .34, .80), min(gl, 1.) * .80) + vec3(.004, .105, .78) * gl; col += vec3(1.0, .23, .03) * uHeat.x * a * .22; }

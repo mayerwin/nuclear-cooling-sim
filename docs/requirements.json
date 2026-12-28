@@ -99,12 +99,13 @@
   "id": "L2",
   "area": "Liquids",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-28",
   "req": "Colours never change abruptly, and a colour is only ever made from a temperature.",
-  "check": "One function makes every liquid colour. The gradient along a circuit is solved with the flow, so two pipes that meet share one value.",
+  "check": "One function makes every liquid colour. The gradient along a circuit is solved with the flow, so two pipes that meet share one value. The water around a molten core shows no edge above or below it.",
   "proof": [
    "loop",
-   "turbine"
+   "turbine",
+   "heap"
   ],
   "was": [
    "F2",
