@@ -97,7 +97,8 @@ tools/blender/ the steel (kit, nuclear, shell, hall, coast), bake.py the light, 
 
 The narrator is Google Cloud text to speech, voices `en-GB-Chirp3-HD-Zephyr` and
 `fr-FR-Chirp3-HD-Zephyr`. Recording needs gcloud signed in and `GCP_PROJECT`; only changed lines are sent. Listen, or have a
-speech recogniser read them back, before you ship.
+speech recogniser read them back, before you ship. Then `tools/align.py` finds when each word is said (Python with
+faster-whisper, no network, some six seconds a line): the light in the words, `src/ui/spoken.js`, follows it.
 
 `World.apply` in `src/render/world.js` is the only bridge from the model to the
 picture.

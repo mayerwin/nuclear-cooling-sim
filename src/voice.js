@@ -12,6 +12,7 @@ export class Voice {
     this.id = null;
     this.ready = false;
     this.talking = false;
+    this.s = null; // how far the voice is in this recording, in seconds; null: nobody speaks
     this.el = new Audio();
     this.el.preload = 'auto';
     if (globalThis.document)
@@ -71,8 +72,10 @@ export class Voice {
       if (f) {
         this.get(f).then((u) => {
           if (this.id !== f) return;
-          if (!u) this.id = 'none';
-          else {
+          if (!u) {
+            this.id = 'none';
+            this.lost = f;
+          } else {
             el.src = u;
             this.ready = true;
           }
@@ -112,5 +115,8 @@ export class Voice {
       else p.x = Math.max(b.x0, Math.min(b.x1 - 0.05, p.x + (d > 0.6 ? d : d * Math.min(1, dt * 2))));
     } else if (!el.paused && this.id && this.ready) el.pause();
     this.talking = !!(go && !this.muted);
+    // the recording itself says where it is; before it begins, and after a leap, the film does
+    const here = this.ready && off >= 0 && this.sought === p.sought && (!el.paused || el.ended || !live);
+    this.s = !f || this.lost === f ? null : here ? (el.ended ? b.words : el.currentTime) : off;
   }
 }

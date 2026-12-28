@@ -106,6 +106,23 @@ const SHOTS = {
   'phone-wide': { phone: [844, 390], load: ['blackout', 60000], go: ['reactor', 'both'] },
   'phone-story': { phone: [390, 844], story: ['blackout', 2], wait: 4500 },
   // the guided film
+  // the words while the narrator says them, and the longest card in French
+  spoken: { film: ['tsunami', 2, 3.4], js: 'setTimeout(() => (app.player.playing = false), 1700)', wait: 1800 },
+  'spoken-fr': {
+    fr: true,
+    phone: [390, 844],
+    film: ['normal', 'b.c === 9', 8],
+    js: 'setTimeout(() => (app.player.playing = false), 2500)',
+    wait: 2700,
+  },
+  'card-fr': {
+    fr: true,
+    load: ['normal', 14],
+    go: ['roof', 'both'],
+    js: 'setTimeout(() => app.panels.ask({ unit: "active", pipe: "containment" }, 560, 400), 1500)',
+    wait: 2600,
+    after: 'app.panels.drop()',
+  },
   'film-active': { film: ['tsunami', 1, 3] },
   'film-passive': { film: ['tsunami', 2, 3] },
   'film-back': { film: ['tsunami', 2, 99], wait: 900 },

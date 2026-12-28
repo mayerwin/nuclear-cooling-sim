@@ -5,6 +5,7 @@
 import { SAY } from './narration.js';
 import { reading } from '../ui/director.js';
 import { say as spoken, tr } from '../i18n.js';
+import { clock } from '../ui/spoken.js';
 
 const H = 1 / 20; // s, the step of the map
 const IN = 1.1, // the picture stands still while the camera arrives
@@ -34,6 +35,7 @@ export function shoot(p, takes) {
       title,
       look,
       clip: take ? take.f : null,
+      at: take ? clock(take.w) : null, // when each word is said
       words: take ? take.s : reading(say) * 0.92,
       most,
       air,

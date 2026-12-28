@@ -838,12 +838,13 @@
   "status": "DONE",
   "verified": "2026-12-25",
   "req": "Everything is available in French: chosen from the language of the browser, and in Settings.",
-  "check": "The gate walks through every accident, every broken pipe, label, card and sheet and fails on one untranslated sentence. The narrator has 151 French recordings. No native reader has proofread it.",
+  "check": "The gate walks through every accident, every broken pipe, label, card and sheet and fails on one untranslated sentence, or on one that sticks out of its card. The narrator has 151 French recordings. No native reader has proofread it.",
   "proof": [
    "fr-film",
    "fr-verdict",
    "fr-settings",
-   "fr-phone"
+   "fr-phone",
+   "card-fr"
   ],
   "was": []
  },
@@ -1066,6 +1067,19 @@
   "req": "The voice never says a word twice, even when the computer stumbles.",
   "check": "Heard by the owner: \"begins to cool it cool it\". It was the page, which set the recording back when the picture had been late. It now waits for the voice instead. The gate stalls the page on purpose and listens for a jump back; the old code fails it.",
   "proof": [],
+  "was": []
+ },
+ {
+  "id": "N5",
+  "area": "Sound",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "While the narrator speaks, the words on the screen show where the voice is.",
+  "check": "Said is bright, still to come is grey, and the light runs through the word being said. Nothing moves. Each word has its own time, found in the recording itself, in English and in French; the gate compares the light with the voice.",
+  "proof": [
+   "spoken",
+   "spoken-fr"
+  ],
   "was": []
  },
  {

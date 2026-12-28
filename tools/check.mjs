@@ -9,8 +9,9 @@
  * phone   the same, upright and on its side
  * films   every beat of every guided film: the captions, the words, the right station in the picture
  * small   the same for a few films on a small screen and on a phone
- * hands   the guided film with the sound on: the voice keeps time, and every way out of it and back works
- * words   everything the page can say has its French
+ * hands   the guided film with the sound on: the voice keeps time, the light in the words keeps to the voice, and
+ *         every way out of it and back works
+ * words   everything the page can say has its French; every card and sheet holds its words, in both languages
  * french  the films in French, on a desk and on a phone: longer words, the same room
  * Any console error, page error or failed request fails the run. Pictures go to build/check.
  */
@@ -377,6 +378,57 @@ if (parts.some((p) => p !== 'paper')) {
   }
   if (parts.includes('words')) {
     say('words');
+    // every card and every sheet: nothing sticks out of its box, whatever the language and the screen
+    for (const l of ['en', 'fr'])
+      for (const [w, h] of [
+        [1440, 810],
+        [844, 390],
+        [360, 740],
+      ]) {
+        const p = await open('quick&guided=0&lang=' + l, { name: 'cards', w, h, touch: w < 900 });
+        const { out, n } = await p.evaluate(async () => {
+          const file = (f) =>
+              document.querySelector('script[type=importmap]').textContent.match(new RegExp('"(\\./' + f + '\\?v=[^"]+)"'))[1],
+            [T, P] = await Promise.all(['src/ui/things.js', 'src/ui/panels.js'].map((f) => import(file(f)))),
+            out = [],
+            look = (box, name) => {
+              const b = box.getBoundingClientRect();
+              if (b.left < -1 || b.right > innerWidth + 1) out.push(name + ': off the screen');
+              for (const e of box.querySelectorAll('*')) {
+                const r = e.getBoundingClientRect();
+                if (
+                  r.width &&
+                  (r.right > b.right + 1 || r.left < b.left - 1 || (e.matches('.btn') && e.scrollWidth > e.clientWidth + 1))
+                )
+                  out.push(`${name}: "${e.textContent.trim().slice(0, 40)}" sticks out`);
+              }
+            };
+          let n = 0;
+          app.player.playing = false;
+          const card = (q, name) => {
+            app.panels.ask(q, innerWidth / 2, innerHeight / 2);
+            look(app.panels.el.pop, name);
+            app.panels.drop();
+            n++;
+          };
+          for (const unit of ['active', 'passive']) {
+            for (const pipe of Object.keys(P.PIPE)) card({ unit, pipe }, pipe);
+            for (const thing of T.THINGS) if (thing[1].includes(unit[0])) card({ unit, thing }, thing[0]);
+          }
+          for (const s of ['pick', 'settings', 'help', 'verdict']) {
+            app.panels[s]();
+            const box = [...document.querySelectorAll('.box')].find((e) => e.offsetWidth);
+            if (box) look(box, s);
+            else out.push(s + ': no sheet');
+            app.panels.close();
+            n++;
+          }
+          return { out: [...new Set(out)], n };
+        });
+        for (const o of out) fail(`${l} ${w}x${h} ${o}`);
+        say(`  ${l} ${w}x${h}: ${n} cards and sheets`);
+        await p.context().close();
+      }
     const p = await open('quick&guided=0&lang=fr', { name: 'words' });
     const r = await p.evaluate(async () => {
       const at = (f) =>
@@ -505,6 +557,30 @@ if (parts.some((p) => p !== 'paper')) {
     });
     if (hitch.wound) fail('hands: after a hitch the voice is wound back, and says something twice');
     if (!hitch.same || Math.abs(hitch.off) > 0.4) fail('hands: after a hitch film and voice are apart: ' + JSON.stringify(hitch));
+    // the light runs through the words with the voice, and the words stand still
+    await p.evaluate(() => app.player.put(app.player.film.B[1].x0 + 0.01));
+    await settle(p, 1900);
+    const light = await p.evaluate(async () => {
+      const W = app.panels.words,
+        box = () => JSON.stringify(W.el.getBoundingClientRect()),
+        o = { apart: 0, seen: new Set(), moved: false },
+        was = box(),
+        beat = app.player.beat;
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 50));
+        if (app.player.beat !== beat) break;
+        const s = app.voice.el.currentTime,
+          n = W.n;
+        o.seen.add(n);
+        o.moved ||= box() !== was;
+        // how far the voice is outside the time of the word that is lit
+        o.apart = Math.max(o.apart, n ? W.at[2 * n - 1] - s : 0, n < W.list.length ? s - W.at[2 * n + 1] : 0);
+      }
+      return { ...o, seen: o.seen.size, told: W.el.classList.contains('told') };
+    });
+    say(`  the light went through ${light.seen} words in two seconds, ${light.apart.toFixed(2)} s from the voice at most`);
+    if (!light.told || light.seen < 3 || light.apart > 0.12 || light.moved)
+      fail('hands: the light in the words is not with the voice: ' + JSON.stringify(light));
     // it goes back in time for the other station
     const turn = await p.evaluate(() => app.player.film.B.findIndex((b) => b.side === 'passive'));
     await p.evaluate((i) => app.player.put(app.player.film.B[i].x0 - 0.5), turn);
@@ -598,6 +674,7 @@ if (parts.some((p) => p !== 'paper')) {
     await p.keyboard.press('Escape');
     await settle(p, 1200);
     await is('the narrator cannot be switched off', () => app.voice.el.paused && app.player.playing);
+    await is('without the voice the words are still half dark', () => !app.panels.words.el.classList.contains('told'));
     await p.context().close();
   }
   await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 2500))]);

@@ -642,6 +642,27 @@ body.cine::after {
   margin-top: 10px;
   font-size: 22px;
 }
+/* while the narrator speaks: said, being said, still to come */
+#story .one.told span {
+  position: relative;
+  color: #ffffff94;
+}
+#story .one.told .said {
+  color: inherit;
+}
+#story .one.told .now::after {
+  content: attr(data-w);
+  content: attr(data-w) / '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow: none;
+  --e: calc(var(--p) * (100% + 0.9em));
+  -webkit-mask: linear-gradient(90deg, #000 calc(var(--e) - 0.9em), #0000 var(--e));
+  mask: linear-gradient(90deg, #000 calc(var(--e) - 0.9em), #0000 var(--e));
+}
 #story.solo {
   grid-template-columns: 1fr;
 }
@@ -1173,7 +1194,8 @@ dd {
 #pop {
   position: fixed;
   z-index: 4;
-  width: 300px;
+  width: 332px;
+  max-width: calc(100vw - 16px);
   padding: 14px 16px 15px;
   border-radius: 12px;
   background: #111a21f5;
@@ -1204,6 +1226,9 @@ dd {
   stroke: currentColor;
   stroke-width: 2.2;
   stroke-linecap: round;
+}
+#pop .row {
+  flex-wrap: wrap;
 }
 #pop .only {
   color: var(--dim);

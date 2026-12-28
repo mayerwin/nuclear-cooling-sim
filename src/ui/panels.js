@@ -2,6 +2,7 @@
 import { VIEWS } from '../view/rig.js';
 import { SCENARIOS } from '../player.js';
 import { pipeNow } from './things.js';
+import { Spoken } from './spoken.js';
 import { links, linkIcon, linkName } from './tape.js';
 import { tr, localize, lang, LANGS } from '../i18n.js';
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -79,6 +80,7 @@ export class Panels {
       bar: $('#bar'),
       tape: $('#tape'),
     };
+    this.words = new Spoken(this.el.one);
     this.foot.innerHTML = `<button class="btn ico" data-a="play" data-own aria-label="Pause">${ICON.pause}</button><button class="btn ico" data-a="again" aria-label="Start this story again" title="Start again">${ICON.again}</button><button class="btn narrow" data-a="rate" title="Speed">1x</button><button class="btn hot" data-a="pick" data-own>Break something</button><span class="grow"></span>
 <span class="seg narrow" role="group" aria-label="How to watch"><button class="btn" data-g title="A narrator shows one station after the other">${ICON.film}Guided</button>${[
       ['active', 'Active'],
@@ -251,7 +253,7 @@ export class Panels {
     e.h.textContent = tr(c.title);
     e.a.textContent = tr(c.active);
     e.p.textContent = tr(c.passive);
-    e.one.textContent = tr(c.one || '');
+    this.words.put(tr(c.one || ''));
     this.still = false;
     e.story.classList.toggle('solo', !!c.one);
     e.sides.hidden = true;
@@ -266,7 +268,7 @@ export class Panels {
     e.a.textContent = e.p.textContent = '';
     e.h.textContent = tr(b.title || c.title);
     this.still = b.look === 'same';
-    e.one.textContent = b.say;
+    this.words.put(b.say, b.at);
     e.story.classList.add('solo');
     e.sides.hidden = !two;
     for (const s of e.sides.children) s.setAttribute('aria-pressed', s.dataset.s === b.side);
@@ -291,6 +293,7 @@ export class Panels {
   tick(dt = 0) {
     const p = this.app.player;
     if (!this.fill || document.body.classList.contains('cine')) return;
+    this.words.tick(p.guided ? this.app.voice.s : null);
     const f = p.pos;
     this.fill.style.transform = `scaleX(${f.toFixed(4)})`;
     // moved, not laid out again: this happens in every frame
@@ -365,10 +368,11 @@ export class Panels {
   pads(rig) {
     const c = document.body.classList.contains('cine');
     const H = innerHeight,
-      key = innerWidth + 'x' + H;
-    if (!c && (key !== this.pk || --this.pn < 0)) {
+      key = innerWidth + 'x' + H,
+      now = performance.now();
+    if (!c && (key !== this.pk || now > this.pn)) {
       this.pk = key;
-      this.pn = performance.now() < this.slide ? 3 : 30;
+      this.pn = now + (now < this.slide ? 40 : 450);
       const t = this.el.tape.offsetHeight,
         s = this.el.story.getBoundingClientRect();
       this.pt = t;
@@ -391,8 +395,12 @@ export class Panels {
         ...[this.el.a, this.el.p, this.el.one, this.el.h, this.el.clock, this.el.fast]
           .filter((e) => e.textContent)
           .map((e) => {
+            // words that still slide in count where they will stand, or the captions would chase them
+            const up = new DOMMatrix(getComputedStyle(e).transform).m42;
             W.selectNodeContents(e);
-            return box(W, -1);
+            const b = box(W, -1);
+            b.y -= up;
+            return b;
           }),
         box(this.el.bar, -1),
       ];
@@ -729,7 +737,7 @@ export class Panels {
 <section><h3>What stops the reaction?</h3><p>Not water. Control rods stop the chain reaction in about two seconds. Water is there for the heat that is left in the fuel: 6% of full power at first, 1.5% after an hour, 0.4% after three days.</p></section>
 <section><h3>Colours</h3><p>Water is blue when cool and turns orange as it gets hot. Yellow sparks are electricity. Small arrows show which way things flow. Violet light is the chain reaction. A red glow is fuel above 550 °C.</p></section>
 <section><h3>What is calculated</h3><p>Heat, water, steam, pressure, burning fuel cladding and hydrogen are worked out for both stations over three days, with real heat figures. Water in the picture follows a computed flow field scaled by those numbers. The great wave is a real shallow water calculation.</p></section>
-<section><h3>What is simplified</h3><p>One loop stands for several. Machines are arranged on one plane and pipes are drawn wide so you can see inside. The size of a release is an estimate, set against Fukushima and Chernobyl. No real station looks exactly like these two.</p></section>
+<section><h3>What is simplified</h3><p>One loop stands for several. Machines are arranged on one plane and pipes are drawn wide so you can see inside. The size of a release is an estimate, set against Fukushima and Chernobyl. How far the radioactive cloud spreads is drawn from that size: wind and weather are not calculated. No real station looks exactly like these two.</p></section>
 <section><h3>Fair play</h3><p>The active station resembles most reactors running today. The passive one resembles the newest designs, such as the AP1000. Modern pump cooled stations have more backups than this one. Passive safety is not magic either: crack the building or switch it off, and it can fail too.</p></section>
 <section><h3>Sources and credits</h3><p>Accident figures follow the public IAEA, UNSCEAR and NRC reports on Three Mile Island, Chernobyl and Fukushima. Surface scans and sky by Poly Haven (CC0). Type is Barlow (OFL). The narrator is a computer voice, Google Chirp 3 HD. Surf recording: see <a href="assets/audio/CREDITS.md" target="_blank" rel="noopener">credits</a>. Drawn with three.js, modelled and lit in Blender. <a href="https://github.com/mayerwin/nuclear-cooling-sim" target="_blank" rel="noopener">Source code</a>. <a href="docs/requirements.html" target="_blank" rel="noopener">What was asked, and the proof</a>.</p></section></div></div>`);
   }
