@@ -58,6 +58,10 @@ export class Voice {
         this.kept.delete(k);
         old.then((u) => u && URL.revokeObjectURL(u));
       }
+    } else {
+      // used again, so not the next one to go
+      this.kept.delete(f);
+      this.kept.set(f, q);
     }
     return q;
   }
@@ -72,9 +76,9 @@ export class Voice {
       this.late = 0;
       el.pause();
       if (f) {
-        const { base } = this;
-        this.get(f).then((u) => {
-          if (this.id !== f || this.base !== base) return; // too late: another moment, or another language
+        const q = this.get(f);
+        q.then((u) => {
+          if (this.id !== f || this.kept.get(f) !== q) return; // too late: another moment, or thrown away
           if (!u) {
             this.id = 'none';
             this.lost = f;
