@@ -240,11 +240,11 @@ const L = [
     'Steam vent',
     (s) => (s.qSky > 0.0005 ? ['lets the boiler’s steam out', 'warn'] : null),
   ],
-  ['engine', A, [44.05, 12.6], [41.4, 9.2], 'mid', 'Steam pump', steampump],
+  ['engine', A, [46.5, 12.4], [41.4, 9.2], 'mid', 'Steam pump', steampump],
   [
     'engine spend station',
     A,
-    [44.05, 12.6],
+    [46.5, 12.4],
     [41.4, 9.2],
     'mid',
     'Backup pump',

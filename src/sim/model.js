@@ -1988,6 +1988,7 @@ export const LERP = [
   'damage',
   'melt',
   'corium',
+  'qMelt',
   'pVessel',
   'qPrimary',
   'qSteam',
@@ -2118,6 +2119,7 @@ export function readout(s, o) {
   o.melt = mf;
   o.breach = s.breach ? 1 : 0;
   o.corium = s.destroyed ? clamp((s.t - s.tDestroyed) / 86400) * 0.6 : s.fX > 0 ? s.fX / N / Math.max(0.01, mf) : 0;
+  o.qMelt = s.breach && !s.destroyed ? s.fD / N : 0; // what still runs out through the hole: a seventh of it every minute
   o.pVessel = s.destroyed ? 0.101 : s.seeP;
   o.qPrimary = s.destroyed ? 0 : s.live ? s.qPrimary : 1;
   o.qSteam = s.fSteam / FEED0;

@@ -12,7 +12,7 @@ const TUBE_F =
   PAL +
   `uniform vec3 uLamp, uAmb; uniform vec4 uT; uniform float uFlow; in vec4 vI; in vec3 vP, vN; in vec2 vT; out vec4 o;
 float h(float n) { return fract(sin(n) * 43758.5453); } float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h(i), h(i + 1.), f); }
-void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.) N = -N; float s = vI.x, t = mix(uT.x, uT.y, smoothstep(0., 1., vI.y)); vec3 c = mix(pal(t), vec3(.50, .53, .56), uT.z); float nv = max(dot(N, V), 0.);
+void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.) N = -N; float s = vI.x, pr = vI.y; if (uT.w > 0.) { pr = .5 * clamp((vP.y - 15.9) / clamp(uT.w - 15.9, 1.5, 7.5), 0., 1.); if (vI.y > .5) pr = 1. - pr; pr *= clamp(uT.w - 15.9, 0., 1.); } float t = mix(uT.x, uT.y, smoothstep(0., 1., pr)); vec3 c = mix(pal(t), vec3(.50, .53, .56), uT.z); float nv = max(dot(N, V), 0.);
   float st = n1(s * 1.6 - uFlow + vI.z * 37.) * .6 + n1(s * 4.3 - uFlow * 2.4 + vI.z * 91.) * .4; float core = smoothstep(.25, .95, nv) * (1. - uT.z); vec3 li = uAmb * (.55 + .45 * max(dot(N, uSunDir), 0.) + .15 * N.y);
   vec3 col = c * li * (1.0 + .8 * core * (st - .35)) * 1.25 + c * .10; vec3 H = normalize(V + normalize(uSunDir + vec3(0, 0, .8))); col += li * (.42 * pow(max(dot(N, H), 0.), 38.) + .10 * pow(1. - nv, 3.)); o = vec4(col, 1.); }`;
 
@@ -86,9 +86,9 @@ export class TubeBank {
     this.mesh.scale.x = sign;
     scene.add(this.mesh);
   }
-  /** dry: 1 when the water has gone and only bare tubes are left */
-  set(t0, t1, speed, dt, dry = 0) {
-    this.u.uT.value.set(t0, t1, dry, 0);
+  /** dry: 1 when the water has gone and only bare tubes are left. level: up to where water stands round them (0: all of them) */
+  set(t0, t1, speed, dt, dry = 0, level = 0) {
+    this.u.uT.value.set(t0, t1, dry, level);
     this.u.uFlow.value += speed * dt;
   }
 }
@@ -280,7 +280,7 @@ export class Core {
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader:
-          'uniform float uMelt; in float hang; out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position.x, position.y * mix(1. - .96 * clamp(uMelt * 1.55, 0., 1.), 1., hang), position.z, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
+          'uniform float uMelt; in float hang; out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position.x, position.y * mix(1. - .96 * clamp(uMelt * 5., 0., 1.), 1., hang), position.z, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader:
           'precision highp float; uniform vec3 uAmb; in vec3 vP, vN; out vec4 o; void main() { vec3 V = normalize(cameraPosition - vP); float n = max(dot(normalize(vN), V), 0.); o = vec4(vec3(.50, .54, .60) * uAmb * (.25 + .75 * n) + uAmb * .25 * pow(n, 24.), 1.); }',
         uniforms: this.u,

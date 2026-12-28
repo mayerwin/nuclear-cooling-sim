@@ -207,6 +207,18 @@ const SHOTS = {
   coil: { load: ['blackout', 900], go: ['reactor', 'passive'], near: [84.5, 27, 0.25], wait: 3000 },
   hotcore: { load: ['blackout', 43200], go: ['reactor', 'active'], near: [70, 11, 0.6], wait: 3000 },
   plates: { load: ['blackout', 60], go: ['reactor', 'passive'], near: [84.5, 14.8, 0.25], wait: 3000 },
+  // the plate is still in the pipe: nothing has to move yet
+  halfway: { load: ['blackout', 14], go: ['reactor', 'passive'], near: [85, 13.4, 0.2], js: 'app.player.playing = false', wait: 1500 },
+  uprightpump: { load: ['blackout', 3000], go: ['reactor', 'active'], near: [47.5, 14, 0.2], wait: 3000 },
+  drytubes: { load: ['blackout', 42500], go: ['reactor', 'active'], near: [60, 22, 0.45], wait: 3000 },
+  settled: { load: ['blackout', 61000], go: ['reactor', 'active'], near: [73, 1, 0.42], wait: 3000 },
+  trickle: {
+    load: ['blackout', 40400],
+    go: ['reactor', 'passive'],
+    near: [84, 17, 0.5],
+    js: 'app.player.load("blackout", { t: 1200 }); app.player.break("passive", "drain", true); app.player.load("blackout", { t: 40400, keep: true })',
+    wait: 2500,
+  },
   bay: { load: ['normal', 14], go: ['station', 'both'], near: [72, 2, 0.35], wait: 2500 },
   baynight: { load: ['pipebreak', 17000], go: ['station', 'both'], near: [72, 2, 0.35], wait: 2500 },
   racks: { load: ['normal', 14], go: ['reactor', 'active'], near: [36, -4, 0.45], wait: 2500 },

@@ -47,7 +47,7 @@ export const THINGS = [
   [
     'Steam pump',
     'a',
-    [43, 11.2, 47.7, 14.4],
+    [46.1, 11.2, 47.9, 17.4],
     'It needs no power line: the boiler’s own steam turns it. It brings spare water to the boiler, but its valves live on the batteries.',
     (s) => (s.nAux > 0.05 ? 'Running.' : s.ac || s.dc ? 'Waiting.' : 'Stopped, because the batteries are gone.'),
     'engine',

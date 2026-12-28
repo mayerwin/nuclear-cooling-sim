@@ -210,9 +210,10 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Water near the boiling point under full pressure looks hot wherever it is.",
-  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange.",
+  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange. A tube of the boiler cools only where water stands round it: in a dry boiler all of it is as hot as the water that comes in.",
   "proof": [
-   "hotcore"
+   "hotcore",
+   "drytubes"
   ],
   "was": []
  },
@@ -363,9 +364,9 @@
   "id": "M8",
   "area": "Machines and joints",
   "status": "DONE",
-  "verified": "2026-12-27",
+  "verified": "2026-12-28",
   "req": "What the narrator names is there to be seen when it is named.",
-  "check": "The pump on the boiler’s own steam, the drain in the floor and its blocked strainer, the fire engine and its hose, the weeds at the intake, the lid of the Soviet reactor, the vents, and the sea water running down to the engines.",
+  "check": "The pump on the boiler’s own steam, the drain in the floor and its blocked strainer, the fire engine and its hose, the weeds at the intake, the lid of the Soviet reactor, the vents, and the sea water running down to the engines. The steam pump stands upright beside the feed pipe, red turbine over green pump, and nothing hides either half; the striped coupling between them turns, and coasts down when the pump stops.",
   "proof": [
    "steampump",
    "drain",
@@ -374,7 +375,8 @@
    "weeds",
    "lid",
    "vents",
-   "pours"
+   "pours",
+   "uprightpump"
   ],
   "was": []
  },
@@ -447,9 +449,10 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "An open valve hides its plate in its thick wall, and in a pipe that is shut nothing moves.",
-  "check": "The plate is gone from the pipe of the pool and is not seen beside it; the pipe next to it is shut and its water stands still.",
+  "check": "The plate is gone from the pipe of the pool and is not seen beside it; the pipe next to it is shut and its water stands still. While the plate is still in the pipe, no water and no arrow moves in it.",
   "proof": [
-   "plates"
+   "plates",
+   "halfway"
   ],
   "was": []
  },
@@ -492,11 +495,12 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "After a meltdown the damage can be seen in the reactor and in the building.",
-  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing.",
+  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing. The stream thins out and ends when the melt has come out, about half an hour later, and no control rod stands upright in the heap.",
   "proof": [
    "melt",
    "heap",
-   "pouring"
+   "pouring",
+   "settled"
   ],
   "was": [
    "SPECS-3.8",
@@ -686,10 +690,11 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Water leaves a torn pipe only while there is water to leave, and stays in the building.",
-  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. Water falls behind the machines only when the wall of the pool is cracked, not when its drain is torn and not on a normal day. The pipe under the pool tears between the pool and its shut valve.",
+  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. Water falls behind the machines only when the wall of the pool is cracked, not when its drain is torn and not on a normal day. The pipe under the pool tears between the pool and its shut valve. When the pool is empty, only a trickle is left at the torn pipe.",
   "proof": [
    "dryleg",
-   "torndrain"
+   "torndrain",
+   "trickle"
   ],
   "was": []
  },
@@ -747,12 +752,13 @@
   "id": "E1",
   "area": "Guidance",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-28",
   "req": "It is clear where to look: what the words speak of is lit, the rest is dimmed.",
-  "check": "Each chapter names its spot and its circuit; arrows run along that circuit only.",
+  "check": "Each chapter names its spot and its circuit; arrows run along that circuit only. An arrow in a pipe behind the cut is hidden by the pipes that stand before it.",
   "proof": [
    "heat",
-   "engines"
+   "engines",
+   "uprightpump"
   ],
   "was": []
  },

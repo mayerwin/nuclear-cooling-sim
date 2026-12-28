@@ -6,10 +6,11 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const MAX = 420,
   GAP = 3.6;
 // al: how bright, how deep behind the cut, and what flows: 0 water, 1 air, 2 steam, 3 drops
-const VERT = `in vec4 at; in vec3 al; uniform float uPx; uniform vec3 uCam; out vec2 vQ; out float vA, vK;
-void main() { vQ = position.xy * 2.; vA = al.x; vK = al.z; float d = length(uCam - vec3(at.xy, al.y)), s = clamp(d * uPx * mix(7., 10., al.x), .34, 1.9) * (al.z > 2.5 ? .8 : 1.); vec2 t = at.zw, q = vQ * s; vec3 w = vec3(at.xy + t * q.x + vec2(-t.y, t.x) * q.y, al.y); gl_Position = al.x < .02 ? vec4(9.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`;
-const FRAG = `precision highp float; in vec2 vQ; in float vA, vK; out vec4 o; float chev(vec2 q, float at, float th, float wide) { return max(abs(q.x + abs(q.y) * .85 - at) - th, abs(q.y) - wide); }
-void main() { float e; vec3 c = vec3(1.); if (vK < .5) e = chev(vQ, .38, .15, .72); else if (vK < 1.5) { e = min(chev(vQ, .62, .055, .6), min(chev(vQ, .28, .055, .6), chev(vQ, -.06, .055, .6))); c = vec3(1., .90, .72); } else if (vK < 2.5) { e = chev(vQ, .38, .09, .72); c = vec3(.86, .90, .94); } else { vec2 q = vQ - vec2(.22, 0.); float a = clamp(-q.x / 1.0, 0., 1.); e = length(vec2(q.x + a * .9, q.y)) - .36 * (1. - a); c = vec3(.62, .87, 1.); }
+const VERT = `in vec4 at; in vec3 al; uniform float uPx; uniform vec3 uCam; out vec2 vQ; out float vA, vK, vFar;
+void main() { vQ = position.xy * 2.; vA = al.x; vK = mod(al.z, 8.); vFar = step(7.5, al.z); float d = length(uCam - vec3(at.xy, al.y)), s = clamp(d * uPx * mix(7., 10., al.x), .34, 1.9) * (vK > 2.5 ? .8 : 1.); vec2 t = at.zw, q = vQ * s; vec3 w = vec3(at.xy + t * q.x + vec2(-t.y, t.x) * q.y, al.y); gl_Position = al.x < .02 ? vec4(9.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+// those marked 8 run in pipes behind the cut: what stands before them hides them
+const FRAG = `precision highp float; uniform highp sampler2D tDepth; uniform vec2 uRes; in vec2 vQ; in float vA, vK, vFar; out vec4 o; float chev(vec2 q, float at, float th, float wide) { return max(abs(q.x + abs(q.y) * .85 - at) - th, abs(q.y) - wide); }
+void main() { if (vFar > .5 && texture(tDepth, gl_FragCoord.xy / uRes).r < gl_FragCoord.z - 1e-6) discard; float e; vec3 c = vec3(1.); if (vK < .5) e = chev(vQ, .38, .15, .72); else if (vK < 1.5) { e = min(chev(vQ, .62, .055, .6), min(chev(vQ, .28, .055, .6), chev(vQ, -.06, .055, .6))); c = vec3(1., .90, .72); } else if (vK < 2.5) { e = chev(vQ, .38, .09, .72); c = vec3(.86, .90, .94); } else { vec2 q = vQ - vec2(.22, 0.); float a = clamp(-q.x / 1.0, 0., 1.); e = length(vec2(q.x + a * .9, q.y)) - .36 * (1. - a); c = vec3(.62, .87, 1.); }
   float w = fwidth(e) + .02, k = 1. - smoothstep(-w, w, e), s = 1. - smoothstep(.0, .24, e); o = vec4(c * k * vA, max(k, s * .5) * vA); }`;
 
 const arc = (cx, cy, r, a0, a1, n = 10) =>
@@ -123,8 +124,8 @@ export function circuits(D, kind) {
     C.floor = [[84.9, -5.3], [84.9, -2.9], [84.4, -2.3], ...P.inject.slice(1), ...into];
     // the pump on the boiler's own steam: steam down to its turbine, water from the spare tank to the boiler's pipe
     C.pumpsteam = [
-      [44.05, 23.0],
-      [44.05, 13.6],
+      [47.0, 21.6],
+      [47.0, 15.7],
     ];
     // (nothing is drawn where the pipe goes through the walls and the ground)
     C.pumpwater = [
@@ -132,15 +133,10 @@ export function circuits(D, kind) {
       [51.8, -3.1],
     ];
     C.pumpwater2 = [
-      [46.5, 0.4],
-      [46.5, 11.6],
+      [46.6, 0.4],
+      [46.6, 10.6],
     ];
-    C.pumpout = [
-      [46.5, 13.2],
-      [46.5, 17.2],
-      [45.6, 17.2],
-    ];
-    C.pumpfeed = [[45.4, 17.4], [45.4, 18.4], [46, 18.9], ...P.feed.slice(-1), [57.0, 18.4], [57.0, 17.6]];
+    C.pumpfeed = [[45.4, 12.4], [45.4, 18.4], [46, 18.9], ...P.feed.slice(-1), [57.0, 18.4], [57.0, 17.6]];
     C.fill = [...P.fill];
   }
   C.vent = [...P.vent];
@@ -155,7 +151,6 @@ const FLOW = {
   pumpsteam: (s) => [own(s), 5],
   pumpwater: (s) => [aux(s), 4],
   pumpwater2: (s) => [aux(s), 4],
-  pumpout: (s) => [aux(s), 3],
   pumpfeed: (s) => [aux(s), 3],
   fill: (s) => [s.hose || 0, 3],
   vent: (s) => [s.qSky * 30, 5],
@@ -164,8 +159,8 @@ const FLOW = {
   feed: (s) => [own(s) ? 0 : s.qFeed * 2, 1.5 + 5 * s.qFeed],
   sea: (s) => [s.qSea, 1.5 + 5 * s.qSea],
   // no marks before the plate has left the pipe
-  pool: (s) => [s.qPool * 5 * clamp(s.valvePool * 2.5 - 1), 2.6 + 2 * s.qPool],
-  drain: (s) => [s.qDrain * 3 * clamp(s.valveDrain * 2.5 - 1), 2.4],
+  pool: (s) => [s.qPool * 5 * clamp(s.valvePool * 6 - 5), 2.6 + 2 * s.qPool],
+  drain: (s) => [s.qDrain * 3 * clamp(s.valveDrain * 6 - 5), 2.4],
   inject: (s) => [s.tank < 0.09 ? 0 : Math.max(s.qInject * 3, s.nInject * 0.5), 3],
   film1: (s) => [s.qFilm * 4, 3.4],
   film2: (s) => [s.qFilm * 4, 3.4],
@@ -178,7 +173,8 @@ const FLOW = {
 
 // what flows, how deep behind the cut it does, and how far apart its marks ride
 const KIND = { air: 1, steam: 2, vent: 2, pumpsteam: 2, rain: 3, film: 3 },
-  DEEP = { pumpsteam: -2.6, pumpwater: -5.9, pumpout: -2.6 },
+  DEEP = { pumpsteam: -1.0, pumpwater: -5.9, pumpwater2: -5.65 },
+  HIDES = new Set(['pumpsteam', 'pumpwater2']), // they run in whole pipes behind the cut, and other pipes stand before them
   WIDE = { air: 2.4, rain: 1.5, film: 1.5 };
 // a circuit with a branch: how far along it part of what flows turns off (the third number of its flow is what goes on)
 const branch = (id, D, pts, L) => {
@@ -208,7 +204,9 @@ export class Arrows {
         b: 0, // like a, past the fork
         flow: FLOW[name],
         kind: KIND[id] || 0,
-        z: DEEP[id] || 0.14,
+        z: DEEP[name] || 0.14,
+        far: HIDES.has(name) ? 8 : 0,
+        rise: id === 'rain' ? Math.max(...pts.map((q) => q[1])) - 4 : -99, // up to here it is steam that rises
         gap: GAP * (WIDE[id] || 1),
       };
     });
@@ -227,7 +225,7 @@ export class Arrows {
         glslVersion: THREE.GLSL3,
         vertexShader: VERT,
         fragmentShader: FRAG,
-        uniforms: { uPx: shared.uPx, uCam: shared.uCam },
+        uniforms: { uPx: shared.uPx, uCam: shared.uCam, tDepth: shared.tDepth, uRes: shared.uRes },
         transparent: true,
         depthTest: false,
         depthWrite: false,
@@ -278,7 +276,7 @@ export class Arrows {
         at[k + 3] = (b[1] - a[1]) / l;
         al[n * 3] = (c.fork && d > c.fork ? c.b : c.a) * w * clamp(d / 1.5) * clamp((c.len - d) / 1.5);
         al[n * 3 + 1] = c.z;
-        al[n * 3 + 2] = c.kind;
+        al[n * 3 + 2] = c.far + (at[k + 1] < c.rise && b[1] > a[1] ? 2 : c.kind);
         n++;
       }
     }

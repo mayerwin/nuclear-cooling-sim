@@ -363,7 +363,7 @@ def build(D, kind):
             continue
         s = 1 if n != 'pooldown' else -1
         r = P[n]['r']
-        parts.append(cyl('stem', (u + s * r, 0.3, y), (u + s * (r + 0.95), 0.3, y), 0.12, 'steel', 10))
+        parts.append(tube('stem', [(u + s * (r + 0.95 * i / 9), 0.3, y) for i in range(10)], 0.12, 'steel', 16))
         parts.append(
             lathe(
                 'act',
@@ -378,7 +378,7 @@ def build(D, kind):
         move(parts[-1], u + s * (r + 0.75), y, 0.3, Matrix.Rotation(math.pi if s < 0 else 0, 4, 'Z'))
     for n, u, y, r in flat[:-1]:  # the roof's valves have the same kind of actuator, standing on top
         q = P[n]['r']
-        parts.append(cyl('stem', (u, 0.3, y + q), (u, 0.3, y + q + 0.5), 0.1, 'steel', 10))
+        parts.append(tube('stem', [(u, 0.3, y + q + 0.5 * i / 6) for i in range(7)], 0.1, 'steel', 14))
         parts.append(
             lathe('act', [(0, 0), (0.34, 0), (0.4, 0.06), (0.4, 0.24), (0.34, 0.3), (0.24, 0.32), (0.24, 0.7), (0, 0.74)], 'yellow', 'y', (u, 0.3, y + q + 0.4), 24, False)
         )

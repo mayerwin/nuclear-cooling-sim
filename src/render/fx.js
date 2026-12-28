@@ -560,7 +560,7 @@ export class FX {
       const leg = /leg$/.test(J.pipe),
         dry = leg && clock.t - J.at > 120 && s.qBreak < 0.06; // only steam leaves it now
       J.drops.visible = live && f > 0.02 && !dry && on > 0;
-      J.u.uAmt.value = Math.min(1, 0.15 + f);
+      J.u.uAmt.value = Math.min(1, f + 0.15 * clamp((f - 0.1) / 0.3)); // a trickle is a few drops
       // the reactor's own pipes roar while there is pressure behind them and steam as long as the water is hot
       const push = leg ? clamp(Math.sqrt(s.pVessel / 3), 0.28) : 1,
         hot = leg ? clamp((s.tHot - 100) / 40) : 1;

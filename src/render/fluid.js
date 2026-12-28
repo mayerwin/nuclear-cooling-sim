@@ -107,7 +107,7 @@ const SECTION =
   FIELD +
   PAL +
   /* glsl */ `
-uniform sampler2D tD, tScene, tDepth; uniform mat4 uInvVP; uniform vec2 uRes; uniform float uMirror, uPlane, uBlown; uniform vec3 uLamp, uGlow, uAmb, uFilm; uniform vec4 uCore; uniform float uFission; uniform sampler2D tWave; uniform vec4 uWaveWin; uniform vec4 uHeat;
+uniform sampler2D tD, tScene, tDepth; uniform mat4 uInvVP; uniform vec2 uRes; uniform float uMirror, uPlane, uBlown; uniform vec3 uLamp, uGlow, uAmb, uFilm; uniform vec4 uCore; uniform float uFission, uPour; uniform sampler2D tWave; uniform vec4 uWaveWin; uniform vec4 uHeat;
 in vec3 vP; out vec4 o;
 uniform vec4 uVp;
 float vn(vec2 p) { return no(p); }
@@ -118,7 +118,7 @@ void main() {
   int r = region(f);
   if (uHeat.y > 0. && uHeat.z > .001) { // the melt: a hole through the vessel's floor, a stream, a pool that spreads on the concrete
     // uHeat.y: 0 to 1 while it breaks through. First the stream falls, then the pool grows from nothing
-    float x = p.x - uCore.x, tip = mix(1.9, -4.2, pow(clamp(uHeat.y / .45, 0., 1.), 1.7)), top = -4. + 1.5 * sqrt(uHeat.z * smoothstep(.38, 1., uHeat.y)) * (1. + .10 * no(vec2(p.x * 1.3, uTime * .2))); bool pool = p.y > -4. && p.y < top && abs(x) < 3.0, hole; float wide = mix(.10, .34 + .42 * uHeat.z + .22 * (no(vec2(p.y * 2.3, x > 0. ? 2. : 9.)) - .4), smoothstep(.66, 1.12, p.y)); hole = p.y < 1.9 && p.y > max(.66, tip) && abs(x) < wide; bool drip = uHeat.z < .93 && p.y < 1. && p.y > max(top, tip) && abs(x + .1 * sin(p.y * 1.7 + uTime * 3.)) < .10 + .13 * no(vec2(uTime * .7, p.y * .9 + uTime * 5.));
+    float x = p.x - uCore.x, tip = mix(1.9, -4.2, pow(clamp(uHeat.y / .45, 0., 1.), 1.7)), top = -4. + 1.5 * sqrt(uHeat.z * smoothstep(.38, 1., uHeat.y)) * (1. + .10 * no(vec2(p.x * 1.3, uTime * .2))); bool pool = p.y > -4. && p.y < top && abs(x) < 3.0, hole; float wide = mix(.10, .34 + .42 * uHeat.z + .22 * (no(vec2(p.y * 2.3, x > 0. ? 2. : 9.)) - .4), smoothstep(.66, 1.12, p.y)); hole = p.y < 1.9 && p.y > max(.66, tip) && abs(x) < wide; bool drip = uPour > 0. && p.y < 1. && p.y > max(top, tip) && abs(x + .1 * sin(p.y * 1.7 + uTime * 3.)) < (.10 + .13 * no(vec2(uTime * .7, p.y * .9 + uTime * 5.))) * (.25 + .75 * uPour);
     if (pool || hole || drip) { vec2 q = p * 1.5; float cr = no(q + uTime * .10) * .6 + no(q * 2.7 - uTime * .13) * .4, h = pool ? smoothstep(.30, .66, cr + .35 * smoothstep(-4., top, p.y) - .12) : .9; if (!pool) h = .35 + .45 * no(vec2(x * 7., p.y * 1.6 + uTime * 2.2)) + .20 * no(vec2(x * 15., p.y * 4. + uTime * 4.)); if (hole && !pool) h *= 1. - .75 * smoothstep(.45, 1., abs(x) / wide); vec3 L = mix(vec3(.34, .030, .004), vec3(3.2, .98, .10), h) * (pool ? 1. : 1.1); L += vec3(2.6, .9, .1) * (pool ? smoothstep(.16, .0, top - p.y) : 0.); o = vec4(L, 1.); return; } }
   if (r == 0 || (r != 7 && r != 8 && rip() < 0.)) discard; if (uBlown > 1.5 && (r == 1 || r == 24) && p.y > 17.1) discard; vec4 M = texture(tM, f); float d = (M.g * 255. - 128.) / 63.5; if (d < -.055) discard;
   vec2 uv = gl_FragCoord.xy / uRes; float zs = texture(tDepth, uv).r; if (zs < gl_FragCoord.z - 1e-6) discard;
@@ -240,6 +240,7 @@ export class Fluid {
       uCore: { value: new THREE.Vector4(74.5, 8.1, 2.75, 3.5) },
       uFission: { value: 1 },
       uHeat: { value: new THREE.Vector4() },
+      uPour: { value: 0 }, // how much of the melt still falls
       uPlane: { value: 0 },
     };
     const g = new THREE.PlaneGeometry(f.w * f.cell, f.h * f.cell);

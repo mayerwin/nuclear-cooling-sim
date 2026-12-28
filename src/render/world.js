@@ -277,8 +277,12 @@ export class World {
     // ---- light: the mains, or the red emergency lamps on the battery, or nothing ----
     const on = s.ac ? 1 : 0,
       em = !s.ac && s.dc ? 1 : 0;
-    u.lamp = mix(u.lamp ?? on, on, 1 - Math.exp(-dt * (on ? 1.5 : this.calm ? 2 : 5)));
-    u.em = mix(u.em ?? em, em, 1 - Math.exp(-dt * 1.2));
+    const fade = (v = 0, to, k, least) => {
+      const w = mix(v, to, 1 - Math.exp(-dt * k));
+      return w + clamp(to - w, -dt * least, dt * least);
+    };
+    u.lamp = fade(u.lamp ?? on, on, on ? 1.5 : this.calm ? 2 : 5, on ? 0 : 0.5);
+    u.em = fade(u.em ?? em, em, 1.2, em ? 0 : 0.25);
     const fl = !this.calm && u.lamp > 0.02 && u.lamp < 0.95 ? 0.6 + 0.4 * Math.sin(this.time * 47) * Math.sin(this.time * 31) : 1,
       k = 1.15;
     const l = u.light;
@@ -395,16 +399,18 @@ export class World {
     const over = 1.05 * ss(0, 0.02, F) * (1 - ss(0.8, 1, F));
     set(R.hall, over > 0.03 ? over : -99, 0.2, 0.2, 0, 0, 0);
     l.uFilm.value.set(P ? clamp(s.qFilm, 0, 1) : 0, P ? clamp(s.qRain || 0, 0, 1) : 0, P ? 1 : 0);
+    const past = (n) => clamp((u.gates.find((g) => g.name === n)?.w ?? 1) * 5 - 4);
     f.Q.set(
-      P ? 5.5 * s.qPool : 0,
-      P ? 6 * s.qDrain : 6 * s.qInject,
+      P ? 5.5 * s.qPool * past('pooldown') : 0,
+      P ? 6 * s.qDrain * past('drain') : 6 * s.qInject,
       9 * s.qRelief,
       P ? 0.1 * clamp(s.qPool * 1.4 + s.poolBoil, 0, 1) : 0,
     );
     const c = f.section;
     c.uFission.value = clamp(s.fission, 0, 1.5) * fill;
     c.uHeat.value.set(s.glow, u.lv.pour, s.corium, s.melt);
-    u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry);
+    c.uPour.value = clamp(s.qMelt * 25 - 0.1); // it thins out, and ends
+    u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry, R0[R.sgwater].x);
     u.condenser.set(0.05, 0.4, 5 * s.qSea, dt);
     if (u.pool) u.pool.set(mix(st, hi, go), mix(st, st * 0.6 + lo * 0.4, go), 4 * s.qPool, dt, dry);
     u.core.set(s, lev, dt);
@@ -436,18 +442,25 @@ export class World {
       imp_seapump: 13 * s.nSea,
       imp_feedpump: 18 * s.nFeed,
       imp_injpump: 20 * s.nInject,
+      imp_steampump: 9 * s.nAux,
     };
     for (const n in u.spin) {
       const q = u.spin[n];
-      q.a += (w[n] || 0) * dt * u.sign;
-      q.p.rotation.x = q.a;
+      // what turns has weight: it runs up and coasts down before one's eyes, also when an hour passes in a second
+      q.w = u.lv.spun ? q.w + ((w[n] || 0) - q.w) * (1 - Math.exp(-dt * 1.5)) : w[n] || 0;
+      if (Math.abs(q.w) < 0.05) q.w = 0;
+      q.a += q.w * dt * u.sign;
       const c2 = Math.cos(q.a),
-        s2 = Math.sin(q.a);
+        s2 = Math.sin(q.a),
+        up = n === 'imp_steampump'; // the one shaft that stands
+      q.p.rotation[up ? 'y' : 'x'] = q.a;
       for (const m of q.mats) {
-        m.uniforms.uRot.value.set(1, 0, 0, 0, c2, -s2, 0, s2, c2);
+        if (up) m.uniforms.uRot.value.set(c2, 0, s2, 0, 1, 0, -s2, 0, c2);
+        else m.uniforms.uRot.value.set(1, 0, 0, 0, c2, -s2, 0, s2, c2);
         m.uniforms.uDyn.value.set(0.95, 0.9, 0);
       }
     }
+    u.lv.spun = 1;
   }
   /** Before each view: only the parts that this camera sees, and the depth pass that suits their state.
    *  lit: with their light; otherwise nothing but the depth. */

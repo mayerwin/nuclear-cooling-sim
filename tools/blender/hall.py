@@ -59,8 +59,12 @@ def rotor(D):
                 (0.95, 37),
                 (0.8, 40.2),
                 (0.42, 40.6),
-                (0.42, 43.2),
-                (0, 43.2),
+                (0.42, 42.86),
+                (0.34, 42.94),
+                (0.24, 42.95),
+                (0.24, 43.12),
+                (0.19, 43.17),
+                (0, 43.17),
             ],
             'steel_cut',
             'u',
@@ -276,34 +280,58 @@ def trays(B, dk):
 
 
 def steampump(D, dk):
-    """A pump on the boiler's own steam: a branch of the steam line, a small turbine, a pump, and the water line from
-    the spare tank to the boiler's pipe."""
+    """A pump on the boiler's own steam: a branch of the steam line, a small turbine, a pump under it on the same shaft,
+    and the water line from the spare tank to the boiler's pipe. It stands upright beside that pipe, so that nothing
+    hides either half; the coupling between them turns (coupling, below)."""
     P = {p['name']: p for p in D['active']['pipes']}
-    y, d = dk + 1.25, 2.6
-    ax = (0, d, y)
+    u, d = STEAMPUMP
+    ax = (u, d, 0)
+    g0, g1, r0, r1 = dk + 0.42, dk + 1.62, dk + 3.0, dk + 4.25  # the green half from, to; the red half from, to
     prof = lambda u0, u1, r, s: [(0, u0), (r * 0.55, u0), (r * 0.72, u0 + 0.05), (r, u0 + s), (r, u1 - s), (r * 0.72, u1 - 0.05), (r * 0.55, u1), (0, u1)]
     o = [
-        box('bed', 43.2, 47.3, dk, dk + 0.32, d - 0.7, d + 0.7, 'concrete', 0.04),
-        lathe('tcase', prof(43.55, 44.55, 0.82, 0.18), 'red', 'u', ax, 40, False),
-        lathe('tfl', [(0, 43.98), (0.9, 43.98), (0.9, 44.12), (0, 44.12)], 'red', 'u', ax, 40, False),
-        lathe('pcase', prof(46.05, 46.95, 0.66, 0.22), 'green', 'u', ax, 40, False),
-        lathe('pfl', [(0, 46.42), (0.74, 46.42), (0.74, 46.56), (0, 46.56)], 'green', 'u', ax, 40, False),
-        cyl('shaft', (44.5, d, y), (46.1, d, y), 0.09, 'steel_cut', 14),
-        lathe('cpl', [(0, 45.2), (0.24, 45.2), (0.24, 45.5), (0, 45.5)], 'yellow', 'u', ax, 24, False),
+        box('bed', u - 0.8, u + 0.8, dk, dk + 0.32, d - 0.8, d + 0.8, 'concrete', 0.04),
+        lathe('pcase', prof(g0, g1, 0.66, 0.26), 'green', 'y', ax, 40, False),
+        lathe('pfl', [(0, g1 - 0.34), (0.73, g1 - 0.34), (0.73, g1 - 0.2), (0, g1 - 0.2)], 'green', 'y', ax, 40, False),
+        lathe('tcase', prof(r0, r1, 0.72, 0.2), 'red', 'y', ax, 40, False),
+        lathe('tfl', [(0, r0 + 0.5), (0.79, r0 + 0.5), (0.79, r0 + 0.64), (0, r0 + 0.64)], 'red', 'y', ax, 40, False),
+        cyl('shaft', (u, d, g1 - 0.1), (u, d, r0 + 0.1), 0.085, 'steel_cut', 14),
     ]
-    for u in (43.8, 44.3, 46.2, 46.8):
-        o.append(box('foot', u - 0.08, u + 0.08, dk + 0.3, y - 0.3, d - 0.5, d + 0.5, 'dark', 0.01))
+    # the turbine stands on four legs over the pump, and between them one sees the coupling
+    for a in (45, 135, 225, 315):
+        x, z = 0.56 * math.cos(math.radians(a)), 0.56 * math.sin(math.radians(a))
+        o.append(tube('leg', [(u + x, d + z, g1 - 0.3 + (r0 - g1 + 0.6) * i / 6) for i in range(7)], 0.05, 'steel', 10))
+        o.append(box('foot', u + x - 0.09, u + x + 0.09, dk + 0.3, g0 + 0.3, d + z - 0.09, d + z + 0.09, 'dark', 0.01))
     bend = lambda pts, r, m, n=16: tube('sp', arcs(pts, 2.2 * r), r, m, n)
     o += [
-        bend([(44.05, 0.98 * (P['steam']['r'] + P['steam']['t']), 23.4), (44.05, d, 23.4), (44.05, d, y + 0.7)], 0.2, 'lagging'),
-        lathe('sv', [(0, -0.4), (0.3, -0.34), (0.36, 0), (0.3, 0.34), (0, 0.4)], 'red', 'y', (44.05, d, 16.4), 24, False),
-        bend([(43.75, d + 0.3, y + 0.5), (43.75, d + 0.75, y + 1.4), (43.75, d + 0.75, 29.2)], 0.24, 'steel'),
+        bend(
+            [(u, 0.5, 23.4 - 0.8 * P['steam']['r']), (u, d, 23.1 - 1.2 * P['steam']['r'])] + [(u, d, 21.6 - (21.7 - r1) * i / 8) for i in range(9)],
+            0.2,
+            'lagging',
+        ),
+        lathe('sv', [(0, -0.4), (0.3, -0.34), (0.36, 0), (0.3, 0.34), (0, 0.4)], 'red', 'y', (u, d, r1 + 1.5), 24, False),
+        # what the turbine has used leaves through the roof
+        bend([(u - 0.35, d + 0.4, r1 - 0.35), (u - 0.35, 3.6, r1 - 0.35), (u - 0.35, 3.6, 19.6), (43.75, 3.35, 19.6), (43.75, 3.35, 29.2)], 0.24, 'steel'),
         # out of the spare tank, under the floor and up to the pump
-        bend([(86.6, 3.5, -3.1), (86.6, 5.9, -3.1), (46.5, 5.9, -3.1), (46.5, 5.9, dk + 0.6), (46.5, d, dk + 0.6)], 0.2, 'green'),
-        bend([(46.5, d, y + 0.5), (46.5, d, 17.2), (45.4, 0.98 * (P['feed']['r'] + P['feed']['t']), 17.2)], 0.16, 'green'),
-        lathe('cv', [(0, -0.36), (0.26, -0.3), (0.32, 0), (0.26, 0.3), (0, 0.36)], 'green', 'y', (46.5, d, 15.2), 24, False),
+        bend([(86.6, 3.5, -3.1), (86.6, 5.9, -3.1), (u - 0.4, 5.9, -3.1), (u - 0.4, 5.9, g0 + 0.3), (u - 0.4, d + 0.3, g0 + 0.3)], 0.2, 'green'),
+        # and from the pump into the back of the boiler's pipe
+        bend([(u - 0.4, d, g0 + 0.45), (45.4, d, g0 + 0.45), (45.4, 0.98 * (P['feed']['r'] + P['feed']['t']), g0 + 0.45)], 0.16, 'green'),
     ]
     return o
+
+
+STEAMPUMP = 47.0, 1.25  # along the cut, and how deep behind it: before the frame's column
+
+
+def coupling(D):
+    """Between the two halves of the steam pump: painted in stripes, so that one sees it turn, and stop."""
+    n, r, h = 8, 0.36, 0.52
+    o = []
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        o.append(lathe('cp', [(0.05, -h / 2), (r, -h / 2), (r, h / 2), (0.05, h / 2)], 'yellow' if i % 2 else 'dark', 'y', (0, 0, 0), 5, True, a0, a1))
+    c = join('imp_steampump', o)
+    c.location = (STEAMPUMP[0], STEAMPUMP[1], D['HALL']['deck'] + 2.3)
+    return c
 
 
 def arcs(pts, r, n=7):
@@ -483,6 +511,8 @@ def build(D, kind):
     det += trays(B, dk)
     if kind == 'active':
         det += steampump(D, dk)
+        # its own lamp, on the wall beside it
+        lamps.append(box('lsp', H['u1'] - W - 0.2, H['u1'] - W - 0.06, dk + 5.6, dk + 5.8, 0.4, 1.7, 'lamp'))
     for k in range(3):  # batteries: what is left when the diesels are gone
         y = B['y0'] + 0.35 + k * 1.05
         det.append(box('rack', 29.3, 31.1, y - 0.1, y, 1.0, 6.4, 'machine', 0.01))
@@ -516,5 +546,5 @@ def build(D, kind):
     out['con'] = con
     out['detail'] = det
     out['lamps'] = lamps
-    out['imps'] = [rotor(D)]
+    out['imps'] = [rotor(D)] + ([coupling(D)] if kind == 'active' else [])
     return out
