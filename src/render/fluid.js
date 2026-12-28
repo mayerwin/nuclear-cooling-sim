@@ -121,17 +121,18 @@ void main() {
   vec4 D = texture(tD, f); vec2 t2 = vec2(uWin.z, uWin.w) ; vec2 e = vec2(.16) / uWin.zw;
   // look into the depth: the same dye read further along the ray, as if it filled the bore
   vec2 par = vec2(W.x * uMirror, W.y) / max(-W.z, .3); vec4 D1 = texture(tD, f + (par * .35) / uWin.zw), D2 = texture(tD, f + (par * 1.0 + vec2(.21, .33)) / uWin.zw);
-  bool open_ = inlet(r, p); if (open_) { vec2 w = texture(tWave, (vec2(clamp(vP.x, -11.6, 11.6), -.6) - uWaveWin.xy) / uWaveWin.zw).rg; lev = w.r; }
+  // each station draws its half of the bay: the streaks fade towards the middle, or a seam stands in the water there
+  float mid = 1.; bool open_ = inlet(r, p); if (open_) { mid = smoothstep(0., 6., p.x); D = mix(vec4(.5), D, mid); D1 = mix(vec4(.5), D1, mid); D2 = mix(vec4(.5), D2, mid); vec2 w = texture(tWave, (vec2(clamp(vP.x, -11.6, 11.6), -.6) - uWaveWin.xy) / uWaveWin.zw).rg; lev = w.r; }
   float wob = (no(vec2(p.x * 1.3, uTime * 1.1)) - .5) * (.06 + boil * .5) + (no(vec2(p.x * 3.7, uTime * 2.3)) - .5) * (.03 + boil * .22); if (!open_) lev += wob * smoothstep(0., .4, d);
   bool full = r == 3 || r == 8 || (r == 21 || r == 25) || lev > 90.; float under = lev - p.y; bool wet = (r != 3 && r != 8 && r != 21 && r != 25) && (lev > 90. || under > 0.);
   vec2 g = vec2(texture(tD, f + vec2(e.x, 0)).r - texture(tD, f - vec2(e.x, 0)).r, texture(tD, f + vec2(0, e.y)).r - texture(tD, f - vec2(0, e.y)).r);
-  float sp = length(velocity(f, r)); vec3 amb = uAmb;
+  float sp = length(velocity(f, r)); vec3 amb = open_ ? uDay * .74 + vec3(.05, .055, .065) : uAmb; // no lamp of either station lights the bay
   float edge = smoothstep(-.055, .02 + px, d);
   if (wet) {
     vec2 off = g * vec2(uMirror, 1.) * (.10 + .12 * min(sp / 5., 1.)) / (px * .7071 * uRes); float z2 = texture(tDepth, uv + off).r; if (z2 < gl_FragCoord.z) { off = vec2(0); z2 = zs; }
     vec3 bg = texture(tScene, uv + off).rgb; float Lz = clamp(-world(uv, z2).z, r == 9 || r == 6 ? 5. : 0., open_ ? 60. : 9.) / max(-W.z, .35);
     float gT = texture(tM, f + vec2(g.y, g.x) * .9 / uWin.zw).b; float T = mix(uR0[r].y, uR0[r].z, gT) + (D2.g - .5) * .05 * (.3 + abs(uR0[r].z - uR0[r].y));
-    vec3 c = pal(T); if (r == 10 || r == 22) c = mix(c, vec3(.10, .115, .10), .75); if (open_) c = mix(c, vec3(.006, .15, .215), .7); float k = open_ ? .11 : r == 4 ? .20 : .26; vec3 sig = k * (1.35 - normalize(c + .02)) * 1.25; vec3 tr = exp(-sig * Lz);
+    T = mix(uR0[r].y, T, mid); vec3 c = pal(T); if (r == 10 || r == 22) c = mix(c, vec3(.10, .115, .10), .75); if (open_) c = mix(c, vec3(.006, .15, .215), .7); float k = open_ ? .11 : r == 4 ? .20 : .26; vec3 sig = k * (1.35 - normalize(c + .02)) * 1.25; vec3 tr = exp(-sig * Lz);
     float dep = lev > 90. ? 1. : clamp(under, 0., 30.); vec3 li = amb * (open_ ? exp(-dep * vec3(.16, .075, .05)) * 1.25 : vec3(1.)); 
     float str = (D.r - .5) * .9 + (D1.r - .5) * .7 + (D2.g - .5) * .5; float br = 1. + str * (.62 + .75 * min(sp / 6., 1.));
     // light through moving water draws a web on what stands behind it

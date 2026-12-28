@@ -591,9 +591,9 @@
   "id": "A13",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-25",
+  "verified": "2026-12-28",
   "req": "Damage is visible where the words speak of it.",
-  "check": "Fallen slabs lie on the wrecked engines; hydrogen that burns under a holding roof is a flash inside the building, then soot.",
+  "check": "Fallen slabs lie on the wrecked engines; hydrogen that burns under a holding roof is a flash inside the building, then a pale haze, because hydrogen leaves no soot.",
   "proof": [
    "wreck",
    "thump"
@@ -624,6 +624,68 @@
    "hammer-line",
    "hammer-engines",
    "hammer-cells"
+  ],
+  "was": []
+ },
+ {
+  "id": "A16",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "A cable glows only while its machine takes current.",
+  "check": "The cable of a main pump that is only running down is dark.",
+  "proof": [
+   "coast"
+  ],
+  "was": []
+ },
+ {
+  "id": "A17",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "Water leaves a torn pipe only while there is water to leave, and stays in the building.",
+  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. A torn drain does not draw a crack in the pool as well.",
+  "proof": [
+   "dryleg",
+   "torndrain"
+  ],
+  "was": []
+ },
+ {
+  "id": "A18",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "No steam over the chimney while the shell is dry.",
+  "check": "On a normal day only air rises there, and nothing is drawn.",
+  "proof": [
+   "dryroof"
+  ],
+  "was": []
+ },
+ {
+  "id": "A19",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "The bay between the stations is one water.",
+  "check": "No seam in the middle, by day or by night: the lamps of neither station light it.",
+  "proof": [
+   "bay",
+   "baynight"
+  ],
+  "was": []
+ },
+ {
+  "id": "A20",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "The racks of the engine rooms carry cables one can see.",
+  "check": "Bundles in several colours lie on both racks and go through the ceiling.",
+  "proof": [
+   "racks"
   ],
   "was": []
  },

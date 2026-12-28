@@ -82,8 +82,8 @@ class Plume {
 
 // drops thrown from a hole: thrown, pulled down, stretched along their way
 // uBore > 0: out of both ends of a torn pipe, where the two jets meet and burst outwards
-const JV = `uniform vec3 uPos, uDir; uniform float uTime, uAmt, uFloor, uSpeed, uSpread, uPx, uBore; uniform vec3 uCam; out vec2 vQ; out float vA; float h(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-void main() { float i = float(gl_InstanceID), life = .7 + .8 * h(i + 3.), a = fract(uTime / life + h(i)) * life; float k = floor(uTime / life + h(i)); vec3 r = vec3(h(i + k * 7.1), h(i * 1.7 + k * 3.3), h(i * 2.9 + k * 5.7)) - .5; vec3 dir = uDir + r * uSpread, p0 = uPos; if (uBore > 0.) { float th = 6.2832 * h(i * 1.3 + k * 2.9 + 5.); vec3 ro = vec3(-uDir.y, uDir.x, 0.) * cos(th) + vec3(0., 0., 1.) * sin(th); dir = ro + uDir * r.x * 1.1; p0 += ro * uBore * h(i + k + 7.) + uDir * r.y * uSpread; } vec3 v = normalize(dir) * uSpeed * (.55 + .6 * h(i + 9.)); vec3 p = p0 + v * a + vec3(0, -4.905, 0) * a * a, d = v + vec3(0, -9.81, 0) * a; if (p.y < uFloor) p.y = -999.; p.z = min(p.z, .25) ; vec3 s = normalize(d), f = normalize(uCam - p), t = normalize(cross(s, f)); float w = max(.032 + .06 * h(i + 1.), length(uCam - p) * uPx * .6), l = .10 + length(d) * .028; p += s * position.y * 2. * l + t * position.x * 2. * w; vQ = position.xy * 2.; vA = step(h(i + 11.), uAmt) * smoothstep(0., .04, a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (vA < .01) gl_Position = vec4(9.); }`;
+const JV = `uniform vec3 uPos, uDir; uniform float uTime, uAmt, uFloor, uSpeed, uSpread, uPx, uBore; uniform vec2 uRoom; uniform vec3 uCam; out vec2 vQ; out float vA; float h(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+void main() { float i = float(gl_InstanceID), life = .7 + .8 * h(i + 3.), a = fract(uTime / life + h(i)) * life; float k = floor(uTime / life + h(i)); vec3 r = vec3(h(i + k * 7.1), h(i * 1.7 + k * 3.3), h(i * 2.9 + k * 5.7)) - .5; vec3 dir = uDir + r * uSpread, p0 = uPos; if (uBore > 0.) { float th = 6.2832 * h(i * 1.3 + k * 2.9 + 5.); vec3 ro = vec3(-uDir.y, uDir.x, 0.) * cos(th) + vec3(0., 0., 1.) * sin(th); dir = ro + uDir * r.x * 1.1; p0 += ro * uBore * h(i + k + 7.) + uDir * r.y * uSpread; } vec3 v = normalize(dir) * uSpeed * (.55 + .6 * h(i + 9.)); vec3 p = p0 + v * a + vec3(0, -4.905, 0) * a * a, d = v + vec3(0, -9.81, 0) * a; if (p.y < uFloor || abs(p.x) < uRoom.x || abs(p.x) > uRoom.y) p.y = -999.; p.z = min(p.z, .25) ; vec3 s = normalize(d), f = normalize(uCam - p), t = normalize(cross(s, f)); float w = max(.032 + .06 * h(i + 1.), length(uCam - p) * uPx * .6), l = .10 + length(d) * .028; p += s * position.y * 2. * l + t * position.x * 2. * w; vQ = position.xy * 2.; vA = step(h(i + 11.), uAmt) * smoothstep(0., .04, a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (vA < .01) gl_Position = vec4(9.); }`;
 const JF =
   'precision highp float;\n' +
   LIGHT +
@@ -111,7 +111,7 @@ const W0 = (run) =>
 
 export class FX {
   /** Drops from a point: thrown, pulled down, gone at the floor. */
-  drops(un, pos, dir, { n = 900, floor = 0, speed = 11, spread = 0.35, bore = 0 }) {
+  drops(un, pos, dir, { n = 900, floor = 0, speed = 11, spread = 0.35, bore = 0, room = [0, 1e6] }) {
     const g = new THREE.InstancedBufferGeometry();
     g.index = this.quad.index;
     g.setAttribute('position', this.quad.attributes.position);
@@ -123,6 +123,7 @@ export class FX {
         uDir: { value: dir },
         uAmt: { value: 0 },
         uFloor: { value: floor },
+        uRoom: { value: new THREE.Vector2(...room) }, // between these walls
         uSpeed: { value: speed },
         uSpread: { value: spread },
         uBore: { value: bore },
@@ -207,7 +208,7 @@ export class FX {
     mk('leakP', 'steam', 13);
     for (const [n] of PLUME) mk(n, 'smoke', 13.2);
     mk('thump', 'blast', 15);
-    mk('soot', 'smoke', 12.5);
+    mk('after', 'smoke', 12.5);
     mk('dust', 'smoke', 13);
     mk('dustP', 'smoke', 13);
     P.roof.at(71, 59, -1.2, 30);
@@ -227,8 +228,8 @@ export class FX {
     for (const n of ['haze', 'hazeP']) P[n].tint(0.13, 0.125, 0.12);
     P.leakA.at(-87, 42, -1, 34).tint(0.72, 0.72, 0.74);
     P.leakP.at(87, 42, -1, 34);
-    P.thump.tint(0.5, 0.46, 0.43);
-    P.soot.tint(0.13, 0.125, 0.12);
+    P.thump.tint(1.5, 1.48, 1.5); // hydrogen burns to steam, not to soot
+    P.after.tint(1.15, 1.14, 1.15);
     P.dust.at(-37.5, -8.2, -1.1, 8.5).tint(0.62, 0.57, 0.5);
     P.dustP.at(37.5, -8.2, -1.1, 8.5).tint(0.62, 0.57, 0.5);
     // the dome
@@ -359,6 +360,7 @@ export class FX {
             floor: u > 49 ? -4 : y < 2 ? -0.8 : 0,
             spread: half,
             bore: P.r * 0.9,
+            room: u < 49 ? [0, 49] : unit === 'passive' ? [52.9, 89.1] : [51.5, 90.5],
           });
         J.gap = [u * sg, y, dir.x, dir.y, half, P.r + P.t + 0.1, u];
         J.u = d.u;
@@ -455,7 +457,8 @@ export class FX {
       d.m.visible = on > 0 && p.qFilm > 0.02;
       d.u.uAmt.value = clamp(0.4 + p.qFilm);
     }
-    P.roof.show(on * clamp(p.qFilm * 1.3 + (p.qAir - 0.25) * 0.35) * 0.85, dt, 1);
+    // over a dry shell warm air rises, and nobody sees it
+    P.roof.show(on * (p.qFilm < 0.005 ? 0 : clamp(p.qFilm * 1.3 + (p.qAir - 0.25) * 0.35)) * 0.85, dt, 1);
     P.pool.show(on * clamp(p.poolBoil * 1.4) * 0.8, dt, 1.3);
     P.reliefA.show(on * clamp(a.qRelief * 2) * 0.85, dt, 2.2);
     P.reliefP.show(on * clamp(p.qRelief * 2) * 0.85, dt, 2.2);
@@ -495,21 +498,21 @@ export class FX {
         .at(x, y, -16, w, rot)
         .tint(tint, tint * 0.98, tint * 0.965)
         .show(on * out * al * clamp(far), dt, 0.6, 2);
-    // hydrogen that burns under a roof which holds: a flash, then soot that hangs for hours
+    // hydrogen that burns under a roof which holds: a flash, then a pale haze that hangs for hours
     if (this.thump >= 0) this.thump += dt;
     const H = this.thump,
       th = P.thump,
       sd = this.side || -1;
     th.at(71 * sd, 19, -4, 38);
     th.u.uF.value = Math.max(0, H) * (th.fps || 24) * 0.8;
-    th.al = on * (H >= 0 && H * 0.8 < th.m.frames / th.fps ? 0.95 : 0);
+    th.al = on * (H >= 0 && H * 0.8 < th.m.frames / th.fps ? 0.95 - 0.5 * clamp(H - 0.5) : 0);
     th.u.uAl.value = th.al;
     th.mesh.visible = th.al > 0;
     const last = clock.run.events.find((e) => e.id === 'burn'),
       since = last ? clock.t - last.t : -1,
       su = last && last.unit === 'passive' ? 1 : -1;
-    P.soot.at(71 * su, 22, -3, 30);
-    P.soot.show(on * (since > 0 && !open ? 0.62 * Math.exp(-since / 9000) : 0), dt, 0.35, 0.8);
+    P.after.at(71 * su, 22, -3, 30);
+    P.after.show(on * (since > 0 && !open ? 0.62 * Math.exp(-since / 9000) : 0), dt, 0.35, 0.8);
     // the ceiling that came down on the engines
     for (const [n, u] of [
       ['dust', 'active'],
@@ -546,11 +549,12 @@ export class FX {
         l.uGapA.value[i].set(g[0], g[1], g[2], g[3]);
         l.uGapB.value[i].set(g[4], g[5], g[6], 0);
       }
-      J.drops.visible = live && f > 0.02 && on > 0;
+      const leg = /leg$/.test(J.pipe),
+        dry = leg && clock.t - J.at > 120 && s.qBreak < 0.06; // only steam leaves it now
+      J.drops.visible = live && f > 0.02 && !dry && on > 0;
       J.u.uAmt.value = Math.min(1, 0.15 + f);
       // the reactor's own pipes roar while there is pressure behind them and steam as long as the water is hot
-      const leg = /leg$/.test(J.pipe),
-        push = leg ? clamp(Math.sqrt(s.pVessel / 3), 0.28) : 1,
+      const push = leg ? clamp(Math.sqrt(s.pVessel / 3), 0.28) : 1,
         hot = leg ? clamp((s.tHot - 100) / 40) : 1;
       J.u.uSpeed.value = 1.5 + (J.kind === 'wet' ? 8 : 12) * f * push;
       for (const p of J.puffs) p.show(on * (live ? f : 0) * hot * 0.85, dt, 2.6, 5);

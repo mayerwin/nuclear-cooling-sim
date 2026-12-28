@@ -96,10 +96,10 @@ export class Falls {
     this.rain.m.visible = s.qRain > 0.005;
     this.rain.u.uAmt.value = Math.min(1, 0.5 + s.qRain);
     this.rain.u.uFrom.value.z = Math.max(22, Math.min(32.6, pool));
-    this.leak.m.visible = s.qCrack > 0.02;
+    this.leak.m.visible = s.poolCrack && s.qCrack > 0.02;
     this.leak.u.uAmt.value = Math.min(1, 0.35 + s.qCrack);
     this.leak.u.uFrom.value.z = -4 + s.sump;
-    const a = Math.min(1, Math.max(0, s.qFilm * 1.3 + (s.qAir - 0.25) * 0.35));
+    const a = s.qFilm < 0.005 ? 0 : Math.min(1, Math.max(0, s.qFilm * 1.3 + (s.qAir - 0.25) * 0.35)); // a dry shell makes no steam
     for (const m of this.steam.m) m.visible = a > 0.02;
     this.steam.u.uAmt.value = a;
   }

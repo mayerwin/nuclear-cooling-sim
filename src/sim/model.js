@@ -310,6 +310,7 @@ export function createPlant(kind, { disablePassive = false, reactor = 'pwr' } = 
     fireTarget: 0,
     // speeds and valves
     nPrimary: 1,
+    rcpFed: true, // the main pump is driven, and not only running down
     nFeed: 1,
     nSea: 1,
     nInject: 0,
@@ -714,6 +715,7 @@ function controls(s, dt) {
   // pump wheels: driven, or coasting on their own inertia
   if (s.p < 9 && s.brkArea > 0) s.rcpOn = false;
   const rcp = s.ac && s.rcpOn && !cooked && !(P && (s.cmtOn || s.adsOn));
+  s.rcpFed = rcp;
   s.nPrimary = rcp ? Math.min(1, s.nPrimary + dt / 10) : coast(s.nPrimary, dt, 18, 0.0012);
   s.nFeed = s.ac && s.feedOk && s.grid ? toward(s.nFeed, s.scrammed ? 0.25 : 1, dt / 40) : coast(s.nFeed, dt, 7, 0.006);
   s.nSea = seaUp ? toward(s.nSea, s.scrammed ? 0.4 : 1, dt / 30) : coast(s.nSea, dt, 12, 0.008);
@@ -2037,7 +2039,7 @@ export const LERP = [
   'press',
   'qPress',
 ];
-export const STEP = ['breach', 'explosionT', 'vented', 'grid', 'diesel', 'ac', 'dc', 'poolCrack', 'statusId'];
+export const STEP = ['breach', 'explosionT', 'vented', 'grid', 'diesel', 'ac', 'dc', 'poolCrack', 'rcp', 'statusId'];
 
 export const STATUS = [
   ['Full power', 'ok'],
@@ -2142,6 +2144,7 @@ export function readout(s, o) {
   o.qFilm = s.fFilm / FILM0;
   o.qVent = clamp(s.qVentKg / 40, 0, 1.5);
   o.nPrimary = s.nPrimary;
+  o.rcp = s.rcpFed ? 1 : 0;
   o.nFeed = s.nFeed;
   o.nSea = s.nSea;
   o.nInject = s.nInject;

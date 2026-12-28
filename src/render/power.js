@@ -333,14 +333,15 @@ export class Power {
     const gen = clamp(s.mwe / 400),
       ac = s.ac ? 1 : 0,
       run = (n) => ac * clamp(n * 4),
+      main = s.rcp ? s.nPrimary : 0, // a pump that is only running down takes no current
       to = {
         out: gen,
         bay: since >= 0 ? 0 : s.mwe > 1 ? gen : s.grid ? -0.45 : 0,
         mast: 0,
         supply: s.grid ? 1 : 0,
         diesel: s.diesel ? 1 : 0,
-        bus: ac * clamp((s.nPrimary + s.nInject) * 4),
-        rcp: run(s.nPrimary),
+        bus: ac * clamp((main + s.nInject) * 4),
+        rcp: run(main),
         inject: run(s.nInject),
         sea: run(s.nSea),
         feed: run(s.nFeed),

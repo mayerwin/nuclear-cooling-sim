@@ -176,6 +176,20 @@ const SHOTS = {
   lid: { load: ['runaway', 900], go: ['reactor', 'active'], near: [72, 18, 0.7], wait: 2500 },
   vents: { load: ['heatsink', 3000], go: ['reactor', 'active'], near: [46, 28, 0.4], wait: 2500 },
   // in French
+  // small things that were wrong until someone looked closely
+  coast: { load: ['blackout', 11], go: ['reactor', 'active'], near: [62, 3, 0.45], wait: 1500 },
+  dryleg: { load: ['pipebreak', 14000], go: ['reactor', 'active'], near: [66, 6, 0.4], wait: 2500 },
+  torndrain: {
+    load: ['blackout', 3000],
+    go: ['reactor', 'passive'],
+    near: [84, 13, 0.5],
+    js: 'app.player.break("passive", "drain", true)',
+    wait: 2500,
+  },
+  dryroof: { load: ['blackout', 3], go: ['roof', 'passive'], wait: 2500 },
+  bay: { load: ['normal', 14], go: ['station', 'both'], near: [72, 2, 0.35], wait: 2500 },
+  baynight: { load: ['pipebreak', 17000], go: ['station', 'both'], near: [72, 2, 0.35], wait: 2500 },
+  racks: { load: ['normal', 14], go: ['reactor', 'active'], near: [36, -4, 0.45], wait: 2500 },
   'fr-film': { fr: true, film: ['tsunami', 'b.c === 3 && b.side === "active"', 3] },
   'fr-same': { fr: true, film: ['blackout', 'b.look === "same"', 4], wait: 2500 },
   'fr-settings': { fr: true, film: ['normal', 1, 3], js: 'app.panels.settings()', wait: 900, after: 'app.panels.close()' },

@@ -72,6 +72,27 @@ function rubble(seed) {
   return [mergeGeometries(con), mergeGeometries(steel)];
 }
 
+/** The cables of the engine room, on both racks: they lie higher than the rails, so that they are seen from the front. */
+function cables(seed) {
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    paint = ['dark', 'copper', 'dark', 'red', 'dark', 'dark', 'yellow', 'dark'],
+    by = {};
+  for (const y of [-2.05, -3.05])
+    for (let k = 0; k < 16; k++) {
+      const row = k < 7 ? 0 : k < 12 ? 1 : 2,
+        z = -0.4 - 0.13 * [k, k - 6.5, k - 11][row],
+        h = y + 0.12 + 0.09 * row,
+        a = rnd() * 6,
+        p = [];
+      for (let i = 0; i <= 26; i++)
+        p.push(new THREE.Vector3(29.4 + i * 0.5, h + 0.018 * Math.sin(a + i * 0.9), z + 0.03 * Math.sin(a * 2 + i * 0.7)));
+      p.push(new THREE.Vector3(42.75, h + 0.35, z), new THREE.Vector3(42.75, -0.5, z));
+      const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 48, 0.045 + 0.02 * rnd(), 5);
+      (by[paint[(k * 5 + (y < -3 ? 2 : 0)) % paint.length]] ||= []).push(plain(g));
+    }
+  return Object.entries(by).map(([name, list]) => [name, mergeGeometries(list)]);
+}
+
 const DROP_V = `in vec3 at; uniform float uPx; uniform vec3 uCam; out vec2 vQ; out float vA;
 void main() { vQ = position.xy * 2.; vA = at.z; float r = max(length(uCam - vec3(at.xy, 0.)) * uPx * 15., .5) * (.30 + .70 * at.z); gl_Position = projectionMatrix * viewMatrix * vec4(at.xy + vQ * r, .3, 1.); }`;
 const DROP_F =
@@ -111,6 +132,7 @@ export class Extras {
       const [con, steel] = rubble(77);
       put('concrete_cut', con, [0.55, 0.9, 0], o.wreck);
       put('steel', steel, [0.5, 0.8, 0], o.wreck);
+      for (const [name, g] of cables(11)) put(name, g, [0.5, 1, 0], unit.inside);
       o.wreck.visible = false;
       unit.inside.add(o.wreck);
       return o;
