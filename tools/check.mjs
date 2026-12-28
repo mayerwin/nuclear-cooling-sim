@@ -1,6 +1,6 @@
 /* The gate. Run it before every push; it fails loudly.
  *
- *   node tools/check.mjs [paper] [start] [runs] [views] [phone] [films] [small] [hands] [words] [french]      (default: all)
+ *   node tools/check.mjs [paper] [start] [runs] [views] [phone] [films] [small] [hands] [hammer] [words] [french]      (default: all)
  *
  * paper   no browser: the stamp, the physics tests, nothing impossible, every line recorded, no em dash
  * start   nothing heavy before the button; the way in works; the size of the page
@@ -11,6 +11,8 @@
  * small   the same for a few films on a small screen and on a phone
  * hands   the guided film with the sound on: the voice keeps time, the light in the words keeps to the voice, and
  *         every way out of it and back works
+ * hammer  every part that can break, hit with a mouse and with a finger where its mark is: it breaks, in both or in one,
+ *         and the picture never stands still
  * words   everything the page can say has its French; every card and sheet holds its words, in both languages
  * french  the films in French, on a desk and on a phone: longer words, the same room
  * Any console error, page error or failed request fails the run. Pictures go to build/check.
@@ -22,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 const run = promisify(execFile);
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
-const all = ['paper', 'start', 'runs', 'views', 'phone', 'films', 'small', 'hands', 'words', 'french'],
+const all = ['paper', 'start', 'runs', 'views', 'phone', 'films', 'small', 'hands', 'hammer', 'words', 'french'],
   parts = process.argv.slice(2).filter((a) => all.includes(a));
 if (!parts.length) parts.push(...all);
 const OUT = 'build/check',
@@ -156,7 +158,15 @@ if (parts.some((p) => p !== 'paper')) {
         o.push(`the bar is ${bar.scrollWidth - bar.clientWidth} px too wide`);
       return o;
     });
-  const settle = (p, ms) => p.waitForTimeout(ms);
+  // so long, and at least a dozen pictures: on a busy computer half a second can hold only two
+  const settle = async (p, ms) => {
+    const from = await p.evaluate(() => (window.app && app.started ? app.frames : -1));
+    await p.waitForTimeout(ms);
+    if (from >= 0)
+      await p
+        .waitForFunction((n) => app.frames >= n, from + Math.min(12, Math.round(ms / 30)), { timeout: 5000 })
+        .catch(() => {});
+  };
 
   if (parts.includes('start')) {
     say('start');
@@ -181,16 +191,20 @@ if (parts.some((p) => p !== 'paper')) {
       return 0;
     });
     await settle(p, 1800 + at);
-    const hole = await p.evaluate(() => {
-      const o = {};
-      app.rig.project(app.rig.views[1], 65, 6.5, 0, o);
-      return [o.x, o.y];
-    });
-    await p.mouse.click(...hole);
+    const hole = () =>
+      p.evaluate(() => {
+        const o = {};
+        app.rig.project(app.rig.views[1], 65, 6.5, 0, o);
+        return [o.x, o.y];
+      });
+    await p.mouse.click(...(await hole()));
     await settle(p, 300);
     if (await p.evaluate(() => document.querySelector('#pop').hidden)) fail('a click on a pipe asks nothing');
     else {
-      await p.click('#pop [data-b="one"]');
+      await p.click('#pop [data-h]');
+      await settle(p, 1500); // the picture makes room for the words
+      await p.click('#ham [data-w="one"]');
+      await p.mouse.click(...(await hole()));
       await settle(p, 2600);
       if ((await p.evaluate(() => app.player.breaks.length)) !== 1) fail('the pipe did not break');
       await shot(p, 'break');
@@ -376,6 +390,127 @@ if (parts.some((p) => p !== 'paper')) {
       await p.context().close();
     }
   }
+  if (parts.includes('hammer')) {
+    say('hammer');
+    for (const [w, h, touch] of [
+      [1440, 810, false],
+      [390, 844, true],
+      [844, 390, true],
+    ]) {
+      const name = `hammer ${w}x${h}`,
+        p = await open('quick', { name, w, h, touch, dpr: touch ? 2 : 1 });
+      const mark = (unit, part) =>
+        p.evaluate(
+          ([u, q]) => {
+            app.hammer.measure();
+            const m = app.hammer.px[u + q];
+            return m && m.on ? [m.x, m.y] : null;
+          },
+          [unit, part],
+        );
+      const go = (x, y) => (touch ? p.touchscreen.tap(x, y) : p.mouse.move(x, y, { steps: 2 }).then(() => p.mouse.click(x, y)));
+      const list = await p.evaluate(() => {
+        // the longest time without a picture
+        app.worst = 0;
+        let last = performance.now();
+        (function f() {
+          const n = performance.now();
+          app.worst = Math.max(app.worst, n - last);
+          last = n;
+          requestAnimationFrame(f);
+        })();
+        app.hammer.measure();
+        return Object.values(app.hammer.px).map((q) => [q.unit, q.part]);
+      });
+      if (list.length !== 21) fail(`${name}: ${list.length} marks`);
+      let slow = 0;
+      for (const [i, [unit, part]] of list.entries()) {
+        const one = i % 3 === 0;
+        await p.evaluate(() => {
+          app.player.load('normal');
+          app.follow();
+          app.rig.snap = true;
+        });
+        await p[touch ? 'tap' : 'click']('[data-a="hammer"]');
+        await p.evaluate(() => {
+          app.rig.snap = true;
+        });
+        await settle(p, 250);
+        await p[touch ? 'tap' : 'click'](`#ham [data-w="${one ? 'one' : 'both'}"]`);
+        const at = await mark(unit, part);
+        if (!at) {
+          fail(`${name} ${unit} ${part}: the mark is not in the picture`);
+          await p.evaluate(() => app.hammer.away());
+          continue;
+        }
+        await p.evaluate(() => {
+          app.worst = 0;
+        });
+        await go(...at);
+        if (touch) {
+          await settle(p, 120);
+          const s = await p.evaluate(() => [app.hammer.sel?.unit, app.hammer.sel?.part, app.player.breaks.length].join());
+          if (s !== [unit, part, 0].join()) fail(`${name} ${unit} ${part}: the first touch shows ${s}`);
+          // on a phone every mark is touched, and one in four is hit: what follows is the same as on a desk
+          if (i % 4) {
+            await p.evaluate(() => app.hammer.away());
+            continue;
+          }
+          await go(...at);
+        }
+        await p
+          .waitForFunction(() => app.player.breaks.length && !app.hammer.on && !app.hammer.busy, null, { timeout: 9000 })
+          .catch(() => {});
+        await settle(p, 1100);
+        const r = await p.evaluate(() => ({
+            hit: app.player.breaks.map((b) => b.unit + ' ' + b.pipe).join(),
+            told: app.player.run.events.some((e) => /^break-/.test(e.id)),
+            plays: app.player.playing,
+            worst: app.worst,
+          })),
+          lone = part === 'pool' || part === 'drain' || part === 'inject',
+          want = (one || lone ? [unit] : ['active', 'passive']).map((u) => u + ' ' + part);
+        slow = Math.max(slow, r.worst);
+        if (r.hit.split(',').sort().join() !== want.join()) fail(`${name} ${unit} ${part}: broken is "${r.hit}"`);
+        if (!r.told || !r.plays) fail(`${name} ${unit} ${part}: no story follows`);
+        if (r.worst > 1500) fail(`${name} ${unit} ${part}: the picture stood still for ${Math.round(r.worst)} ms`);
+        for (const c of await crowd(p)) fail(`${name} ${unit} ${part}: ${c}`);
+        await shot(p, `hammer-${w}-${unit}-${part}`);
+      }
+      say(`  ${w}x${h}: ${list.length} marks, the longest wait for a picture ${Math.round(slow)} ms`);
+      // what cannot break stays whole, what is broken does not break again, and the way out goes on with the story
+      await p.evaluate(() => {
+        app.player.load('normal');
+        app.follow();
+        app.hammer.take();
+        app.rig.snap = true;
+      });
+      await settle(p, 300);
+      // the turbine; a finger is wide and finds the marks around it, so there the part is named
+      if (touch) await p.evaluate(() => (app.hammer.pick({ unit: 'active', no: 'Turbine' }), app.hammer.hit()));
+      else
+        await go(
+          ...(await p.evaluate(() => {
+            const o = {};
+            app.rig.project(app.hammer.view(0), -35, 16, 0, o);
+            return [o.x, o.y];
+          })),
+        );
+      await settle(p, 1200);
+      if (await p.evaluate(() => app.player.breaks.length || !app.hammer.on)) fail(name + ': something broke that cannot');
+      await p.keyboard.press('Escape');
+      await settle(p, 200);
+      if (await p.evaluate(() => app.hammer.on || !app.player.playing))
+        fail(name + ': the way out does not go on with the story');
+      await p.evaluate(() => {
+        app.player.break('both', 'sea', true);
+        app.player.t += 1;
+        app.hammer.take({ unit: 'active', part: 'sea' });
+      });
+      if (await p.evaluate(() => app.hammer.who().length)) fail(name + ': what is broken can break again');
+      await p.context().close();
+    }
+  }
   if (parts.includes('words')) {
     say('words');
     // every card and every sheet: nothing sticks out of its box, whatever the language and the screen
@@ -415,6 +550,17 @@ if (parts.some((p) => p !== 'paper')) {
             for (const pipe of Object.keys(P.PIPE)) card({ unit, pipe }, pipe);
             for (const thing of T.THINGS) if (thing[1].includes(unit[0])) card({ unit, thing }, thing[0]);
           }
+          // the words beside the hammer
+          app.hammer.take();
+          for (const unit of ['active', 'passive'])
+            for (const part of [null, 'x', ...Object.keys(P.PIPE)]) {
+              app.hammer.pick(part && (part === 'x' ? { unit, no: 'Pressurised water tank' } : { unit, part }));
+              look(app.hammer.box, 'hammer ' + part);
+              const b = app.hammer.box.getBoundingClientRect();
+              if (b.bottom > app.panels.el.bar.getBoundingClientRect().top + 1) out.push('hammer ' + part + ': on the bar');
+              n++;
+            }
+          app.hammer.away();
           for (const s of ['pick', 'settings', 'help', 'verdict']) {
             app.panels[s]();
             const box = [...document.querySelectorAll('.box')].find((e) => e.offsetWidth);
@@ -456,7 +602,14 @@ if (parts.some((p) => p !== 'paper')) {
       for (const t of T.THINGS) texts([t[0], t[3]]);
       texts(P.PIPE);
       // the sentences of the model that no run may reach
-      for (const f of ['src/sim/model.js', 'src/sim/run.js', 'src/ui/panels.js', 'src/ui/things.js', 'src/ui/card.js'])
+      for (const f of [
+        'src/sim/model.js',
+        'src/sim/run.js',
+        'src/ui/panels.js',
+        'src/ui/things.js',
+        'src/ui/card.js',
+        'src/ui/hammer.js',
+      ])
         for (const m of (await (await fetch(f)).text()).replace(/\/\/.*/g, '').matchAll(/'([A-Z0-9][^'\n]* [^'\n]*[.?])'/g))
           tr(m[1]);
       // everything a state can be called, along every run
@@ -505,6 +658,28 @@ if (parts.some((p) => p !== 'paper')) {
     });
     for (const m of r) fail('no French for: ' + m);
     say(r.length ? '  ' + r.length + ' missing' : '  all of it');
+    // every button of the bar is on the screen, beside the film and without it
+    for (const l of ['fr', 'en'])
+      for (const free of [false, true])
+        for (const w of [1280, 1600, 1720]) {
+          await p.setViewportSize({ width: w, height: 800 });
+          await p.evaluate(
+            ([l, free]) => {
+              app.tongue(l);
+              app.player.load('normal');
+              app.lead(!free);
+              if (free) app.go('reactor', 'both');
+              else app.follow();
+            },
+            [l, free],
+          );
+          await settle(p, 200);
+          const over = await p.evaluate(() =>
+            Math.max(...[...document.querySelectorAll('#bar button')].map((e) => e.getBoundingClientRect().right - innerWidth)),
+          );
+          if (over > 0) fail(`the bar is ${Math.round(over)} px too long: ${l}, ${w} wide, ${free ? 'free' : 'guided'}`);
+        }
+    await p.evaluate(() => app.tongue('fr'));
     // the visitor changes the language in the settings, and the film goes on where it was
     await p.evaluate(() => {
       app.lead(true);

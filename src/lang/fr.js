@@ -363,8 +363,8 @@ const T = {
   'Switch off the passive safety': 'Couper la sûreté passive',
   'No pool, no falling water, no air draught in the passive station. See how much they matter.':
     'Ni bassin, ni eau qui tombe, ni courant d’air dans la centrale passive. Voyez à quel point ils comptent.',
-  'Or click any pipe in the picture, or the walls of a reactor building, to break it yourself.':
-    'Ou cliquez sur un tuyau dans l’image, ou sur les murs d’un bâtiment réacteur, pour le casser vous-même.',
+  'Or take the hammer, and hit whatever you want to break yourself.':
+    'Ou prenez le marteau, et frappez vous-même ce que vous voulez casser.',
   'A normal day': 'Un jour normal',
   'Two stations by the sea': 'Deux centrales au bord de la mer',
   'Two nuclear stations at full power. Look around, then break something.':
@@ -822,6 +822,9 @@ const T = {
   'The pool drains away': 'Le bassin se vide',
   'The spare pipe breaks': 'Le tuyau de secours casse',
   'The building tears open': 'Le bâtiment s’éventre',
+  'The power line tears': 'La ligne électrique se rompt',
+  'The engines are wrecked': 'Les moteurs sont détruits',
+  'The batteries burn out': 'Les batteries brûlent',
   'Nothing else fails': 'Rien d’autre ne lâche',
   'Eight hours later': 'Huit heures plus tard',
   'Two days later': 'Deux jours plus tard',
@@ -945,6 +948,20 @@ const T = {
   'The emergency pump’s pipe breaks. Its water will never reach the fuel.':
     'Le tuyau de la pompe de secours casse. Son eau n’atteindra jamais le combustible.',
   'The building around the reactor is torn open.': 'Le bâtiment autour du réacteur est éventré.',
+  'The power line tears. No electricity comes in from outside any more.':
+    'La ligne électrique se rompt. Plus aucun courant n’arrive de l’extérieur.',
+  'The falling ceiling wrecks the diesel engines. Nothing that cools this reactor needs them.':
+    'Le plafond tombe et détruit les moteurs diesel. Rien de ce qui refroidit ce réacteur n’en a besoin.',
+  'The falling ceiling wrecks the diesel engines. Now the power line is all the pumps have.':
+    'Le plafond tombe et détruit les moteurs diesel. Les pompes n’ont plus que la ligne électrique.',
+  'The falling ceiling wrecks the diesel engines. The big pumps have no power left.':
+    'Le plafond tombe et détruit les moteurs diesel. Les grosses pompes n’ont plus de courant.',
+  'The batteries burst and burn out. Nothing that cools this reactor needs them.':
+    'Les batteries éclatent et brûlent. Rien de ce qui refroidit ce réacteur n’en a besoin.',
+  'The batteries burst and burn out. As long as the big pumps have power, nobody notices.':
+    'Les batteries éclatent et brûlent. Tant que les grosses pompes ont du courant, personne ne le remarque.',
+  'The batteries burst and burn out. The steam-driven pump loses its controls and stops.':
+    'Les batteries éclatent et brûlent. La pompe à vapeur perd ses commandes et s’arrête.',
   'The boiler has boiled dry. It can take no more heat from the reactor.':
     'Le générateur de vapeur est à sec. Il ne peut plus prendre la chaleur du réacteur.',
   'The water drops below the top of the fuel. Bare fuel heats up fast.':
@@ -1033,6 +1050,8 @@ const T = {
   'The core melted, and some radioactive dust escaped.': 'Le cœur a fondu, et un peu de poussière radioactive s’est échappée.',
   'The core melted, but the building kept nearly everything in.': 'Le cœur a fondu, mais le bâtiment a presque tout retenu.',
   'The fuel is damaged for good, but nearly nothing escaped.': 'Le combustible est perdu, mais presque rien ne s’est échappé.',
+  'It has lost its backup, and it is still making electricity.':
+    'Elle a perdu ses secours, et elle produit toujours de l’électricité.',
   'Nothing happened here. It is still making electricity.': 'Il ne s’est rien passé ici. Elle produit toujours de l’électricité.',
   'Safe. The fuel was bare for a moment, then covered again.': 'Sauve. Le combustible a été à nu un moment, puis recouvert.',
   'Safe, but only just: water fell close to the top of the fuel.':
@@ -1116,8 +1135,8 @@ const T = {
   'Guided is a film: a narrator shows what happens in the active station, then goes back and shows the same moment in the passive one. Active, Both and Passive let the clock run and leave the comparing to you. G switches. Space pauses, left and right arrows go one step back or on. Drag along the time line to go anywhere in the three days.':
     'Guidé est un film : un narrateur montre ce qui se passe dans la centrale active, puis revient en arrière et montre le même moment dans la centrale passive. Active, Les deux et Passive laissent courir l’horloge et vous laissent comparer. G passe de l’un à l’autre. Espace met en pause, les flèches gauche et droite reculent ou avancent d’une étape. Glissez le long de la ligne du temps pour aller n’importe où dans les trois jours.',
   'Ask and break': 'Interroger et casser',
-  'Click any machine to read what it is and what it does right now. Click a pipe or a wall to break it: everything after that moment is worked out again.':
-    'Cliquez sur une machine pour lire ce qu’elle est et ce qu’elle fait en ce moment. Cliquez sur un tuyau ou un mur pour le casser : toute la suite est recalculée.',
+  'Click any part to read what it is and what it does right now. To break one, take the hammer (or press H), point at a part and hit it. The mark shows where it gives way. Everything after that moment is worked out again. The big pipes, the reactor buildings, the engines, the batteries and the power line can break.':
+    'Cliquez sur une pièce pour lire ce qu’elle est et ce qu’elle fait en ce moment. Pour en casser une, prenez le marteau (ou touche H), visez une pièce et frappez. La marque montre où elle cède. Toute la suite est recalculée. Les gros tuyaux, les bâtiments réacteur, les moteurs, les batteries et la ligne électrique peuvent casser.',
   'The chain at the top': 'La chaîne, en haut',
   'Electricity turns pumps, pumps move water, water cools the fuel, and the walls hold everything in. When one link falls it takes the next with it. A tag says what knocked it over. In the passive station gravity does the work of the pumps, so the first link may break. Click a link to go there.':
     'L’électricité fait tourner les pompes, les pompes font circuler l’eau, l’eau refroidit le combustible, et l’enceinte retient tout. Quand un maillon tombe, il entraîne le suivant. Une étiquette dit ce qui l’a fait tomber. Dans la centrale passive, la gravité fait le travail des pompes : le premier maillon peut casser. Cliquez sur un maillon pour y aller.',
@@ -1147,14 +1166,37 @@ const T = {
   'Source code': 'Code source',
   'What was asked, and the proof': 'Ce qui a été demandé, et la preuve',
 
+  // ---- the hammer ------------------------------------------------------------------------------------------------------------------------
+  Accidents: 'Accidents',
+  'What do you want to break?': 'Que voulez-vous casser ?',
+  'Point at a pipe, a wall, the engines, the batteries or the power line. The mark shows where it gives way.':
+    'Visez un tuyau, un mur, les moteurs, les batteries ou la ligne électrique. La marque montre où cela cède.',
+  'Tap a pipe, a wall, the engines, the batteries or the power line. Tap it again to hit it.':
+    'Touchez un tuyau, un mur, les moteurs, les batteries ou la ligne électrique. Touchez encore pour frapper.',
+  'The hammer does nothing here: what would follow is not calculated. Try a part with a mark.':
+    'Le marteau n’y fait rien : la suite n’est pas calculée. Essayez une pièce avec une marque.',
+  'Tap it again to hit it.': 'Touchez encore pour frapper.',
+  'It is broken already.': 'C’est déjà cassé.',
+  'Where it breaks': 'Où cela casse',
+  'Both stations': 'Les deux',
+  'Only this one': 'Seulement celle-ci',
+  'Hit it': 'Frapper',
+  'Put it down': 'Poser le marteau',
+  'Power line, not needed': 'Ligne électrique, inutile ici',
+  'Diesel engines, not needed': 'Moteurs diesel, inutiles ici',
+  'Batteries, not needed': 'Batteries, inutiles ici',
+
   // ---- the little card of whatever was clicked ----------------------------------------------------------------------------------------
   'Now:': 'En ce moment :',
   'Look closer': 'Voir de plus près',
-  'Break it': 'Casser',
-  'Break it in both': 'Casser dans les deux',
-  'Only here': 'Seulement ici',
+  'Take the hammer': 'Prendre le marteau',
   'Only the passive station has this pipe.': 'Seule la centrale passive a ce tuyau.',
   'Only the active station has this pipe.': 'Seule la centrale active a ce tuyau.',
+  'Takes electricity to the homes, and brings some in when the station makes none itself.':
+    'Porte l’électricité vers les maisons, et en ramène quand la centrale n’en produit pas.',
+  'It carries the station’s electricity to the homes.': 'Elle porte l’électricité de la centrale vers les maisons.',
+  'It brings power in.': 'Elle amène du courant.',
+  'Dead.': 'Coupée.',
   'Hot pipe': 'Tuyau chaud',
   'Carries hot water from the reactor to the boiler.': 'Porte l’eau chaude du réacteur au générateur de vapeur.',
   'Cold pipe': 'Tuyau froid',

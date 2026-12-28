@@ -467,10 +467,11 @@
   "id": "A4",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-22",
-  "req": "Click a pipe to break it: a hole with water coming out, no black ring. What follows is worked out again.",
-  "check": "The gate clicks a pipe with the mouse and checks the run. Starting again heals it.",
+  "verified": "2026-12-27",
+  "req": "Break something yourself: a hole with water coming out, no black ring. What follows is worked out again.",
+  "check": "The gate hits every part that can break where its mark is, with a mouse and with a finger, and checks the run. Starting again heals it.",
   "proof": [
+   "hammer",
    "break"
   ],
   "was": [
@@ -613,6 +614,20 @@
   "was": []
  },
  {
+  "id": "A15",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "The diesel engines, the batteries and the power line can be broken by hand, like the pipes.",
+  "check": "The torn wires hang from the pylons and carry no current, the ceiling lies on the engines, the batteries burn and stay black. The model runs each one: without the line the engines start, without both the steam pump is left, without the batteries that stops too. The passive station needs none of them.",
+  "proof": [
+   "hammer-line",
+   "hammer-engines",
+   "hammer-cells"
+  ],
+  "was": []
+ },
+ {
   "id": "E1",
   "area": "Guidance",
   "status": "DONE",
@@ -720,12 +735,12 @@
   "id": "E9",
   "area": "Guidance",
   "status": "DONE",
-  "verified": "2026-12-22",
-  "req": "Anything can be clicked and says what it is; a pipe can be broken in one station or in both.",
-  "check": "A card with a name, a sentence and the buttons; the story waits while it is open. What the visitor broke stays labelled.",
+  "verified": "2026-12-27",
+  "req": "Anything can be clicked and says what it is, and can be broken in one station or in both.",
+  "check": "A card with a name, a sentence and what it does now; the story waits while it is open. From there the hammer can be taken. What the visitor broke stays labelled.",
   "proof": [
    "card",
-   "break"
+   "hammer"
   ],
   "was": []
  },
@@ -845,6 +860,20 @@
    "fr-settings",
    "fr-phone",
    "card-fr"
+  ],
+  "was": []
+ },
+ {
+  "id": "E19",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "A hammer breaks things, and before the blow one sees what will break and where.",
+  "check": "Pointing lights up the whole part, names it and marks the spot; a click swings the hammer. Both stations or only one. On a phone the first touch shows and the second one hits. What the model cannot work out rings and stays whole, and says why.",
+  "proof": [
+   "hammer",
+   "hammer-phone",
+   "hammer-fr"
   ],
   "was": []
  },

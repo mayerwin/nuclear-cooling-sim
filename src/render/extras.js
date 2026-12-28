@@ -149,13 +149,16 @@ export class Extras {
   }
   /** When the engines of each station are wrecked, if they are. */
   restart(run) {
+    const when = (id, text) => run.events.find((q) => id.test(q.id) && (!text || text.test(q.text)))?.t ?? 1e12,
+      hit = (id, unit) => run.events.find((q) => q.id === id && (q.unit === unit || q.unit === 'both'))?.t ?? 1e12;
     for (const o of this.u) {
-      const e = run.events.find(
-        (q) => /^(dieselFail|quake)$/.test(q.id) && /wreck/.test(q.text), // the earth shakes under both
-      );
-      o.hurt = e ? e.t : 1e12;
+      const k = o.unit.kind;
+      // the earth shakes under both; a hammer hits one
+      o.hurt = Math.min(when(/^(dieselFail|quake)$/, /wreck/), hit('break-diesel', k));
+      o.cells = Math.min(when(/^batteryFire$/), hit('break-battery', k));
+      o.own = hit('break-battery', k);
+      o.line = hit('break-grid', k);
     }
-    const when = (id, text) => run.events.find((q) => id.test(q.id) && (!text || text.test(q.text)))?.t ?? 1e12;
     this.weeds = when(/^seaLost$/, /[Ww]eed/);
     this.engine = when(/^refill$/);
     this.clog = when(/^clog$/);
@@ -170,13 +173,13 @@ export class Extras {
   /** Everything loose stands where the story has it at this moment. */
   loose(snap, clock) {
     const t = clock.t;
-    for (const { unit } of this.u) {
+    for (const { unit, cells } of this.u) {
       const { dyn, sign, kind, light } = unit,
         s = snap[kind],
         boom = this.w.fx.boom ?? -1,
         blown = kind === 'active' && s.explosionT >= 0;
-      // over 1: the batteries are burnt as well
-      light.uSoot.value = t > this.cells ? 1 + clamp((t - this.cells) / 60) : clamp((t - this.burning) / 400);
+      light.uSoot.value = t > this.cells ? 1 : clamp((t - this.burning) / 400);
+      light.uCells.value = clamp((t - cells) / 60);
       if (dyn.weed) {
         const x = clamp((t - this.weeds) / 9);
         dyn.weed.p.visible = x > 0;

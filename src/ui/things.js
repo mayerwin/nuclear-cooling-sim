@@ -15,6 +15,9 @@ const pushed = (s) =>
 const GUIDE =
   'A thin wall in the gap between steel and concrete. Outside air has to go down behind it to the very bottom, and then up along the hot steel, so all of the steel is cooled and not only its top.';
 
+/** What can be broken among them. */
+export const PART = { 'Diesel engines': 'diesel', Batteries: 'battery' };
+
 // [name, station, box on the cut, what it is, what it does now, the view to see it closer]
 export const THINGS = [
   [
@@ -282,6 +285,8 @@ export const THINGS = [
     'roof',
   ],
 ];
+/** The machine that goes by this name in one of the stations. */
+export const thingOf = (unit, part) => THINGS.find((t) => PART[t[0]] === part && t[1].includes(unit[0]));
 export const thingAt = (unit, u, y) =>
   THINGS.find((t) => t[1].includes(unit[0]) && u > t[2][0] && u < t[2][2] && y > t[2][1] && y < t[2][3]);
 
@@ -301,5 +306,7 @@ export const pipeNow = {
   drain: (s) =>
     s.qDrain > 0.02 ? 'Open: the pool falls in.' : 'Full of water behind a shut valve, for the day the reactor loses its own.',
   inject: (s) => (s.nInject > 0.3 ? 'The emergency pump pushes water in.' : 'Full of water, waiting for the pump.'),
+  grid: (s) =>
+    s.mwe > 1 && s.grid ? 'It carries the station’s electricity to the homes.' : s.grid ? 'It brings power in.' : 'Dead.',
   containment: (s) => (s.explosionT >= 0 ? 'Blown open.' : s.ctmtOpen > 0.1 ? 'Leaking.' : 'Closed.'),
 };

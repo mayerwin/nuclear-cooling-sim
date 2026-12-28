@@ -1,11 +1,12 @@
 // Puts the page together: the world, the player, the words and the controls.
 import { World } from './render/world.js';
-import { BREAKS } from './render/breaks.js';
+import { LEFT } from './render/breaks.js';
 import { Rig, VIEWS } from './view/rig.js';
 import { Player, SCENARIOS } from './player.js';
 import { Labels, follow } from './ui/labels.js';
 import { Tape } from './ui/tape.js';
 import { Panels, ICON, PIPE } from './ui/panels.js';
+import { Hammer } from './ui/hammer.js';
 import { Controls } from './ui/controls.js';
 import { Director, need } from './ui/director.js';
 import { Sound } from './audio.js';
@@ -46,7 +47,8 @@ const app = (window.app = {
 const tape = new Tape($('#tape'), app),
   director = (app.director = new Director(app)),
   panels = (app.panels = new Panels(app)),
-  card = (app.card = new Card(app));
+  card = (app.card = new Card(app)),
+  hammer = (app.hammer = new Hammer(app));
 labels.lit = (kind, u, y) => director.lit(kind, u, y);
 app.controls = new Controls(app, canvas);
 
@@ -115,11 +117,12 @@ async function tongue(l) {
   await speak(l);
   document.title = tr(page);
   $('meta[name="description"]').content = tr(about);
-  for (const e of document.querySelectorAll('#foot,#start,#cut,#story .ember,#story .nav,#story .sides,#view,#tape,#bar'))
+  for (const e of document.querySelectorAll('#foot,#ham,#start,#cut,#story .ember,#story .nav,#story .sides,#view,#tape,#bar'))
     localize(e);
   labels.relang();
   tape.relang();
   card.again();
+  hammer.words();
   panels.relang();
   voice.from(voices());
 }
@@ -145,12 +148,14 @@ const spoken = tongue(wish());
 
 // ---- what happens is heard and seen ------------------------------------------------------------
 const CUE = [
-  [/^gridLost/, 'powerdown'],
+  [/^(gridLost|break-grid)/, 'powerdown'],
   [/^scram|^rods/, 'scram'],
   [/^dieselStart/, 'dieselstart'],
   [/^(poolOpen|drainOpen|reliefOpen|relief|stuck|bleed|vent)/, 'valve'],
   [/^quake/, 'quake'],
   [/^flood/, 'wave'],
+  [/^break-(diesel|containment)/, 'rubble'],
+  [/^break-battery/, 'arc'],
   [/^break-/, 'steamburst'],
   [/^(uncover|melt)/, 'metalstress'],
   [/^breach/, 'breach'],
@@ -188,17 +193,19 @@ player.on.beat = (b) => {
   if (app.started && app.auto) aim();
 };
 player.on.load = () => {
+  hammer.away(false);
   panels.timeline();
   const E = player.run.events,
-    // the earth shakes under both, whoever the diary speaks of
-    hurt = E.find((e) => /wreck/.test(e.text))?.t ?? 1e12,
-    burnt = (u) => E.find((e) => e.id === 'batteryFire' && (e.unit === u || e.unit === 'both'))?.t ?? 1e12;
+    // the earth shakes under both, whoever the diary speaks of; what is hit by hand is hit in one
+    by = (e, id, u) => id.test(e.id) && (e.unit === u || e.unit === 'both'),
+    hurt = (u) => E.find((e) => (e.id !== 'break-diesel' && /wreck/.test(e.text)) || by(e, /^break-diesel$/, u))?.t ?? 1e12,
+    burnt = (u) => E.find((e) => by(e, /^(batteryFire|break-battery)$/, u))?.t ?? 1e12;
   labels.broke(
-    BREAKS,
+    LEFT,
     player.breaks,
     (k) => PIPE[k][0],
     E.find((e) => e.id === 'poolSnap')?.t,
-    { active: hurt, passive: hurt },
+    { active: hurt('active'), passive: hurt('passive') },
     { active: burnt('active'), passive: burnt('passive') },
   );
   world.restart(player.run, player.t);
@@ -303,6 +310,7 @@ function frame(now) {
   labels.t = player.t;
   labels.off = player.off;
   labels.update(dt, rig, world, snap, talk);
+  hammer.draw();
   card.tick(snap, rig, Math.round((panels.pt || 0) + 6));
   if (talk) tape.update(dt, snap, player.off);
   panels.tick(dt);

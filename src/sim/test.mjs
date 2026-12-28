@@ -294,8 +294,10 @@ for (const pipe of PIPES) {
       r.events.some((e) => e.t === 300 && (e.unit === u || e.unit === 'both') && e.id === (none ? 'nopipe-' : 'break-') + pipe),
       `${u} ${pipe}: the break is told`,
     );
-    ok(none === (r.sample(400)[u].rods === 0), `${u} ${pipe}: the plant shuts down only if it was hit`);
-    if (!none && pipe !== 'containment') {
+    // a wrecked backup stops nothing while the line still brings power
+    const idle = none || pipe === 'diesel' || pipe === 'battery';
+    ok(idle === (r.sample(400)[u].rods === 0), `${u} ${pipe}: the plant shuts down only if it was hit`);
+    if (!idle && pipe !== 'containment' && pipe !== 'grid') {
       let q = 0;
       for (let t = 300; t < 420; t++) q = Math.max(q, r.sample(t)[u].qBreak);
       ok(q > 0 || pipe === 'inject', `${u} ${pipe}: something comes out`, q);
@@ -311,6 +313,32 @@ for (const pipe of PIPES) {
     ],
   });
   ok(V(r, 'active').tMelt < 2 * H, 'a big break without power melts the active plant quickly', V(r, 'active').tMelt);
+}
+{
+  // the three supplies of electricity, one blow after the other
+  const hit = (...list) =>
+      simulate('normal', {
+        breaks: list.flatMap((pipe, i) => ['active', 'passive'].map((unit) => ({ t: 10 + 600 * i, unit, pipe }))),
+      }),
+    line = hit('grid'),
+    two = hit('grid', 'diesel'),
+    three = hit('grid', 'diesel', 'battery'),
+    began = performance.now(),
+    spare = hit('diesel', 'battery'),
+    took = performance.now() - began;
+  ok(took < 3000, 'a running plant without its backups is worked out at once, not step by step', Math.round(took));
+  ok(
+    line.events.some((e) => e.id === 'dieselStart' && e.unit === 'active') && line.sample(60).active.ac,
+    'no line: the engines start',
+  );
+  ok(!two.sample(700).active.ac && two.sample(700).active.nAux > 0.05, 'no line, no engines: the steam pump is left');
+  ok(!three.sample(1400).active.dc && three.sample(1400).active.nAux < 0.05, 'and without batteries that stops too');
+  ok(V(two, 'active').tMelt > V(three, 'active').tMelt, 'the batteries buy hours', [
+    V(two, 'active').tMelt,
+    V(three, 'active').tMelt,
+  ]);
+  ok(V(spare, 'active').outcome === 'safe' && spare.sample(9000).active.rods === 0, 'the backups alone: nothing happens');
+  for (const r of [line, two, three, spare]) ok(V(r, 'passive').outcome === 'safe', 'the passive plant needs none of them');
 }
 
 // ---- 6. what the readers of a run rely on -----------------------------------------------------

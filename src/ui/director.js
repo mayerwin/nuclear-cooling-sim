@@ -134,6 +134,9 @@ Object.assign(LOOKS, {
   'break-drain': { v: 'reactor', a: ['core'], p: ['draintear'], path: ['pool', 'drain'] },
   'break-inject': { v: 'reactor', a: ['spare'], p: ['core'], path: ['pool', 'inject'] },
   'break-containment': { v: 'roof', a: ['shell'], p: ['shell'], path: ['rain'] },
+  'break-grid': { v: 'line', a: ['line'], p: ['line'], path: [] },
+  'break-diesel': { v: 'backup', a: ['diesel'], p: ['diesel'], path: [] },
+  'break-battery': { v: 'backup', a: ['battery'], p: ['battery'], path: [] },
 });
 
 /** Seconds to read a sentence and to find what it talks about. */
@@ -201,7 +204,7 @@ export class Director {
   update(dt, views) {
     const { app } = this,
       { rig, player } = app,
-      on = app.started && app.auto && !app.air && !document.body.classList.contains('cine');
+      on = app.started && app.auto && !app.air && !app.hammer.on && !document.body.classList.contains('cine');
     if (player.playing && !app.air) {
       const d = dt * Math.max(1, player.rate);
       if (this.hold > 0) {

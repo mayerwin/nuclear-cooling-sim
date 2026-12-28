@@ -397,21 +397,27 @@ export class FX {
   }
   /** The fire on the cables: it starts in one place, eats its way along the trays to both sides and leaves the middle
       burnt out; the smoke rises off it and hangs under the ceiling. sg: which station. */
-  cables(sg, fire, on, dt, t) {
+  cables(sg, fire, on, dt, t, wet) {
     const P = this.p,
       E = this.w.extras,
       tau = t - E.burning,
       out = clamp(tau / 5400) ** 0.6,
       late = clamp((tau - 3600) / 14000),
       cells = t > E.cells && t < E.cells + 1500,
+      // batteries that burst by themselves burn for a quarter of an hour, unless the sea comes in
+      own = t - E.u[sg < 0 ? 0 : 1].own,
+      burst = own > 0 && !wet ? clamp(own / 1.2) * (1 - clamp((own - 700) / 200)) : 0,
       n = sg < 0 ? ['fire', 'fireB', 'fireC', 'fsmoke', 'haze'] : ['fireP', 'firePB', 'firePC', 'fsmokeP', 'hazeP'],
       f = clamp(fire * 1.2),
       wide = [2.3 + 0.7 * out, 3.3 * (1 - 0.62 * late), 2.1 + 0.9 * out],
-      x = [cells ? 30.8 : 35.2 - 3.4 * out, 36.4 + 0.9 * late, 37.4 + 4.6 * out],
-      y = [cells ? -5.1 : -3.15, -3.15, -3.15],
+      x = [cells || burst ? 30.8 : 35.2 - 3.4 * out, 36.4 + 0.9 * late, 37.4 + 4.6 * out],
+      y = [cells || burst ? -5.1 : -3.15, -3.15, -3.15],
       al = [clamp(cells ? 1 : (tau - 60) / 120), 1, clamp((tau - 150) / 150)];
-    for (let i = 0; i < 3; i++) P[n[i]].at(sg * x[i], y[i], -0.35, wide[i]).show(on * f * al[i], dt, 1);
-    P[n[3]].at(sg * x[1], -3.0, -1.4, 3.6).show(on * clamp(fire) * 0.8, dt, 0.8);
+    for (let i = 0; i < 3; i++)
+      P[n[i]].at(sg * x[i], y[i], -0.35, wide[i]).show(on * Math.max(f * al[i], i ? 0 : burst), dt, 1, burst ? 6 : 1.6);
+    P[n[3]]
+      .at(sg * (fire > 0.02 || !burst ? x[1] : 31.4), -3.0, -1.4, 3.6)
+      .show(on * Math.max(clamp(fire), burst) * 0.8, dt, 0.8);
     P[n[4]]
       .at(sg * (sg < 0 ? 43.4 : 29.4), -1.9, -1.2, 15, -Math.PI / 2)
       .show(on * clamp(fire) * 0.62 * clamp(tau / 240), dt, 0.45);
@@ -476,8 +482,8 @@ export class FX {
     P.smoke.show(on * sm * 0.92, dt, 0.8, 0.9);
     P.smoke2.show(on * sm * 0.55, dt, 0.65, 0.7);
     const inside = !open && a.fire > 0.02;
-    this.cables(-1, inside ? a.fire : 0, on, dt, clock.t);
-    this.cables(1, p.fire, on, dt, clock.t);
+    this.cables(-1, inside ? a.fire : 0, on, dt, clock.t, a.flood > 0.02);
+    this.cables(1, p.fire, on, dt, clock.t, p.flood > 0.02);
     for (const q of [P.fire, P.fireB, P.fireC, P.fireP, P.firePB, P.firePC, P.fire2]) q.u.uEm.value = 0.95;
     P.fire2.show(on * (open ? clamp(a.fire * 1.1) : 0), dt, 1);
     // the wind off the sea carries it inland, over the land behind the station

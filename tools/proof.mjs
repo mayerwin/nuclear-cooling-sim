@@ -77,6 +77,23 @@ const SHOTS = {
     js: 'app.player.break("active", "coldleg"); app.go("reactor", "active")',
     wait: 3500,
   },
+  // the hammer: what it points at, on a desk and on a phone, and what the three new blows leave
+  hammer: { load: ['normal', 4], js: 'app.follow(); app.hammer.take({ unit: "active", part: "steam" })', wait: 1800 },
+  'hammer-line': { load: ['normal', 4], js: 'app.player.break("both", "grid", true); app.go("line", "both")', wait: 5000 },
+  'hammer-engines': { load: ['normal', 4], js: 'app.player.break("both", "diesel", true); app.go("backup", "both")', wait: 4000 },
+  'hammer-cells': { load: ['normal', 4], js: 'app.player.break("both", "battery", true); app.go("backup", "both")', wait: 4000 },
+  'hammer-phone': {
+    phone: [390, 844],
+    load: ['normal', 4],
+    js: 'app.follow(); app.hammer.take({ unit: "passive", part: "pool" })',
+    wait: 1800,
+  },
+  'hammer-fr': {
+    fr: true,
+    load: ['normal', 4],
+    js: 'app.follow(); app.hammer.take({ unit: "active", part: "diesel" })',
+    wait: 1800,
+  },
   hole: {
     load: ['blackout', 90000],
     js: 'app.player.break("active", "containment"); app.go("roof", "active")',

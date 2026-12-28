@@ -335,6 +335,9 @@ const BREAK = {
   drain: 'The pool drains away',
   inject: 'The spare pipe breaks',
   containment: 'The building tears open',
+  grid: 'The power line tears',
+  diesel: 'The engines are wrecked',
+  battery: 'The batteries burn out',
 };
 
 function chapters(run, sc, changed, ev, res) {
@@ -399,7 +402,16 @@ function chapters(run, sc, changed, ev, res) {
   for (const c of list) {
     if (pick.length >= 6) break;
     // not two chapters on top of each other: the reader needs a moment in between
-    if (pick.some((p) => p.title === c.title || Math.abs(p.t - c.t) < Math.max(8, 0.4 * (Math.min(p.t, c.t) - from)))) continue;
+    // (what the visitor breaks by hand is always told, however soon after the last blow)
+    const own = (q) => q.w === 9.9;
+    if (
+      pick.some((p) =>
+        own(p) && own(c)
+          ? Math.abs(p.t - c.t) < 8
+          : p.title === c.title || Math.abs(p.t - c.t) < Math.max(8, 0.4 * (Math.min(p.t, c.t) - from)),
+      )
+    )
+      continue;
     pick.push(c);
   }
   const start = {
@@ -412,15 +424,18 @@ function chapters(run, sc, changed, ev, res) {
   const out = [start];
   for (const c of pick.sort((a, b) => a.t - b.t)) {
     const both = c.e.unit === 'both' && c.w !== 9.6,
-      at = c.t + (c.w === 9.6 ? 15 : 1);
+      at = c.t + (c.w === 9.6 ? 15 : 1),
+      // the same blow in the other station, which may mean something else there
+      twin = c.w === 9.9 && ev.find((e) => e.id === c.e.id && e.unit !== c.e.unit && Math.abs(e.t - c.t) < 3),
+      told = (u) => (both || (c.e.unit === u && c.w !== 9.6) ? c.e.text : twin && twin.unit === u ? twin.text : text(u, at));
     out.push({
       t: c.t,
       title: c.title,
       look: c.w === 9.6 ? sc.chapters[1].look : c.e.id,
       // the station that was hit is read first
       first: c.e.unit === 'passive' ? 'p' : 'a',
-      active: both || (c.e.unit === 'active' && c.w !== 9.6) ? c.e.text : text('active', at),
-      passive: both || (c.e.unit === 'passive' && c.w !== 9.6) ? c.e.text : text('passive', at),
+      active: told('active'),
+      passive: told('passive'),
     });
   }
   // a break that the station shrugs off is a result too, and is told as one
@@ -569,7 +584,10 @@ function verdict(r, kind, disabled) {
     headline = 'The core melted, but the building kept nearly everything in.';
     like = 'Three Mile Island, 1979';
   } else if (outcome === 'damaged') headline = 'The fuel is damaged for good, but nearly nothing escaped.';
-  else if (!s.live) headline = 'Nothing happened here. It is still making electricity.';
+  else if (!s.live)
+    headline = Object.keys(s.broken).length
+      ? 'It has lost its backup, and it is still making electricity.'
+      : 'Nothing happened here. It is still making electricity.';
   else if (min.level < FUEL_TOP) headline = 'Safe. The fuel was bare for a moment, then covered again.';
   else if (min.level < 0.6) headline = 'Safe, but only just: water fell close to the top of the fuel.';
   else if (min.level < 0.8) headline = 'Safe, but it used up much of its safety margin.';

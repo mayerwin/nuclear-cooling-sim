@@ -18,6 +18,11 @@ lamp of 1979, the button of 1986, the land that has to be left.
 drain in the floor, the fire engine and its hose, the weeds, the burning cables, the
 lid of the reactor. Keep it so: a word with nothing in the picture is a defect.
 
+**The hammer** (`src/ui/hammer.js`) breaks twelve kinds of part: the pipes, the reactor
+building, the engines, the batteries, the power line. Each has one place where it gives
+way (`SPOTS` in `src/render/breaks.js`) and a case in `breakPipe` in the model. Anything
+else rings and says that it is not worked out: do not fake a break.
+
 - The beats: `src/story/film.js`. The words: `src/story/narration.js` and
   `narration.fr.js`. The voice: `src/voice.js`, recorded by `tools/narrate.mjs`.
 - Languages: `src/i18n.js`, `src/lang/fr.js`. A third one needs those two files, a
@@ -54,7 +59,10 @@ The gate passes in all parts. What is not DONE in the register:
 - The machines stand on one plane and are drawn wide. The help sheet says so.
 - The passive station's roof tank is not endless: about three days, then a hose
   fills it. After that, or without it, air alone carries most of the heat.
-- It works out every accident and every broken pipe, but not what a blow does to a
+- The valves of the passive station open without power. In a real AP1000 the last and
+  largest ones need a pulse from its batteries, so burnt batteries matter more there
+  than here.
+- It works out every accident and every broken part, but not what a blow does to a
   wall: nobody can throw something at a station and get an honest answer.
 - Speed: the graphics chip is the limit, not the processor. Halving the smoothing of
   edges or the depth of the colours would be faster and was left out: both show.

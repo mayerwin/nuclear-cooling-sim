@@ -1,7 +1,7 @@
 // The words and the buttons.
 import { VIEWS } from '../view/rig.js';
 import { SCENARIOS } from '../player.js';
-import { pipeNow } from './things.js';
+import { pipeNow, thingOf, PART } from './things.js';
 import { Spoken } from './spoken.js';
 import { links, linkIcon, linkName } from './tape.js';
 import { tr, localize, lang, LANGS } from '../i18n.js';
@@ -20,11 +20,12 @@ export const ICON = {
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   home: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   film: svg('<path d="M4 6h16v12H4zM10 9.500l5 2.500-5 2.500z"/>'),
+  hammer: svg('<path d="M4.500 5h11.500a4 4 0 0 1 4 4v1.500H4.500zM10.500 10.500V20.500h3.500V10.500"/>'),
   voice: svg('<path d="M9 5.500a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM6 10.500a6 6 0 0 0 12 0M12 16.500V20M9 20h6"/>'),
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const people = (n) => (n >= 1000 ? tr((Math.round(n / 1000) * 1000).toLocaleString('en')) : n > 0 ? 'some' : 'nobody');
-const ONLY = { pool: 'passive', drain: 'passive', inject: 'active' };
+export const ONLY = { pool: 'passive', drain: 'passive', inject: 'active' };
 // how fast time runs, in a few round steps
 const PACES = [2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400];
 const pace = (v) => {
@@ -56,9 +57,15 @@ export const PIPE = {
   drain: ['Pool drain', 'Part of the standby circuit. Lets the pool fall into the reactor by its own weight.'],
   inject: ['Emergency pipe', 'Carries spare water to the reactor, if the pump runs.'],
   containment: ['Reactor building', 'The last wall between the fuel and the outside.'],
+  grid: ['Power line', 'Takes electricity to the homes, and brings some in when the station makes none itself.'],
+  diesel: ['Diesel engines', ''],
+  battery: ['Batteries', ''],
 };
 const SHELL =
   'Two walls. Steam inside turns back to water on the inner one, which is steel. Roof water and outside air run through the gap and take the heat away.';
+/** What a part that can break is for, in this station. */
+export const about = (unit, part) =>
+  part === 'containment' && unit === 'passive' ? SHELL : PIPE[part][1] || thingOf(unit, part)[3];
 
 export class Panels {
   constructor(app) {
@@ -81,7 +88,7 @@ export class Panels {
       tape: $('#tape'),
     };
     this.words = new Spoken(this.el.one);
-    this.foot.innerHTML = `<button class="btn ico" data-a="play" data-own aria-label="Pause">${ICON.pause}</button><button class="btn ico" data-a="again" aria-label="Start this story again" title="Start again">${ICON.again}</button><button class="btn narrow" data-a="rate" title="Speed">1x</button><button class="btn hot" data-a="pick" data-own>Break something</button><span class="grow"></span>
+    this.foot.innerHTML = `<button class="btn ico" data-a="play" data-own aria-label="Pause">${ICON.pause}</button><button class="btn ico" data-a="again" aria-label="Start this story again" title="Start again">${ICON.again}</button><button class="btn narrow" data-a="rate" title="Speed">1x</button><button class="btn hot" data-a="hammer" title="Break something" aria-label="Break something">${ICON.hammer}<span>Break something</span></button><button class="btn" data-a="pick" data-own>Accidents</button><span class="grow"></span>
 <span class="seg narrow" role="group" aria-label="How to watch"><button class="btn" data-g title="A narrator shows one station after the other">${ICON.film}Guided</button>${[
       ['active', 'Active'],
       ['both', 'Both'],
@@ -179,6 +186,7 @@ export class Panels {
   act(a) {
     const { player: p, sound, rig, labels } = this.app;
     if (a !== 'mute') sound.cue('ui');
+    if (a !== 'mute' && a !== 'labels' && a !== 'hammer') this.app.hammer.away(a === 'play' ? false : undefined);
     if (a === 'play') {
       if (p.done) p.load(p.id, { keep: true });
       else p.playing = !p.playing;
@@ -190,6 +198,7 @@ export class Panels {
       this.app.follow();
     } else if (a === 'rate') p.rate = p.rate === 1 ? 2 : p.rate === 2 ? 0.5 : 1;
     else if (a === 'pick') this.pick();
+    else if (a === 'hammer') this.app.hammer[this.app.hammer.on ? 'away' : 'take']();
     else if (a === 'follow') {
       this.app.follow();
       if (p.guided) p.playing = true;
@@ -209,7 +218,8 @@ export class Panels {
     b.labels.setAttribute('aria-pressed', labels.on);
     b.follow.hidden = !!auto;
     document.body.classList.toggle('own', !auto);
-    b.pick.textContent = tr(p.id === 'normal' ? 'Break something' : p.sc.title);
+    b.pick.textContent = tr(p.id === 'normal' ? 'Accidents' : p.sc.title);
+    b.hammer.setAttribute('aria-pressed', this.app.hammer.on);
     for (const e of this.foot.querySelectorAll('[data-v]')) e.setAttribute('aria-pressed', !auto && e.dataset.v === rig.view);
     // the story may show one station for a while: the switch says what is on the screen
     for (const e of this.foot.querySelectorAll('[data-f]'))
@@ -288,7 +298,7 @@ export class Panels {
     e.story.classList.remove('swap');
     void e.story.offsetWidth;
     e.story.classList.add('swap');
-    this.b.pick.classList.toggle('call', c.look === 'yours');
+    this.b.hammer.classList.toggle('call', c.look === 'yours');
   }
   tick(dt = 0) {
     const p = this.app.player;
@@ -374,7 +384,7 @@ export class Panels {
       this.pk = key;
       this.pn = now + (now < this.slide ? 40 : 450);
       const t = this.el.tape.offsetHeight,
-        s = this.el.story.getBoundingClientRect();
+        s = (this.app.hammer?.on ? this.app.hammer.box : this.el.story).getBoundingClientRect();
       this.pt = t;
       this.pb = H - s.top;
       this.wide = this.time.clientWidth;
@@ -474,7 +484,7 @@ export class Panels {
     const p = this.app.player;
     const e = this
       .sheet(`<div class="box"><header><h2>What goes wrong?</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cards">${SCENARIOS.map((s) => `<button class="card" data-s="${s.id}" ${s.id === p.id ? 'aria-current="true"' : ''}><h3>${esc(s.title)}</h3><span class="w">${esc((s.year ? s.year + ', ' : '') + s.place)}</span><p>${esc(s.hook)}</p></button>`).join('')}
-<button class="card opt" role="switch" aria-checked="${p.off}" data-off><span><b>Switch off the passive safety</b><small>No pool, no falling water, no air draught in the passive station. See how much they matter.</small></span><i class="tog"></i></button></div><p style="color:var(--dim);font-size:15px;margin:14px 2px 0">Or click any pipe in the picture, or the walls of a reactor building, to break it yourself.</p></div>`);
+<button class="card opt" role="switch" aria-checked="${p.off}" data-off><span><b>Switch off the passive safety</b><small>No pool, no falling water, no air draught in the passive station. See how much they matter.</small></span><i class="tog"></i></button></div><p style="color:var(--dim);font-size:15px;margin:14px 2px 0">Or take the hammer, and hit whatever you want to break yourself.</p></div>`);
     e.addEventListener('click', (x) => {
       const c = x.target.closest('[data-s]'),
         o = x.target.closest('[data-off]');
@@ -731,7 +741,7 @@ export class Panels {
       .sheet(`<div class="box"><header><h2>How to look around</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="help">
 <section><h3>Move</h3><p>The guided story waits while you look around; play goes on with it. Drag to turn, scroll or pinch to zoom, right drag or two fingers to move sideways. W A S D also moves. R puts the camera back.</p></section>
 <section><h3>Play</h3><p>Guided is a film: a narrator shows what happens in the active station, then goes back and shows the same moment in the passive one. Active, Both and Passive let the clock run and leave the comparing to you. G switches. Space pauses, left and right arrows go one step back or on. Drag along the time line to go anywhere in the three days.</p></section>
-<section><h3>Ask and break</h3><p>Click any machine to read what it is and what it does right now. Click a pipe or a wall to break it: everything after that moment is worked out again.</p></section>
+<section><h3>Ask and break</h3><p>Click any part to read what it is and what it does right now. To break one, take the hammer (or press H), point at a part and hit it. The mark shows where it gives way. Everything after that moment is worked out again. The big pipes, the reactor buildings, the engines, the batteries and the power line can break.</p></section>
 <section><h3>The chain at the top</h3><p>Electricity turns pumps, pumps move water, water cools the fuel, and the walls hold everything in. When one link falls it takes the next with it. A tag says what knocked it over. In the passive station gravity does the work of the pumps, so the first link may break. Click a link to go there.</p></section>
 <section><h3>Does the water run out?</h3><p>The pool inside refills itself: its steam turns to water on the steel shell, runs down it into a gutter, and from there back into the pool. The roof tank does not. It empties slowly on purpose, because the leftover heat is small, and lasts three days. Then a fire hose refills it, or air alone carries what is left.</p></section>
 <section><h3>What stops the reaction?</h3><p>Not water. Control rods stop the chain reaction in about two seconds. Water is there for the heat that is left in the fuel: 6% of full power at first, 1.5% after an hour, 0.4% after three days.</p></section>
@@ -745,19 +755,17 @@ export class Panels {
    *  The story waits while it is read. */
   ask({ unit, pipe, thing }, x, y) {
     this.drop();
+    thing ||= PIPE[pipe] && thingOf(unit, pipe);
     const { app } = this,
       p = app.player,
       e = this.el.pop,
-      [n, d] = thing ? [thing[0], thing[3]] : PIPE[pipe],
+      n = thing ? thing[0] : PIPE[pipe][0],
       say = thing ? thing[4] : pipeNow[pipe],
-      what = pipe === 'containment' && unit === 'passive' ? SHELL : d,
+      part = thing ? PART[n] : pipe,
+      what = thing ? thing[3] : about(unit, pipe),
       only = ONLY[pipe];
-    e.innerHTML = `<button class="x" data-x aria-label="Close">${ICON.close}</button><h3>${n}</h3><p>${what}</p><p class="now"></p>${only ? `<p class="only">Only the ${only} station has this pipe.</p>` : ''}<div class="row">${
-      thing
-        ? '<button class="btn" data-l>Look closer</button>'
-        : only
-          ? '<button class="btn hot" data-b="one">Break it</button>'
-          : '<button class="btn hot" data-b="both">Break it in both</button><button class="btn" data-b="one">Only here</button>'
+    e.innerHTML = `<button class="x" data-x aria-label="Close">${ICON.close}</button><h3>${n}</h3><p>${what}</p><p class="now"></p>${only ? `<p class="only">Only the ${only} station has this pipe.</p>` : ''}<div class="row">${part ? `<button class="btn hot" data-h>${ICON.hammer}Take the hammer</button>` : ''}${
+      thing ? '<button class="btn" data-l>Look closer</button>' : ''
     }</div>`;
     const now = e.querySelector('.now');
     localize(e);
@@ -780,14 +788,9 @@ export class Panels {
     e.onclick = (q) => {
       const b = q.target.closest('button');
       if (!b) return;
-      const br = b.dataset.b;
       this.drop();
       if (b.hasAttribute('data-l')) app.go(thing[5], unit);
-      else if (br) {
-        if (app.want !== unit) app.want = 'both';
-        p.break(br === 'both' ? 'both' : unit, pipe);
-        app.follow(true);
-      }
+      else if (b.hasAttribute('data-h')) app.hammer.take({ unit, part });
     };
   }
 }

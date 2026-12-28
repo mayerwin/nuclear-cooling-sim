@@ -500,11 +500,15 @@ const NS = 'http://www.w3.org/2000/svg',
 const over = (a, b) =>
   Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > -GAP && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > -GAP / 2;
 
+// the captions of what the hammer can hit besides pipes and walls
+const ALIAS = { grid: ['Power line'], diesel: ['Diesel engines', 'Backup diesels'], battery: ['Batteries'] };
+
 export class Labels {
   constructor(root, svg) {
     this.on = true;
     this.off = false;
     this.list = [];
+    this.mine = []; // what the visitor broke, among the machines that have a caption of their own
     this.clock = 0;
     this.root = root;
     this.svg = svg;
@@ -517,9 +521,12 @@ export class Labels {
     for (const l of this.list) if (l.own) for (const e of [l.e, l.p, l.c]) e.remove();
     this.list = this.list.filter((l) => !l.own);
     torn = list.find((b) => b.pipe === 'pool' && b.unit === 'passive')?.t || snap;
+    // one caption is enough for a machine that has one already
+    this.mine = list.filter((b) => ALIAS[b.pipe]).map((b) => ({ kind: b.unit, t: b.t, names: ALIAS[b.pipe] }));
     for (const b of list) {
-      const [u, y] = where[b.pipe];
-      this.add(['*', '', [u, y], [u - 1, y + 7], 'mid', 'You broke this', () => [name(b.pipe), 'crit']], b.unit[0], b.t);
+      const [u, y, z, to = [u - 1, y + 7]] = where[b.pipe],
+        say = () => (ALIAS[b.pipe] && alone(b.unit) ? [name(b.pipe) + ', not needed'] : [name(b.pipe), 'crit']);
+      this.add(['*', '', [u, y, z], to, 'mid', 'You broke this', say], b.unit[0], b.t);
     }
   }
   add([views, , at, to, align, name, state], k, from) {
@@ -589,6 +596,7 @@ export class Labels {
           (l.own ? this.t >= l.from : l.views.includes(view) || l.views.includes(ALSO[view])) &&
           (rig.focus === 'both' || rig.focus === l.kind)
         ) ||
+        (!l.own && this.mine.some((m) => m.kind === l.kind && this.t >= m.t && m.names.includes(l.name))) ||
         (this.lit && !l.own && l.at.length > 1 && !this.lit(l.kind, l.at[0], l.at[1] === 'level' ? 10 : l.at[1]))
       ) {
         this.show(l, false);

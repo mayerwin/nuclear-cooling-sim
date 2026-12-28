@@ -1433,6 +1433,87 @@ const CUES = {
       a: 0.02,
     });
   },
+  // the hammer: steel on steel, short and dry
+  hammer(s, t, pan, gain) {
+    const o = s._out(pan, gain, 0.3);
+    s._thunk(o, t, 0.42, 0.8);
+    s._strike(
+      o,
+      t,
+      0.2,
+      [
+        [412, 0.55, 1],
+        [1130, 0.4, 0.55],
+        [2240, 0.22, 0.32],
+        [3710, 0.12, 0.16],
+      ],
+      0.001,
+    );
+  },
+  // and on what will not give way
+  clang(s, t, pan, gain) {
+    const o = s._out(pan, gain, 0.35);
+    s._thunk(o, t, 0.16, 0.55);
+    s._strike(
+      o,
+      t,
+      0.1,
+      [
+        [655, 1.1, 1],
+        [1571, 0.8, 0.6],
+        [2890, 0.5, 0.3],
+      ],
+      0.001,
+    );
+  },
+  // concrete comes down: one slab, then the pieces, then the dust
+  rubble(s, t, pan, gain) {
+    const o = s._out(pan, gain, 0.4);
+    [
+      [0, 0.5, 1.7],
+      [0.13, 0.34, 1.25],
+      [0.31, 0.3, 1.5],
+      [0.52, 0.2, 0.95],
+      [0.78, 0.13, 0.8],
+      [1.12, 0.08, 0.7],
+    ].forEach(([at, v, size]) => s._thunk(o, t + at, v, size));
+    s._wash(o, t, {
+      type: 'lowpass',
+      path: [
+        [0, 900],
+        [0.4, 520],
+        [2.4, 140],
+      ],
+      v: 0.8,
+      d: 2.6,
+      a: 0.02,
+      hold: 0.3,
+    });
+  },
+  // batteries that short out: a hum torn to pieces, and a bang
+  arc(s, t, pan, gain) {
+    const o = s._out(pan, gain, 0.3);
+    s._thunk(o, t, 0.4, 0.9);
+    for (const [at, d] of [
+      [0, 0.16],
+      [0.22, 0.09],
+      [0.37, 0.3],
+      [0.75, 0.07],
+      [0.9, 0.2],
+    ]) {
+      s._tone(o, t + at, { wave: s._reed, f: 100, d, v: 0.12, a: 0.002, hold: d * 0.7, lp: 5200 });
+      s._wash(o, t + at, { path: [[0, 4200]], q: 0.7, v: 0.22, d, a: 0.002, hold: d * 0.7 });
+    }
+    s._wash(o, t + 0.1, {
+      path: [
+        [0, 900],
+        [1.6, 260],
+      ],
+      v: 0.5,
+      d: 1.9,
+      a: 0.05,
+    });
+  },
   // thick steel under more load than it likes: slow stick and slip
   metalstress(s, t, pan, gain) {
     const o = s._out(pan, gain, 0.4),

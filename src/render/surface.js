@@ -82,7 +82,7 @@ const DEPTH_CUT =
   'void main() { if (off() || tear() < 0. || rip() < 0.) discard; o = vec4(0.); }';
 const FRAG = /* glsl */ `
 precision highp float; ${LIGHT}
-uniform sampler2D tC, tN, tC2, tN2, tC3; uniform float uTile, uMetal, uRough, uNor, uCalm; uniform vec3 uTint; uniform vec3 uLamp, uGlow, uFire, uDyn; uniform vec4 uClip; uniform float uWet; uniform vec3 uVoid; uniform float uBlown, uSoot; uniform vec4 uHole;
+uniform sampler2D tC, tN, tC2, tN2, tC3; uniform float uTile, uMetal, uRough, uNor, uCalm; uniform vec3 uTint; uniform vec3 uLamp, uGlow, uFire, uDyn; uniform vec4 uClip; uniform float uWet; uniform vec3 uVoid; uniform float uBlown, uSoot, uCells; uniform vec4 uHole;
 #ifdef LM
 uniform sampler2D tDay, tAux; in vec2 vL;
 #endif
@@ -124,7 +124,9 @@ void main() {
 #endif
   vec3 R = reflect(-V, N); float nv = max(dot(N, V), .02), fr = pow(1. - nv, 5.); vec3 F0 = mix(vec3(.04), alb, uMetal); vec4 r4 = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(r4.x * r4.x, exp2(-9.28 * nv)) * r4.x + r4.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r4.zw; vec3 Fe = F0 * ab.x + ab.y;
   if (torn < .5) { alb *= mix(.35, 1., smoothstep(0., .5, torn)); }
-  if (uSoot > 0.) { vec3 q = vec3(abs(vP.x), vP.yz); if (q.x > 28.5 && q.x < 45.5 && q.y < -1.1 && q.y > -8.3) { float s = smoothstep(-7.2, -2.4, q.y + 1.6 * (fb(q.xy * .8) - .5)), k = q.y > -3.4 && q.z > -1.7 && q.x < 43.2 ? 1. : .85 * s; float so = min(uSoot, 1.); alb *= 1. - .94 * k * so; rough = mix(rough, 1., k * so); Fe *= 1. - .85 * k * so; if (uSoot > 1. && q.x > 29. && q.x < 32.6 && q.y < -4.4 && q.z > -4.) { float b = (uSoot - 1.) * (.80 + .20 * smoothstep(.3, .6, fb(q.xy * 2.1))); alb = mix(alb, vec3(.020, .018, .017), b); Fe *= 1. - b; } } }
+  if (uSoot > 0.) { vec3 q = vec3(abs(vP.x), vP.yz); if (q.x > 28.5 && q.x < 45.5 && q.y < -1.1 && q.y > -8.3) { float s = smoothstep(-7.2, -2.4, q.y + 1.6 * (fb(q.xy * .8) - .5)), k = q.y > -3.4 && q.z > -1.7 && q.x < 43.2 ? 1. : .85 * s; float so = min(uSoot, 1.); alb *= 1. - .94 * k * so; rough = mix(rough, 1., k * so); Fe *= 1. - .85 * k * so; } }
+  // batteries that have burnt out
+  if (uCells > 0.) { vec3 q = vec3(abs(vP.x), vP.yz); if (q.x > 29. && q.x < 32.6 && q.y < -4.4 && q.y > -8.3 && q.z > -4.) { float b = uCells * (.80 + .20 * smoothstep(.3, .6, fb(q.xy * 2.1))); alb = mix(alb, vec3(.020, .018, .017), b); Fe *= 1. - b; } }
 #ifndef MOVES
   float edge = rip(); if (edge < .2) { alb = mix(vec3(.62, .60, .57), alb, smoothstep(.02, .2, edge)); }
   float crack = ck(0.); if (uCrack.z > 0.) alb *= (1. - .45 * ck(.22)) * (1. - .93 * crack); // wet round it, dark inside

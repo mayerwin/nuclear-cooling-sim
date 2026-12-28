@@ -14,8 +14,9 @@ only gravity, water and air. Pick an accident and watch which one holds.
 - **Ten stories**, from a normal day to Fukushima, Three Mile Island, Chernobyl and
   everything at once. Each covers three days in about two minutes, and shows you
   where to look: a chain of causes at the top, a light on what matters.
-- **Break it yourself.** Click a pipe or the dome, or switch the passive safety
-  off, and the rest of the accident is worked out again.
+- **Break it yourself.** Take the hammer and hit a pipe, the reactor building, the
+  engines, the batteries or the power line, or switch the passive safety off. The rest
+  of the accident is worked out again.
 - **In English and French**, words and narrator. The page follows your browser; Settings
   changes it.
 - **It is honest.** The passive station fails too, when its pool cracks, its

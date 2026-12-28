@@ -92,6 +92,8 @@ const line = () => {
     }
   return L;
 };
+/** The three wires of a station as far as the second tower, for whoever wants to point at them. */
+export const wires = () => line().slice(0, 6);
 const pylons = () =>
   PYLON.flatMap(([z, y0]) => {
     const y = (h) => y0 + TALL * h,
@@ -125,6 +127,43 @@ const pylons = () =>
       }
     return L;
   });
+
+/** Where a torn wire lies x seconds after it broke. It swings down round the end that still holds, over the edge of
+    the roof on this side, and what is longer than the tower is high floats on the bay. P: the wire as it hung. */
+const SEA = -2.7,
+  EDGE = [25.95, -31.5]; // the edge of the roof behind the hall
+function torn(P, x) {
+  const n = P.length,
+    mid = n / 2,
+    far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])),
+    turn = (Math.PI / 2) * Math.min(1, (x / 2.1) ** 2),
+    out = [];
+  for (const near of [true, false]) {
+    const Q = near ? P.slice(0, mid) : P.slice(mid).reverse(),
+      a = Q[0],
+      b = Q[Q.length - 1],
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]),
+      h = [(b[0] - a[0]) / l, (b[2] - a[2]) / l], // along the ground, away from the end that holds
+      lean = Math.atan2(a[1] - b[1], l),
+      w = Math.max(lean, lean + (Math.PI / 2 - lean) * (turn / (Math.PI / 2))),
+      k = near ? (EDGE[1] - a[2]) / h[1] : 0,
+      top = near ? [a[0] + h[0] * k, EDGE[0], a[2] + h[1] * k] : a,
+      s0 = near ? far(a, top) : 0;
+    let s = 0;
+    const R = Q.map((p, i) => {
+      if (i) s += far(p, Q[i - 1]);
+      if (x <= 0) return p;
+      if (s < s0) return a.map((v, j) => v + ((top[j] - v) * s) / s0);
+      const d = s - s0,
+        deep = (top[1] - SEA) / Math.sin(w), // so much of it hangs before it meets the water
+        u = Math.min(d, deep),
+        r = u * Math.cos(w) + Math.max(0, d - deep);
+      return [top[0] + h[0] * r, top[1] - u * Math.sin(w), top[2] + h[1] * r];
+    });
+    out.push(near ? R : R.reverse());
+  }
+  return out;
+}
 
 /** A line with round corners. */
 const soft = (P, r) => {
@@ -182,8 +221,7 @@ export class Power {
       }
       return s;
     };
-    // a cable is one band that turns with its way, so no corner of it can gape
-    const cable = (id, pts, r, piece = 2) => {
+    const fine = (pts, piece) => {
       const q = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1],
@@ -191,6 +229,10 @@ export class Power {
           n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / piece));
         for (let k = 1; k <= n; k++) q.push(a.map((v, j) => v + ((b[j] - v) * k) / n));
       }
+      return q;
+    };
+    // a cable is one band that turns with its way, so no corner of it can gape
+    const cable = (id, q, r) => {
       let s = 0;
       const o = P.length / 3;
       q.forEach((c, i) => {
@@ -209,8 +251,17 @@ export class Power {
       });
     };
     // only the active station has an emergency pump to feed
-    for (const id in LINES) if (id !== 'inject' || sign < 0) cable(id, soft(LINES[id], 0.5), 0.11);
-    for (const p of line()) cable('bay', p, 0.05, 12);
+    for (const id in LINES) if (id !== 'inject' || sign < 0) cable(id, fine(soft(LINES[id], 0.5), 2), 0.11);
+    // the three wires over the bay are the ones that can tear: each is two halves that meet in the middle
+    this.wires = [];
+    line().forEach((p, i) => {
+      if (i > 2) return cable('bay', fine(p, 12), 0.05);
+      const q = fine(p, 2.5),
+        m = q.length >> 1;
+      this.wires.push({ at: P.length / 3, q: [...q.slice(0, m + 1), ...q.slice(m)] });
+      cable('bay', q.slice(0, m + 1), 0.05);
+      cable('bay', q.slice(m), 0.05);
+    });
     if (sign < 0) for (const p of pylons()) strip('mast', p, 0.11, 99);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -218,6 +269,8 @@ export class Power {
     g.setAttribute('info', new THREE.Float32BufferAttribute(I, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setIndex(X);
+    this.g = g;
+    this.x = 0;
     this.live = new Array(N).fill(0);
     this.u = {
       uPx: shared.uPx,
@@ -252,13 +305,37 @@ export class Power {
     this.mesh.renderOrder = 10.5;
     stage.glass.add(this.mesh);
   }
-  set(s, dt) {
+  /** Lay the three wires over the bay where they are x seconds after they tore. */
+  tear(x) {
+    x = Math.max(0, Math.min(3, x));
+    if (x === this.x) return;
+    this.x = x;
+    const { position: p, tang: t } = this.g.attributes;
+    for (const { at, q } of this.wires) {
+      let o = at;
+      for (const R of torn(q, x))
+        R.forEach((c, i) => {
+          const a = R[Math.max(0, i - 1)],
+            b = R[Math.min(R.length - 1, i + 1)],
+            d = b.map((v, j) => v - a[j]),
+            l = Math.hypot(...d) || 1;
+          for (let e = 0; e < 2; e++, o++) {
+            p.setXYZ(o, ...c);
+            t.setXYZ(o, d[0] / l, d[1] / l, d[2] / l);
+          }
+        });
+    }
+    p.needsUpdate = t.needsUpdate = true;
+  }
+  /** since: seconds since the line was torn, below nothing if it holds. */
+  set(s, dt, since = -1) {
+    this.tear(since);
     const gen = clamp(s.mwe / 400),
       ac = s.ac ? 1 : 0,
       run = (n) => ac * clamp(n * 4),
       to = {
         out: gen,
-        bay: s.mwe > 1 ? gen : s.grid ? -0.45 : 0,
+        bay: since >= 0 ? 0 : s.mwe > 1 ? gen : s.grid ? -0.45 : 0,
         mast: 0,
         supply: s.grid ? 1 : 0,
         diesel: s.diesel ? 1 : 0,

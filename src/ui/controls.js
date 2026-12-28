@@ -1,5 +1,6 @@
 // Hands on the picture: turn, move, zoom, keys, and everything that can be clicked.
 import { thingAt } from './things.js';
+import { wires } from '../render/power.js';
 import { tr } from '../i18n.js';
 const TYPED = 'input,select,textarea,[contenteditable]';
 export class Controls {
@@ -47,7 +48,7 @@ export class Controls {
       this.p.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button });
       if (this.p.size === 1) this.moved = 0;
       app.panels.drop();
-      app.panels.el.tip.hidden = true;
+      if (!app.hammer.on) app.panels.el.tip.hidden = true;
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     });
     el.addEventListener('pointermove', (e) => {
@@ -74,6 +75,7 @@ export class Controls {
       q.x = e.clientX;
       q.y = e.clientY;
       if (this.moved < 5) return;
+      if (app.hammer.on && e.pointerType !== 'touch') app.hammer.show(false);
       el.classList.add('drag');
       if (q.b === 2 || q.b === 1 || e.shiftKey || (e.pointerType === 'touch' && u.zoom < 0.8)) pan(dx, dy);
       else turn(dx, dy);
@@ -83,6 +85,7 @@ export class Controls {
       this.p.delete(e.pointerId);
       el.classList.remove('drag');
       if (q && e.type === 'pointerup' && this.moved < 6 && this.p.size === 0 && q.b === 0) {
+        if (app.hammer.on) return app.hammer.click(e.clientX, e.clientY, e.pointerType === 'touch');
         const h = this.find(e.clientX, e.clientY, e.pointerType === 'touch' ? 14 : 5);
         if (h && app.started) app.panels.ask(h, e.clientX, e.clientY);
       }
@@ -91,6 +94,10 @@ export class Controls {
     el.addEventListener('pointercancel', up);
     el.addEventListener('pointerleave', () => {
       app.panels.el.tip.hidden = true;
+      if (app.hammer.on && !app.hammer.busy && !matchMedia('(pointer: coarse)').matches) {
+        app.hammer.show(false);
+        app.hammer.pick(null);
+      }
     });
     el.addEventListener(
       'wheel',
@@ -102,11 +109,16 @@ export class Controls {
     );
     addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        app.panels.close();
+        if (app.panels.open || !app.panels.el.pop.hidden) app.panels.close();
+        else app.hammer.away();
         return;
       }
       if (!app.started || app.panels.open || e.ctrlKey || e.metaKey || e.altKey || e.target.closest(TYPED)) return;
       const k = e.key.toLowerCase();
+      if (app.hammer.on && k === 'enter' && !e.target.closest('button,a')) {
+        app.hammer.hit();
+        return;
+      }
       if (k === ' ' || k === 'enter') {
         if (e.target.closest('button,a,[role=slider]') && !(k === ' ' && e.target.id === 'time')) return;
         if (k === ' ') {
@@ -117,12 +129,16 @@ export class Controls {
       }
       if (e.target.closest('#time') && k.startsWith('arrow')) return;
       const views = ['station', 'reactor', 'core', 'power', 'backup', 'roof', 'site'];
-      if (k === 'arrowright' || k === 'arrowleft') {
+      if (app.hammer.on && k.startsWith('arrow')) {
+        app.hammer.step(k === 'arrowright' || k === 'arrowdown' ? 1 : -1);
+        e.preventDefault();
+      } else if (k === 'arrowright' || k === 'arrowleft') {
         app.player.chapter(k === 'arrowright' ? 1 : -1);
         e.preventDefault();
       } else if (/^[1-7]$/.test(k)) app.go(views[k - 1]);
       else if (k === 'r') app.follow();
       else if (k === 'g') app.lead(!app.player.guided);
+      else if (k === 'h') app.panels.act('hammer');
       else if (k === 'l') app.panels.act('labels');
       else if (k === 'm') app.panels.act('mute');
       else if ('wasd'.includes(k) && k.length === 1) {
@@ -147,6 +163,7 @@ export class Controls {
   }
   hover(e) {
     if (!this.app.started || e.pointerType === 'touch') return;
+    if (this.app.hammer.on) return this.app.hammer.aim(e.clientX, e.clientY);
     const h = this.find(e.clientX, e.clientY, 4),
       tip = this.app.panels.el.tip;
     this.tipAt = performance.now();
@@ -169,6 +186,29 @@ export class Controls {
     if (p) return p;
     const unit = h.x < 0 ? 'active' : 'passive',
       t = (rig.focus === 'both' || rig.focus === unit) && thingAt(unit, Math.abs(h.x), h.y);
-    return t ? { unit, thing: t, name: t[0] } : null;
+    return t ? { unit, thing: t, name: t[0] } : this.wire(x, y, slack);
+  }
+  /** The power line hangs far behind the cut, so it is looked for on the screen. */
+  wire(x, y, slack) {
+    const { rig } = this.app,
+      a = {},
+      b = {};
+    for (const [i, unit] of ['active', 'passive'].entries()) {
+      if (rig.focus !== 'both' && rig.focus !== unit) continue;
+      const v = rig.split ? rig.views[i] : rig.one[0],
+        [x0, y0, w, h] = v.px;
+      if (x < x0 || x > x0 + w || y < y0 || y > y0 + h) continue;
+      for (const L of (this.wires ||= wires()))
+        for (let k = 1; k < L.length; k++) {
+          const s = i ? 1 : -1;
+          if (!rig.project(v, s * L[k - 1][0], L[k - 1][1], L[k - 1][2], a) || !rig.project(v, s * L[k][0], L[k][1], L[k][2], b))
+            continue;
+          const dx = b.x - a.x,
+            dy = b.y - a.y,
+            t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+          if (Math.hypot(x - a.x - dx * t, y - a.y - dy * t) < slack + 4) return { unit, pipe: 'grid', name: 'Power line' };
+        }
+    }
+    return null;
   }
 }

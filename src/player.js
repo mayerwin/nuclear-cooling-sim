@@ -270,17 +270,20 @@ export class Player {
     }
     if (this.done) this.emit('end');
   }
-  /** unit: active, passive or both. */
-  break(unit, pipe) {
-    const t = this.id === 'normal' ? 10 : Math.max(this.t, 1);
+  /** unit: active, passive or both. now: the blow has been seen, so it shows at once. */
+  break(unit, pipe, now = false) {
+    // the tour has no clock of its own, and a story that is over leaves some hours to see what comes of it
+    let t = this.id === 'normal' && !this.breaks.length ? 10 : Math.max(1, Math.min(this.t, this.run.duration * 0.8));
+    // every blow gets its own page
+    for (const b of [...this.breaks].sort((a, c) => a.t - c.t)) if (Math.abs(t - b.t) < 9) t = b.t + 9;
     for (const u of unit === 'both' ? ['active', 'passive'] : [unit]) this.breaks.push({ t, unit: u, pipe });
-    this.load(this.id, { t: t - Math.min(0.4, 0.4 * this.pace(t)), keep: true });
+    this.load(this.id, { t: t - (now ? 0.02 : Math.min(0.4, 0.4 * this.pace(t))), keep: true });
     if (this.guided) {
       // the film goes straight to what has just been broken, in the station where it broke
       const { B } = this.film,
         near = B.filter((b) => Math.abs(b.t0 - t) < 1);
       const b = near.find((q) => q.side === unit) || near[0];
-      if (b) this.put(b.x0 + 0.01);
+      if (b) this.put(b.x0 + (now ? b.lead - 0.04 : 0.01));
     }
     this.playing = true;
     this.emit('play');

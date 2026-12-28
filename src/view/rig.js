@@ -15,6 +15,7 @@ export const VIEWS = {
   drop: { box: [62, 98, 0, 33], pitch: 0.03, close: [17.5, 11] }, // goes with this.track
   needs: { box: [13, 73, -18, 14], pitch: 0.06 },
   steamline: { box: [30, 82, -4, 41], pitch: 0.05 },
+  line: { box: [-7, 55, -12, 44], pitch: 0.05 }, // the wires over the bay, and the engines that start when they are gone
   engine: { box: [34, 60, 6, 28], pitch: 0.05 }, // the pump on the boiler's own steam, and the boiler it fills
   hose: { box: [79, 107, -7, 14], pitch: 0.06 },
   spend: { box: [42, 93, -7, 36], pitch: 0.05 }, // the spare water, the pump and the boiler that lives on it

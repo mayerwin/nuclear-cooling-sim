@@ -15,12 +15,61 @@ export const BREAKS = {
   containment: [86.6, 43.4, 2.6, 'air'],
   crack: [81.8, 23.75, 0.42, 'crack'],
 };
+/** Where each thing gives way when it is hit: along the cut, up, and in depth if it stands behind. */
+export const SPOTS = {
+  ...Object.fromEntries(Object.entries(BREAKS).map(([k, [u, y]]) => [k, [u, y]])),
+  diesel: [38.6, -5],
+  battery: [30.8, -5.6],
+  grid: [14.4, 25.1, -58],
+};
+/** Where to look for it afterwards: a torn wire no longer hangs where it was hit. The last pair is the place of the words. */
+export const LEFT = { ...SPOTS, grid: [7.2, 9, -95, [15, 45]] };
 export const GAPS = 4; // how many pipes of one station can be drawn torn at the same time
 
 // the piece of pipe that is missing: how far this point is from the torn edge, less than nothing inside the gap
 export const RIP = /* glsl */ `
 uniform vec4 uGapA[${GAPS}], uGapB[${GAPS}];
 float rip() { float t = 9.; if (uGapB[0].x > 0.) for (int i = 0; i < ${GAPS}; i++) { vec4 b = uGapB[i]; if (b.x <= 0.) continue; vec2 a = uGapA[i].zw, q = vP.xy - uGapA[i].xy; float n = dot(q, vec2(-a.y, a.x)), s = dot(q, a); if (abs(n) > b.y || vP.z < -b.y || vP.z > .3) continue; t = min(t, abs(s) - b.x * (.55 + .85 * vn(vec2(n * 2.9 + b.z, vP.z * 2.9 + step(0., s) * 9.)))); } return t; }`;
+
+/** The walls of a reactor building as loops on the cut: what is inside an odd number of them is wall. */
+export function walls(D, unit) {
+  const c = D.CTMT[unit],
+    f = D.FLOOR,
+    dome = (r, h) =>
+      Array.from({ length: 33 }, (_, i) => [-r * Math.cos((i / 32) * Math.PI), D.SPRING + h * Math.sin((i / 32) * Math.PI)]),
+    both = (half) => [half, half.map(([x, y]) => [-x, y])],
+    at = (loops) => loops.map((L) => L.map(([x, y]) => [D.CX + x, y]));
+  if (unit === 'active')
+    return at([
+      [[-c.ro, f - 3.6], ...dome(c.ro, c.ho), [c.ro, f - 3.6]],
+      [[-c.ri, f], ...dome(c.ri, c.hi), [c.ri, f]],
+    ]);
+  const [t0, t1, t2, t3] = c.tank,
+    s = c.shell,
+    top = c.top + 1.2;
+  return at([
+    [[-c.ri - s, f], ...dome(c.ri + s, c.hi + s), [c.ri + s, f]],
+    [[-c.ri, f], ...dome(c.ri, c.hi), [c.ri, f]],
+    ...both([
+      [c.go, f - 3.6],
+      [c.go, c.roof_y + 0.5],
+      [t1 + 0.8, t2 - 1.7],
+      [t1 + 0.8, t3 + 0.8],
+      [c.chimney + 1, t3 + 0.8],
+      [c.chimney + 0.8, top],
+      [c.chimney, top],
+      [c.chimney, c.roof_t],
+      [c.gi, c.roof_y],
+      [c.gi, f - 3.6],
+    ]),
+    ...both([
+      [t0, t2],
+      [t1, t2],
+      [t1, t3],
+      [t0, t3],
+    ]),
+  ]);
+}
 
 /** The straight piece of pipe round a break: the way it runs and how thick it is. */
 export function pipeAt(D, unit, name) {

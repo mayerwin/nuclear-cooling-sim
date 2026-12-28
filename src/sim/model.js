@@ -153,7 +153,21 @@ const RELIEF0 = 50,
   INJ0 = 450,
   DRAIN0 = 30,
   FILM0 = 28;
-export const PIPES = ['hotleg', 'coldleg', 'steam', 'feed', 'sea', 'pool', 'drain', 'inject', 'containment'];
+/** What a visitor can break: eight pipes, the building, and what brings electricity. */
+export const PIPES = [
+  'hotleg',
+  'coldleg',
+  'steam',
+  'feed',
+  'sea',
+  'pool',
+  'drain',
+  'inject',
+  'containment',
+  'grid',
+  'diesel',
+  'battery',
+];
 
 // ---- a plant ---------------------------------------------------------------
 export function createPlant(kind, { disablePassive = false, reactor = 'pwr' } = {}) {
@@ -456,12 +470,13 @@ export const decayFrac = (ts) => {
 };
 const DK1 = 0.065;
 
-// ---- pipes broken by hand --------------------------------------------------
+// ---- parts broken by hand --------------------------------------------------
 export function breakPipe(s, pipe) {
   if (s.broken[pipe] || !PIPES.includes(pipe)) return false;
   if (s.passive ? pipe === 'inject' : pipe === 'pool' || pipe === 'drain') return false;
   s.broken[pipe] = s.t || 1e-9;
-  jolt(s);
+  // a station that runs does not notice when its spare engines or its batteries are gone
+  if (s.live || (pipe !== 'diesel' && pipe !== 'battery')) jolt(s);
   const L = (text) => say(s, 'break-' + pipe, 'crit', text);
   switch (pipe) {
     case 'hotleg':
@@ -506,6 +521,31 @@ export function breakPipe(s, pipe) {
       s.openArea = 9;
       scram(s);
       L('The building around the reactor is torn open.');
+      break;
+    case 'grid':
+      s.grid = 0;
+      L('The power line tears. No electricity comes in from outside any more.');
+      break;
+    case 'diesel':
+      s.dieselOk = false;
+      L(
+        s.passive
+          ? 'The falling ceiling wrecks the diesel engines. Nothing that cools this reactor needs them.'
+          : s.grid
+            ? 'The falling ceiling wrecks the diesel engines. Now the power line is all the pumps have.'
+            : 'The falling ceiling wrecks the diesel engines. The big pumps have no power left.',
+      );
+      break;
+    case 'battery':
+      s.dcOk = false;
+      s.battery = 0;
+      L(
+        s.passive
+          ? 'The batteries burst and burn out. Nothing that cools this reactor needs them.'
+          : s.ac
+            ? 'The batteries burst and burn out. As long as the big pumps have power, nobody notices.'
+            : 'The batteries burst and burn out. The steam-driven pump loses its controls and stops.',
+      );
       break;
   }
   return true;
@@ -644,7 +684,8 @@ function controls(s, dt) {
     s.tEvent = s.t;
     s.tNoAc = s.t;
   }
-  if (s.dcOk) s.battery = clamp(s.battery + (s.ac ? dt / 36000 : -dt / ((P ? 78 : 8) * 3600)));
+  if (!s.dcOk) s.battery = 0;
+  else s.battery = clamp(s.battery + (s.ac ? dt / 36000 : -dt / ((P ? 78 : 8) * 3600)));
   if (s.battery === 0 && s.dcOk && !s.breach && (P || s.brkArea === 0))
     say(
       s,

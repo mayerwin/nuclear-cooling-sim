@@ -23,6 +23,8 @@ export class Voice {
   /** Another language has recordings of its own. */
   from(base) {
     this.base = base;
+    // nothing may still be reading a recording that is thrown away
+    if (this.el.src) this.el.src = SILENCE;
     for (const q of this.kept.values()) q.then((u) => u && URL.revokeObjectURL(u));
     this.kept.clear();
     this.id = null;
@@ -70,8 +72,9 @@ export class Voice {
       this.late = 0;
       el.pause();
       if (f) {
+        const { base } = this;
         this.get(f).then((u) => {
-          if (this.id !== f) return;
+          if (this.id !== f || this.base !== base) return; // too late: another moment, or another language
           if (!u) {
             this.id = 'none';
             this.lost = f;

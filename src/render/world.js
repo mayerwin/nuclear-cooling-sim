@@ -13,7 +13,7 @@ import { Arrows } from './arrows.js';
 import { Shore } from './shore.js';
 import { Extras } from './extras.js';
 import { Falls } from './falls.js';
-import { GAPS, breaksOf } from './breaks.js';
+import { GAPS, breaksOf, walls } from './breaks.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -118,6 +118,7 @@ export class World {
             uGapB: { value: Array.from({ length: GAPS }, () => new THREE.Vector4()) },
             uCrack: { value: new THREE.Vector4() },
             uSoot: { value: 0 },
+            uCells: { value: 0 },
           },
           spin: {},
           dyn: {},
@@ -393,7 +394,7 @@ export class World {
     u.tops.set(s, R0, u.level);
     u.falls.flood(over, deep, s.hose || 0, R0[R.store].x);
     if (P) u.falls.set(s, R0[R.store].x);
-    u.power.set(s, dt);
+    u.power.set(s, dt, this.when - this.extras.u[u.sign < 0 ? 0 : 1].line);
     u.arrows.set(s, dt, this.shared.uPx.value * this.shared.uCam.value.z);
     for (const g of u.gates) {
       const w = g.open(s);
@@ -526,17 +527,12 @@ export class World {
       }
     }
     if (best) return best;
-    const c = this.D.CX,
-      a = Math.abs(u - c),
-      inn = unit === 'active' ? 19.6 : 18.6,
-      out = unit === 'active' ? 21.8 : 22.2;
-    if (
-      y > 0 && y < 37
-        ? a > inn && a < out
-        : y >= 37 && Math.hypot(a / out, (y - 37) / 15.4) < 1 && Math.hypot(a / inn, (y - 37) / 12.8) > 1
-    )
-      return { unit, pipe: 'containment', name: 'Reactor building' };
-    return null;
+    let odd = false;
+    this.shell ??= { active: walls(this.D, 'active'), passive: walls(this.D, 'passive') };
+    for (const L of this.shell[unit])
+      for (let i = 0, j = L.length - 1; i < L.length; j = i++)
+        if (L[i][1] > y !== L[j][1] > y && u < L[i][0] + ((L[j][0] - L[i][0]) * (y - L[i][1])) / (L[j][1] - L[i][1])) odd = !odd;
+    return odd ? { unit, pipe: 'containment', name: 'Reactor building' } : null;
   }
   frame(dt, snap, views, clock) {
     const real = Math.min(0.1, this.now ? (performance.now() - this.now) / 1000 : 0);

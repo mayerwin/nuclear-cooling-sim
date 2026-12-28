@@ -52,7 +52,7 @@ node tools/serve.mjs . 8099     static server; the tools expect 8099
 node tools/stamp.mjs            after any edit under src/ or assets/: writes the hash of every
                                 module and of the data into index.html (--check fails if stale)
 node tools/look.mjs "<query>" <outdir> '<steps>'     open the page, do things, save pictures
-node tools/check.mjs [paper] [start] [runs] [views] [phone] [films] [small] [hands] [words] [french]     THE GATE, a minute or two a part
+node tools/check.mjs [paper] [start] [runs] [views] [phone] [films] [small] [hands] [hammer] [words] [french]     THE GATE, a minute or two a part
 node tools/proof.mjs [name ...]     the pictures of the register, into docs/proof
 node tools/reqpage.mjs          rebuild docs/requirements.html
 node src/sim/test.mjs           the physics checks alone, 20 s
@@ -89,7 +89,8 @@ src/render/    world.js reads the model and sets everything drawn; surface.js so
                stage.js the camera's eye and the light on one thing
 src/view/      rig.js camera and views
 src/ui/        tape.js the chain, director.js where to look, things.js what things are, card.js pictures
-               and maps beside the story, panels.js words and sheets, labels.js, controls.js hands
+               and maps beside the story, panels.js words and sheets, labels.js, controls.js hands,
+               hammer.js what can be broken by hand, and where
 tools/world/   layout.py THE drawing, fields.py the flow, textures and light packing
 tools/blender/ the steel (kit, nuclear, shell, hall, coast), bake.py the light, fx_*.py the effects,
                stills.py the lamp and the button (assets/img)
