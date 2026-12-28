@@ -301,6 +301,7 @@ function frame(now) {
   }
   const talk = app.started && !body.classList.contains('cine');
   labels.t = player.t;
+  labels.off = player.off;
   labels.update(dt, rig, world, snap, talk);
   card.tick(snap, rig, Math.round((panels.pt || 0) + 6));
   if (talk) tape.update(dt, snap, player.off);

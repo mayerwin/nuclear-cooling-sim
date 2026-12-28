@@ -38,16 +38,16 @@ const engines = (s, kind) =>
   s.diesel
     ? ['running', 'ok']
     : now >= hurt[kind]
-      ? kind === 'passive'
+      ? alone(kind)
         ? ['wrecked, not needed']
         : ['wrecked', 'crit']
       : flood(s)
-        ? kind === 'passive'
+        ? alone(kind)
           ? ['not needed']
           : ['under water', 'crit']
         : s.fire > 0.1 && s.explosionT < 0
-          ? ['cables on fire', kind === 'passive' ? 'warn' : 'crit']
-          : kind === 'passive'
+          ? ['cables on fire', alone(kind) ? 'warn' : 'crit']
+          : alone(kind)
             ? ['not needed']
             : s.grid
               ? ['ready']
@@ -112,8 +112,11 @@ let burnt = {}, // when the batteries burnt, by station
   torn = 0, // when the passive station's pool pipe broke
   hurt = {}, // when the engines were wrecked, by station
   now = 0,
+  off = false, // is the passive safety switched off?
   drop = null; // the drop the tour follows
 export const follow = (d) => (drop = d);
+// the passive station needs neither engines nor batteries, unless its own safety is switched off
+const alone = (kind) => kind === 'passive' && !off;
 const pipe = (s) =>
   torn && now >= torn
     ? ['stopped: the pipe is broken', 'crit']
@@ -391,10 +394,10 @@ const L = [
     'Batteries',
     (s, kind) =>
       now >= burnt[kind]
-        ? kind === 'passive'
+        ? alone(kind)
           ? ['burnt, not needed']
           : ['burnt', 'crit']
-        : kind === 'passive' && s.battery <= 0.02
+        : alone(kind) && s.battery <= 0.02
           ? ['gone, not needed']
           : flood(s)
             ? kind === 'passive'
@@ -500,6 +503,7 @@ const over = (a, b) =>
 export class Labels {
   constructor(root, svg) {
     this.on = true;
+    this.off = false;
     this.list = [];
     this.clock = 0;
     this.root = root;
@@ -568,6 +572,7 @@ export class Labels {
   /** Reworded five times a second, placed every frame. */
   update(dt, rig, world, snap, ready) {
     now = this.t;
+    off = this.off;
     this.clock -= dt;
     // while the camera travels the words step aside
     ready = ready && rig.since > 0.75;

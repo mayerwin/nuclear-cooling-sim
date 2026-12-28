@@ -600,6 +600,19 @@
   "was": []
  },
  {
+  "id": "A14",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-27",
+  "req": "The passive station does not drive more people from their homes than the active one, unless the visitor breaks its building or its pool.",
+  "check": "The great wave with the passive safety off: both cores melt, the older building is blown open, the steel one stays closed. Its strength is the published one of an AP1000 (NUREG-1793, 19.2.6.4); every accident is tested.",
+  "proof": [
+   "verdict-off",
+   "off"
+  ],
+  "was": []
+ },
+ {
   "id": "E1",
   "area": "Guidance",
   "status": "DONE",

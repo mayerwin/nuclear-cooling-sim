@@ -1721,7 +1721,10 @@ function outflow(s, frac) {
   s.csAir -= cs;
   return cs;
 }
-const pBurst = (s) => (s.passive ? 0.85 : 0.95); // MPa, about twice what the buildings are designed for
+// MPa, where half of such buildings would fail. Older concrete ones: 95 to 150 psi above the air
+// outside (Surry, NUREG-1150 C.8). The passive one is the steel shell of an AP1000 when hot: 135 psi
+// (NUREG-1793, 19.2.6.4), so it outlasts one hydrogen burn, and without its film of water it fails late.
+const pBurst = (s) => (s.passive ? 1.03 : 0.95);
 function leaks(s, dt) {
   const mt = s.mA + s.mV + s.mH;
   s.leak = 0;

@@ -1073,8 +1073,8 @@ const T = {
   'stayed closed': 'restée étanche',
   'This time pumps were enough for both. Without power they would not have been.':
     'Cette fois, des pompes ont suffi aux deux. Sans courant, elles n’auraient pas suffi.',
-  'Take away the pool, the roof water and the air draught, and this station fails like any other.':
-    'Sans le bassin, l’eau du toit et le courant d’air, cette centrale tombe comme les autres.',
+  'Take away the pool, the roof water and the air draught, and this core melts like any other.':
+    'Sans le bassin, l’eau du toit et le courant d’air, ce cœur fond comme les autres.',
   'Passive is strong, not magic. Break the right thing, and it fails too.':
     'Le passif est solide, pas magique. Cassez la bonne pièce, et il tombe aussi.',
   'Next:': 'Suite :',

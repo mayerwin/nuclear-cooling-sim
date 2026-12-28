@@ -43,6 +43,9 @@ The gate passes in all parts. What is not DONE in the register:
 - The release figures are estimates set against Fukushima and Chernobyl; the maps at
   the end are drawn from them, not from a weather model. The Three Mile Island run is
   sensitive: a few minutes in the timing of the valve or the pumps change how much melts.
+- With the passive safety off, the steel building stays closed for the three days at about
+  0.7 MPa, near the limit of its code. The NRC (NUREG-1793, 19.1.2) expects that one would
+  have to let steam out of it after the first day; the model does not.
 - In the runaway reactor the active station stands in for a Soviet RBMK. Its fire
   after the explosion is told by the story (`Player.sample`), not worked out.
 - A run that the visitor changes (a broken pipe, passive safety off) has a film too,

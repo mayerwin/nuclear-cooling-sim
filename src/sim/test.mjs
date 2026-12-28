@@ -262,7 +262,21 @@ ok(
   'everything and a torn building: the passive plant loses too',
   V(torn, 'passive').outcome,
 );
-ok(V(off.blackout, 'passive').outcome === 'released', 'passive safety switched off: it melts in a blackout');
+ok(V(off.blackout, 'passive').tMelt !== null, 'passive safety switched off: it melts in a blackout');
+// The steel building is the stronger one: a hydrogen burn does not open it (NUREG-1793, 19.1), and
+// where it fails for want of water on the roof, it does so after the first day.
+for (const [id, r] of Object.entries(off)) {
+  const p = V(r, 'passive'),
+    split = r.events.find((e) => e.unit === 'passive' && e.id === 'ctmtFail');
+  ok(p.tExplosion === null, `${id}, passive off: no explosion opens the steel building`);
+  ok(!split || split.t > 24 * H, `${id}, passive off: the building holds for a day`, split?.t);
+}
+for (const [id, r] of [...Object.entries(runs), ...Object.entries(off)])
+  ok(
+    V(r, 'passive').evacuated <= V(r, 'active').evacuated,
+    `${id}${r.disablePassive ? ', passive off' : ''}: no more people leave than around the older station`,
+    V(r, 'passive').evacuated,
+  );
 ok(V(off.blackout, 'passive').tMelt <= V(runs.blackout, 'active').tMelt, 'and no later than the active plant');
 
 // ---- 5. pipes broken from a normal day ------------------------------------------------------

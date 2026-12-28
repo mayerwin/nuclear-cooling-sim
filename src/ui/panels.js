@@ -612,7 +612,7 @@ export class Panels {
     const lesson = p.off
       ? v.passive.outcome === 'safe'
         ? 'This time pumps were enough for both. Without power they would not have been.'
-        : 'Take away the pool, the roof water and the air draught, and this station fails like any other.'
+        : 'Take away the pool, the roof water and the air draught, and this core melts like any other.'
       : p.breaks.length && v.passive.outcome !== 'safe'
         ? 'Passive is strong, not magic. Break the right thing, and it fails too.'
         : p.sc.lesson;
