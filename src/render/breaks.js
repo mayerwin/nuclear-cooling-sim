@@ -10,7 +10,7 @@ export const BREAKS = {
   feed: [45.4, 11.5, 0.5, 'wet', 'feed'],
   sea: [22.2, 0.9, 0.7, 'wet', 'intake'],
   pool: [80.6, 22.2, 0.6, 'wet', 'poolup'],
-  drain: [83.7, 14.6, 0.5, 'wet', 'drain'],
+  drain: [83.7, 19.2, 0.5, 'wet', 'drain'], // between the pool and the shut valve: below it nothing would run out
   inject: [82.4, 3.4, 0.5, 'wet', 'inject'],
   containment: [86.6, 43.4, 2.6, 'air'],
   crack: [81.8, 23.75, 0.42, 'crack'],

@@ -61,15 +61,19 @@ export class Pass {
 }
 
 const FIELD = /* glsl */ `
-uniform sampler2D tA, tB, tM, tR; uniform vec4 uR0[${NR}]; uniform vec4 uR1[${NR}]; uniform vec4 uQ; uniform vec4 uScale; uniform vec4 uWin; // u0,y0,w,h
+uniform sampler2D tA, tB, tM, tR; uniform vec4 uR0[${NR}]; uniform vec4 uR1[${NR}]; uniform vec4 uQ; uniform vec4 uScale; uniform vec4 uWin; uniform float uFork; // u0,y0,w,h
 int region(vec2 f) { return int(texture(tR, f).r * 255. + .5); }
+// how far along its way the water is: read between the cells of its own region only, or a line stands where two meet
+float warm(vec2 f, int r) { ivec2 n = textureSize(tM, 0); vec2 q = f * vec2(n) - .5, w = fract(q); float a = 0., b = 0.;
+  for (int i = 0; i < 4; i++) { ivec2 e = ivec2(i & 1, i >> 1), c = clamp(ivec2(floor(q)) + e, ivec2(0), n - 1); float k = (e.x > 0 ? w.x : 1. - w.x) * (e.y > 0 ? w.y : 1. - w.y); if (int(texelFetch(tR, c, 0).r * 255. + .5) == r) { a += k * texelFetch(tM, c, 0).b; b += k; } }
+  return b > 0. ? a / b : texture(tM, f).b; }
 // how high the water stands in region r at x: sea water inside a pipe is not at the level of the sea
 // (the pipes start in the quay wall, well below it)
 bool inlet(int r, vec2 p) { return r == 5 && p.x < (p.y > -5.8 ? 14. : 12.65); }
 float level(int r, vec2 p) { return r == 5 && !inlet(r, p) ? uR1[5].z : uR0[r].x; }
 vec2 dec(vec2 a) { return a * abs(a); }
 // metres a second on the cut at field coordinate f
-vec2 velocity(vec2 f, int r) { vec4 a = texture(tA, f), b = texture(tB, f); vec2 v = dec(a.xy) * uScale.x * uR1[r].y;
+vec2 velocity(vec2 f, int r) { vec4 a = texture(tA, f), b = texture(tB, f); vec2 v = dec(a.xy) * uScale.x * uR1[r].y; if (r == 3) v *= mix(uR1[3].z, 1., smoothstep(uFork - .6, uFork + .6, uWin.x + f.x * uWin.z)); // past the pipe over the roof only what does not leave by it
   v += dec(a.zw) * uScale.y * uQ.x + dec(b.xy) * uScale.z * uQ.y + dec(b.zw) * uScale.w * (r == 6 ? uQ.w : uQ.z); return v; }
 float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float no(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -113,7 +117,8 @@ void main() {
   vec2 p = vec2(vP.x * uMirror, vP.y), f = (p - uWin.xy) / uWin.zw; if (f.x < 0. || f.x > 1. || f.y < 0. || f.y > 1.) discard;
   int r = region(f);
   if (uHeat.y > 0. && uHeat.z > .001) { // the melt: a hole through the vessel's floor, a stream, a pool that spreads on the concrete
-    float x = p.x - uCore.x, top = -4. + 1.5 * sqrt(uHeat.z) * (1. + .10 * no(vec2(p.x * 1.3, uTime * .2))); bool pool = p.y > -4. && p.y < top && abs(x) < 3.0, hole; float wide = mix(.10, .34 + .42 * uHeat.z + .22 * (no(vec2(p.y * 2.3, x > 0. ? 2. : 9.)) - .4), smoothstep(.66, 1.12, p.y)); hole = p.y < 1.9 && p.y > .66 && abs(x) < wide; bool drip = uHeat.z < .93 && p.y < 1. && p.y > top && abs(x + .1 * sin(p.y * 1.7 + uTime * 3.)) < .10 + .13 * no(vec2(uTime * .7, p.y * .9 + uTime * 5.));
+    // uHeat.y: 0 to 1 while it breaks through. First the stream falls, then the pool grows from nothing
+    float x = p.x - uCore.x, tip = mix(1.9, -4.2, pow(clamp(uHeat.y / .45, 0., 1.), 1.7)), top = -4. + 1.5 * sqrt(uHeat.z * smoothstep(.38, 1., uHeat.y)) * (1. + .10 * no(vec2(p.x * 1.3, uTime * .2))); bool pool = p.y > -4. && p.y < top && abs(x) < 3.0, hole; float wide = mix(.10, .34 + .42 * uHeat.z + .22 * (no(vec2(p.y * 2.3, x > 0. ? 2. : 9.)) - .4), smoothstep(.66, 1.12, p.y)); hole = p.y < 1.9 && p.y > max(.66, tip) && abs(x) < wide; bool drip = uHeat.z < .93 && p.y < 1. && p.y > max(top, tip) && abs(x + .1 * sin(p.y * 1.7 + uTime * 3.)) < .10 + .13 * no(vec2(uTime * .7, p.y * .9 + uTime * 5.));
     if (pool || hole || drip) { vec2 q = p * 1.5; float cr = no(q + uTime * .10) * .6 + no(q * 2.7 - uTime * .13) * .4, h = pool ? smoothstep(.30, .66, cr + .35 * smoothstep(-4., top, p.y) - .12) : .9; if (!pool) h = .35 + .45 * no(vec2(x * 7., p.y * 1.6 + uTime * 2.2)) + .20 * no(vec2(x * 15., p.y * 4. + uTime * 4.)); if (hole && !pool) h *= 1. - .75 * smoothstep(.45, 1., abs(x) / wide); vec3 L = mix(vec3(.34, .030, .004), vec3(3.2, .98, .10), h) * (pool ? 1. : 1.1); L += vec3(2.6, .9, .1) * (pool ? smoothstep(.16, .0, top - p.y) : 0.); o = vec4(L, 1.); return; } }
   if (r == 0 || (r != 7 && r != 8 && rip() < 0.)) discard; if (uBlown > 1.5 && (r == 1 || r == 24) && p.y > 17.1) discard; vec4 M = texture(tM, f); float d = (M.g * 255. - 128.) / 63.5; if (d < -.055) discard;
   vec2 uv = gl_FragCoord.xy / uRes; float zs = texture(tDepth, uv).r; if (zs < gl_FragCoord.z - 1e-6) discard;
@@ -130,8 +135,9 @@ void main() {
   float edge = smoothstep(-.055, .02 + px, d);
   if (wet) {
     vec2 off = g * vec2(uMirror, 1.) * (.10 + .12 * min(sp / 5., 1.)) / (px * .7071 * uRes); float z2 = texture(tDepth, uv + off).r; if (z2 < gl_FragCoord.z) { off = vec2(0); z2 = zs; }
-    vec3 bg = texture(tScene, uv + off).rgb; float Lz = clamp(-world(uv, z2).z, r == 9 || r == 6 ? 5. : 0., open_ ? 60. : 9.) / max(-W.z, .35);
-    float gT = texture(tM, f + vec2(g.y, g.x) * .9 / uWin.zw).b; float T = mix(uR0[r].y, uR0[r].z, gT) + (D2.g - .5) * .05 * (.3 + abs(uR0[r].z - uR0[r].y));
+    vec3 bg = texture(tScene, uv + off).rgb; float zb = -world(uv, z2).z; bool coil = r == 6 && uFilm.z > .5 && zb < 4.2 && p.x > 84. && p.x < 87.75 && p.y > 23.4 && p.y < 31.2; // the tubes in the pool are seen, however deep it looks
+    float Lz = clamp(zb, (r == 9 || r == 6) && !coil ? 5. : 0., open_ ? 60. : 9.) / max(-W.z, .35);
+    float gT = texture(tM, f + vec2(g.y, g.x) * .9 / uWin.zw).b, g0 = warm(f, r); gT = mix(gT, g0, smoothstep(.05, .16, abs(gT - g0))); /* not what is behind the wall */ float T = mix(uR0[r].y, uR0[r].z, gT) + (D2.g - .5) * .05 * (.3 + abs(uR0[r].z - uR0[r].y));
     T = mix(uR0[r].y, T, mid); vec3 c = pal(T); if (r == 10 || r == 22) c = mix(c, vec3(.10, .115, .10), .75); if (open_) c = mix(c, vec3(.006, .15, .215), .7); float k = open_ ? .11 : r == 4 ? .20 : .26; vec3 sig = k * (1.35 - normalize(c + .02)) * 1.25; vec3 tr = exp(-sig * Lz);
     float dep = lev > 90. ? 1. : clamp(under, 0., 30.); vec3 li = amb * (open_ ? exp(-dep * vec3(.16, .075, .05)) * 1.25 : vec3(1.)); 
     float str = (D.r - .5) * .9 + (D1.r - .5) * .7 + (D2.g - .5) * .5; float br = 1. + str * (.62 + .75 * min(sp / 6., 1.));
@@ -219,6 +225,7 @@ export class Fluid {
       uQ: { value: this.Q },
       uScale: { value: new THREE.Vector4(f.scale.A0, f.scale.A2, f.scale.B0, f.scale.B2) },
       uWin: { value: new THREE.Vector4(f.u0, f.y0, f.w * f.cell, f.h * f.cell) },
+      uFork: { value: f.fork },
       uTime: shared.uTime,
     });
     this.dt = { value: 0 };

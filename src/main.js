@@ -279,6 +279,8 @@ function frame(now) {
       aim();
     }
   }
+  // first the words, then their place, then the captions that keep clear of them: all in the same picture
+  panels.tick(dt);
   panels.pads(rig);
   // the one drop of water that the tour goes round with
   const c = player.chapters[player.ci],
@@ -313,7 +315,6 @@ function frame(now) {
   hammer.draw();
   card.tick(snap, rig, Math.round((panels.pt || 0) + 6));
   if (talk) tape.update(dt, snap, player.off);
-  panels.tick(dt);
   const only = app.auto && rig.focus !== 'both' ? rig.focus[0] : '';
   if (body.dataset.only !== only) body.dataset.only = only;
   sound.update(dt, {

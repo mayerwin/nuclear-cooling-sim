@@ -93,7 +93,7 @@ export function source(s, passive, off) {
     const snapped = s.poolCrack && s.valvePool < 0.02 && s.valveDrain < 0.02 && s.qPool < 0.004 && !s.grid;
     if (/^Using up/.test(s.status) || snapped) return ['boiler water only', 'warn'];
     if (s.valveDrain > 0.5) return [s.pool > 0.08 ? 'pool falls in' : 'rain falls back in', 'ok'];
-    if (s.qPool > 0.015 || s.qDrain > 0.02 || (!s.grid && !s.diesel)) return ['at work', 'ok'];
+    if (s.qPool > 0.015 || s.qDrain > 0.02 || s.qPress > 0.02 || (!s.grid && !s.diesel)) return ['at work', 'ok'];
   }
   if (/^Living on/.test(s.status)) return ['one steam pump', 'warn'];
   if (/spare water/.test(s.status) && s.nPrimary < 0.05) return ['small ones only', 'warn'];
@@ -118,9 +118,10 @@ export function sink(s, passive, off) {
     if (s.qPool > 0.015)
       return s.poolBoil > 0.08 ? ['the outside air', 'ok', ['rain', 'film', 'air']] : ['the pool', 'ok', ['pool']];
   }
-  // steam let out in puffs is still a way out, so this goes by the status and not by the flow of the moment
-  if (s.sgLevel > 0.02 && /^(Living|Boil|Running on|Nothing|Using up)/.test(s.status))
-    return ['the sky, as steam', 'warn', ['feed']];
+  // steam let out in puffs is still a way out, so this goes by the status and not by the flow of the moment;
+  // as long as sea water is pumped through the condenser, the steam ends there
+  if (s.sgLevel > 0.02 && (s.qSky > 0.05 || /^(Shutting|Living|Boil|Running on|Nothing|Using up)/.test(s.status)))
+    return s.nSea > 0.2 && s.ac ? ['the sea', 'ok', ['steam', 'sea']] : ['the sky, as steam', 'warn', ['feed']];
   const [, tone] = source(s, passive, off);
   if (own && tone === 'ok' && !s.grid && !s.diesel)
     return s.qFilm > 0.02 ? ['the outside air', 'ok', ['rain', 'film', 'air']] : ['the pool', 'ok', ['pool']];

@@ -237,8 +237,13 @@ export class Core {
     this.heap.frustumCulled = false;
     this.heap.position.copy(this.mesh.position);
     scene.add(this.heap);
-    // the control rods: dark absorber on a bright shaft, one cluster under each drive
-    const parts = [];
+    // the control rods: dark absorber on a bright shaft, one cluster under each drive. What stands in the fuel melts
+    // down with it, the shafts stay: they hang from the drives (hang 1)
+    const parts = [],
+      part = (g, hang) =>
+        parts.push(
+          g.setAttribute('hang', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(hang), 1)),
+        );
     for (const [i, j] of [
       [-2, 0],
       [-1, 0],
@@ -259,23 +264,23 @@ export class Core {
       ]) {
         const b = new THREE.CylinderGeometry(0.06, 0.06, 6.6, 8);
         b.translate(x + dx, 3.3, z + dz);
-        parts.push(b);
+        part(b, 0);
       }
       // the first row runs in the tubes that are cut open, so its shafts stand close to the cut
       const zs = j ? z : -0.1,
         s = new THREE.CylinderGeometry(0.07, 0.07, 9.4, 8);
       s.translate(x, 11.2, zs);
-      parts.push(s);
+      part(s, 1);
       const h = new THREE.BoxGeometry(0.62, 0.16, 0.42 + zs - z);
       h.translate(x, 6.6, (z + zs) / 2);
-      parts.push(h);
+      part(h, 0);
     }
     this.rods = new THREE.Mesh(
       mergeGeometries(parts),
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader:
-          'out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
+          'uniform float uMelt; in float hang; out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position.x, position.y * mix(1. - .96 * clamp(uMelt * 1.55, 0., 1.), 1., hang), position.z, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader:
           'precision highp float; uniform vec3 uAmb; in vec3 vP, vN; out vec4 o; void main() { vec3 V = normalize(cameraPosition - vP); float n = max(dot(normalize(vN), V), 0.); o = vec4(vec3(.50, .54, .60) * uAmb * (.25 + .75 * n) + uAmb * .25 * pow(n, 24.), 1.); }',
         uniforms: this.u,
@@ -297,6 +302,6 @@ export class Core {
     this.pos += (s.rods - this.pos) * (this.now ? 1 : Math.min(1, dt * 5));
     this.now = false;
     this.rods.position.y = this.c.y0 + 0.2 + (1 - this.pos) * 6.7;
-    this.rods.visible = s.melt < 0.5;
+    this.rods.visible = true; // the world hides them while the station rises, and when the lid is blown off
   }
 }

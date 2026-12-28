@@ -448,10 +448,10 @@ def build(kind, png=None):
     a8, b8 = enc(A, 'A'), enc(B, 'B')
     g = spread(g, region > 0, 6)
     # a region id must not be filtered; the walls take their nearest neighbour's
-    rr = region.copy()
-    for _ in range(6):
-        dl = cv2.dilate(rr, np.ones((3, 3), np.uint8))
-        rr = np.where(rr == 0, dl, rr)
+    far, near = cv2.distanceTransformWithLabels((region == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    own = np.zeros(near.max() + 1, region.dtype)
+    own[near[region > 0]] = region[region > 0]
+    rr = np.where((region == 0) & (far <= 6), own[near], region)
     m8 = (
         np.stack([rr, np.clip(128 + dist * 63.5, 0, 255), np.clip(g, 0, 1) * 255, np.where(region > 0, 255, 0)], -1)
         .round()

@@ -58,8 +58,9 @@ export function circuits(D, kind) {
       [74.5, 13.2],
       [76, 14.2],
       ...P.poolup,
-      [85.2, 29.8],
-      [86.9, 28.6],
+      [86.1, 29.6],
+      [86.7, 29.35],
+      [86.95, 28.7],
       ...P.pooldown,
       [77.6, 6.2],
       [76.4, 3],
@@ -159,11 +160,12 @@ const FLOW = {
   fill: (s) => [s.hose || 0, 3],
   vent: (s) => [s.qSky * 30, 5],
   loop: (s) => [s.qPrimary, 2.2 + 5 * s.qPrimary],
-  steam: (s) => [s.qSteam * 1.5, 3 + 7 * s.qSteam],
-  feed: (s) => [s.qFeed * 2, 1.5 + 5 * s.qFeed],
+  steam: (s) => [s.qSteam * 1.5, 3 + 7 * s.qSteam, Math.max(0, s.qSteam - s.qSky) * 1.5],
+  feed: (s) => [own(s) ? 0 : s.qFeed * 2, 1.5 + 5 * s.qFeed],
   sea: (s) => [s.qSea, 1.5 + 5 * s.qSea],
-  pool: (s) => [s.qPool * 5, 2.6 + 2 * s.qPool],
-  drain: (s) => [s.qDrain * 3, 2.4],
+  // no marks before the plate has left the pipe
+  pool: (s) => [s.qPool * 5 * clamp(s.valvePool * 2.5 - 1), 2.6 + 2 * s.qPool],
+  drain: (s) => [s.qDrain * 3 * clamp(s.valveDrain * 2.5 - 1), 2.4],
   inject: (s) => [s.tank < 0.09 ? 0 : Math.max(s.qInject * 3, s.nInject * 0.5), 3],
   film1: (s) => [s.qFilm * 4, 3.4],
   film2: (s) => [s.qFilm * 4, 3.4],
@@ -178,6 +180,12 @@ const FLOW = {
 const KIND = { air: 1, steam: 2, vent: 2, pumpsteam: 2, rain: 3, film: 3 },
   DEEP = { pumpsteam: -2.6, pumpwater: -5.9, pumpout: -2.6 },
   WIDE = { air: 2.4, rain: 1.5, film: 1.5 };
+// a circuit with a branch: how far along it part of what flows turns off (the third number of its flow is what goes on)
+const branch = (id, D, pts, L) => {
+  if (id !== 'steam') return 0;
+  const i = pts.findIndex((q, k) => k && q[0] < D.VENT);
+  return L[i - 1] + ((pts[i - 1][0] - D.VENT) / (pts[i - 1][0] - pts[i][0])) * (L[i] - L[i - 1]);
+};
 
 export class Arrows {
   constructor(unit, shared, scene, D) {
@@ -196,6 +204,8 @@ export class Arrows {
         len: L[L.length - 1],
         x: 0,
         a: 0,
+        fork: branch(id, D, pts, L),
+        b: 0, // like a, past the fork
         flow: FLOW[name],
         kind: KIND[id] || 0,
         z: DEEP[id] || 0.14,
@@ -243,11 +253,13 @@ export class Arrows {
       some = this.hi.size > 0,
       odd = clamp((0.115 - mpp) / 0.03);
     for (const c of this.list) {
-      const [q, v] = c.flow(s),
+      const [q, v, on = q] = c.flow(s),
         hi = this.hi.has(c.id) || (/^pump/.test(c.id) && this.hi.has('pump')) || (c.id === 'floor' && this.hi.has('inject')),
         G = c.gap,
-        want = this.on ? clamp(q * 3) * (hi ? 1 : some ? 0.2 : 0.42) : 0;
-      c.a += (want - c.a) * (this.now ? 1 : 1 - Math.exp(-dt * 3));
+        full = this.on ? (hi ? 1 : some ? 0.2 : 0.42) : 0,
+        ease = this.now ? 1 : 1 - Math.exp(-dt * 3);
+      c.a += (clamp(q * 3) * full - c.a) * ease;
+      c.b += (clamp(on * 3) * full - c.b) * ease;
       if (c.a < 0.02) continue;
       c.x = (c.x + v * dt) % (2 * G);
       let i = 0;
@@ -264,7 +276,7 @@ export class Arrows {
         at[k + 1] = a[1] + (b[1] - a[1]) * t;
         at[k + 2] = ((b[0] - a[0]) / l) * this.sign;
         at[k + 3] = (b[1] - a[1]) / l;
-        al[n * 3] = c.a * w * clamp(d / 1.5) * clamp((c.len - d) / 1.5);
+        al[n * 3] = (c.fork && d > c.fork ? c.b : c.a) * w * clamp(d / 1.5) * clamp((c.len - d) / 1.5);
         al[n * 3 + 1] = c.z;
         al[n * 3 + 2] = c.kind;
         n++;

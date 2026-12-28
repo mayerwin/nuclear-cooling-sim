@@ -2124,7 +2124,7 @@ export function readout(s, o) {
   o.qFeed = s.fFeed / FEED0;
   o.qSea = s.nSea * (s.seaOk ? 1 : 0);
   o.qPool = s.qPool || 0;
-  o.qDrain = clamp((s.fDrain + s.fCmt * 0.3) / DRAIN0, 0, 1.5);
+  o.qDrain = clamp(s.fDrain / DRAIN0, 0, 1.5);
   o.qInject = s.fInject / INJ0;
   o.qRelief = clamp(s.seeRelief / RELIEF0, 0, 1.5);
   const B = s.broken;

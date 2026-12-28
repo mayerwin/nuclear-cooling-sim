@@ -342,6 +342,7 @@ export class Panels {
               : '1 second = ' + pace(v);
       if (say !== this.say) {
         this.el.fast.textContent = tr((this.say = say));
+        this.pn = 0; // this line comes and goes, and moves the title
         this.el.fast.classList.toggle('ff', !re && v > 420);
         this.el.fast.classList.toggle('re', re);
         this.paced = re ? 0 : 1;

@@ -4,6 +4,11 @@ import * as THREE from 'three';
 import { LIGHT } from './surface.js';
 import { PAL } from './fluid.js';
 
+/** How much steam hangs over the shell: none over a dry one, and none while it is still as cool as the hall. */
+export const mist = (s) => {
+  const warm = Math.min(1, Math.max(0, (s.tShell - 41) / 15));
+  return s.qFilm < 0.005 ? 0 : Math.min(1, Math.max(0, s.qFilm * 1.3 + (s.qAir - 0.25) * 0.35)) * warm * warm * (3 - 2 * warm);
+};
 const NOISE = `float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float no(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 `;
@@ -99,7 +104,7 @@ export class Falls {
     this.leak.m.visible = s.poolCrack > 0 && s.qCrack > 0.02;
     this.leak.u.uAmt.value = Math.min(1, 0.35 + s.qCrack);
     this.leak.u.uFrom.value.z = -4 + s.sump;
-    const a = s.qFilm < 0.005 ? 0 : Math.min(1, Math.max(0, s.qFilm * 1.3 + (s.qAir - 0.25) * 0.35)); // a dry shell makes no steam
+    const a = mist(s);
     for (const m of this.steam.m) m.visible = a > 0.02;
     this.steam.u.uAmt.value = a;
   }

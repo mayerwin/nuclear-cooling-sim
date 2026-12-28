@@ -18,7 +18,7 @@ from mathutils import Quaternion, Vector
 SPRING = 37.0
 INNER = np.array([19.6, 13.0, 19.6])
 OUTER = np.array([21.6, 15.0, 21.6])
-FPS, FRAMES, FREE = 30, 190, 10
+FPS, FRAMES, FREE = 30, 240, 10
 AXIS = 71.0                             # the station's own u is AXIS - x: the active one is the mirror image
 SEG, ROWS = 0.48, 4                     # crack resolution along an edge (m), rows through the thickness
 FLAG = dict(outer=0, broken=1, inner=2, section=3)
@@ -307,7 +307,31 @@ def site(ground):
     block(74, 88, 0, 6.4, 39, 48)
     block(19.6, 37, 0, 4.4, 24.4, 28.4)                                      # transformers
     drum(LAY['CORE']['u'], 4.75, 1.0, 21.4)                                  # inside: reactor, boiler, the two tanks
-    drum(LAY['SGU'], 4.6, 12, 36)
+    boiler = LAY['SGU']
+    drum(boiler, 4.6, 12, 32.8)
+
+    def hull(rings):
+        """Rings of points (u, y, d), one convex body: what is round on top lets a piece slide off."""
+        v = [(AXIS - u, d, y) for ring in rings for u, y, d in ring]
+        k = len(rings[0])
+        t = [(i, (i + 1) % k, k + i) for i in range(k)]
+        n[0] += 1
+        body(add_mesh('hull%d' % n[0], v, t), 'PASSIVE', 'CONVEX_HULL', **ground)
+
+    turn = np.arange(20) / 20 * math.tau
+    lying = lambda u, y, r: [(u, y + r * math.sin(q), r * math.cos(q)) for q in turn]
+    level_ring = lambda u, y, r: [(u + r * math.cos(q), y, r * math.sin(q)) for q in turn]
+    hull([level_ring(boiler, y, r) for y, r in ((32.7, 4.6), (34.0, 4.1), (35.1, 2.6), (35.75, 0.6))])
+    # the pipes as they are drawn: a piece of the roof once came to rest inside the steam pipe over the boiler
+    for q in LAY['active']['pipes']:
+        r = q['r'] + q['t'] + 0.05
+        for (u0, y0), (u1, y1) in zip(q['pts'], q['pts'][1:]):
+            if min(u0, u1) < 50 or max(u0, u1) > 92:
+                continue
+            if y0 == y1:
+                hull([lying(u, y0, r) for u in sorted((u0, u1))])
+            else:
+                drum(u0, r, min(y0, y1), max(y0, y1))
     k = LAY['PRESS']['active']
     drum(k['u'], 2.4, k['y0'] - 0.3, k['y1'] + 0.3)
     k = LAY['TANK']
@@ -447,6 +471,9 @@ P, Q, launch, start = simulate(shards, centre, volume, stays, push)
 hit = np.diff(P[..., 1], 2, axis=0) * FPS * FPS > 25                # the frame each shard first strikes something low
 low = P[1:-1, :, 1] < 34                                             # below the standing ring: ground, roof or sea bed
 low &= np.arange(1, FRAMES - 1)[:, None] > start + FREE + 4
+# Inside, a piece may strike the boiler or the crane on its way down: it has landed when it falls no further.
+fall = P[1:-1, :, 1] - np.minimum.accumulate(P[::-1, :, 1], axis=0)[::-1][1:-1]
+low &= (fall < 1.5) | (np.hypot(P[-1, :, 0], P[-1, :, 2]) > 21.6)
 landed = np.where((hit & low).any(0), (hit & low).argmax(0) + 2, FRAMES)
 P, Q, launch, start = simulate(shards, centre, volume, stays, push, FRAMES, landed)
 

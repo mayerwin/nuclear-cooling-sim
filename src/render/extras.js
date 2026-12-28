@@ -239,9 +239,15 @@ export class Extras {
   /** Where the drop is after x seconds: once round in LAP seconds, on the circuit that is named. */
   where(name, x, lap) {
     const c = this.w.units[1].arrows.list.find((q) => q.name === name),
-      d = (((x / lap) % 1) + 1) % 1,
-      s = d * c.len;
+      [a, z] = [c.pts[0], c.pts.at(-1)],
+      len = c.len + (name === 'pool' ? Math.hypot(a[0] - z[0], a[1] - z[1]) : 0),
+      s = ((((x / lap) * c.len) % len) + len) % len,
+      d = s / len;
     let i = 0;
+    if (s > c.len) {
+      const t = (s - c.len) / (len - c.len);
+      return [z[0] + (a[0] - z[0]) * t, z[1] + (a[1] - z[1]) * t, d, c.pts.length - 1];
+    }
     while (i < c.L.length - 2 && c.L[i + 1] < s) i++;
     const t = (s - c.L[i]) / (c.L[i + 1] - c.L[i] || 1);
     return [c.pts[i][0] + (c.pts[i + 1][0] - c.pts[i][0]) * t, c.pts[i][1] + (c.pts[i + 1][1] - c.pts[i][1]) * t, d, i];
@@ -283,7 +289,7 @@ export class Extras {
       const up = x < 84 && y > 13 && d < 0.5,
         pool = y > 22 && x >= 81;
       t = pool
-        ? hot + (cool - hot) * clamp((x - 81.5) / 5.5)
+        ? hot + (cool - hot) * THREE.MathUtils.smoothstep(x - 85 + 29.6 - y, 0, 7.9) // like the tubes it is in
         : up
           ? hot
           : y < 14 && x < 77.6

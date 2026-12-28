@@ -47,6 +47,7 @@ export class World {
     this.flash = 0;
     this.reveal = 1;
     this.fill = 1;
+    this.calm = false; // a film may want lamps that go out without a flicker
     this.shake = 0;
     this.jolt = 0;
     this.anim = [];
@@ -191,6 +192,7 @@ export class World {
       st.glass.add(unit.wet);
       unit.room = new THREE.Box3(V(sign > 0 ? 0 : -98, -20, -24), V(sign > 0 ? 98 : 0, 62, 1));
       unit.seen = true;
+      rest[i * 2 + 1].fork = D.VENT;
       unit.fluid = new Fluid(st.r, rest[i * 2 + 1], unit, sh, this.q.fluid);
       unit.wet.add(unit.fluid.mesh, unit.fluid.points);
       unit.boiler = new TubeBank(banks.boiler(), this.shared, unit.light, unit.inside, sign);
@@ -275,9 +277,9 @@ export class World {
     // ---- light: the mains, or the red emergency lamps on the battery, or nothing ----
     const on = s.ac ? 1 : 0,
       em = !s.ac && s.dc ? 1 : 0;
-    u.lamp = mix(u.lamp ?? on, on, 1 - Math.exp(-dt * (on ? 1.5 : 5)));
+    u.lamp = mix(u.lamp ?? on, on, 1 - Math.exp(-dt * (on ? 1.5 : this.calm ? 2 : 5)));
     u.em = mix(u.em ?? em, em, 1 - Math.exp(-dt * 1.2));
-    const fl = u.lamp > 0.02 && u.lamp < 0.95 ? 0.6 + 0.4 * Math.sin(this.time * 47) * Math.sin(this.time * 31) : 1,
+    const fl = !this.calm && u.lamp > 0.02 && u.lamp < 0.95 ? 0.6 + 0.4 * Math.sin(this.time * 47) * Math.sin(this.time * 31) : 1,
       k = 1.15;
     const l = u.light;
     l.uLamp.value.set(
@@ -285,8 +287,10 @@ export class World {
       LAMP[1] * u.lamp * fl * k + u.em * 0.175,
       LAMP[2] * u.lamp * fl * k + u.em * 0.065,
     );
+    // the melt breaks through the vessel in a second or two, not between two pictures
+    u.lv.pour = !s.breach ? 0 : u.lv.pour === undefined ? 1 : Math.min(1, u.lv.pour + dt / 1.8);
     const open = s.explosionT >= 0,
-      mol = Math.max(s.corium, open ? s.fire * 0.8 : 0) * (0.8 + 0.2 * Math.sin(this.time * 3.1));
+      mol = Math.max(s.corium * u.lv.pour, open ? s.fire * 0.8 : 0) * (0.8 + 0.2 * Math.sin(this.time * 3.1));
     l.uGlow.value.set(3.2 * mol, 0.95 * mol, 0.2 * mol);
     const fi = (open ? 0 : s.fire) * (0.7 + 0.3 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3));
     l.uFire.value.set(1.9 * fi, 0.66 * fi, 0.14 * fi);
@@ -304,8 +308,9 @@ export class World {
         ss(0.004, 0.02, s.qPrimary) * ss(0.4, 0.15, s.qPrimary) * clamp(s.sgLevel * 3, 0, 1),
       ),
       sp = Math.max(clamp((s.tHot - s.tCold) / 34, 0, 1) * 0.4 + 0.02, 0.17 * drift),
-      lo = clamp(ce - sp, 0, 1),
-      hi = clamp(ce + sp * 0.82, 0, 1);
+      // and near the boiling point under full pressure (350 degrees) all of it is hot, whether its ends differ or not
+      lo = clamp(Math.max(ce - sp, 0.8 * ss(308, 348, s.tCold)), 0, 1),
+      hi = clamp(Math.max(ce + sp * 0.82, 0.8 * ss(308, 348, s.tHot)), 0, 1);
     const lev = 1.5 + s.level * 19.5;
     u.level = lev;
     set(
@@ -323,8 +328,11 @@ export class World {
     set(R.feed, ease('feed', cut('feed', 10.8, 40)), 0.15, 0.6, 0, 0.1, 6.5 * s.qFeed);
     // over the roof with it, when no sea water turns it back to water
     set(R.vent, -99, 0.5, 0.6, 0, s.qSky > 0.0005 ? 0.35 + 0.5 * clamp(s.qSky * 20, 0, 1) : 0.1, 9 * clamp(s.qSky * 30, 0, 1));
+    // what leaves over the roof does not go on to the turbine and the condenser
+    const onward = Math.max(0, s.qSteam - s.qSky);
     set(R.steam, -99, 0.5, 0.7, 0, 0.16 + 0.62 * clamp(s.qSteam, 0, 1), 34 * s.qSteam);
-    set(R.condenser, 2.6, 0.14, 0.3, 0, 0.05 + 0.42 * clamp(s.qSteam, 0, 1), 9 * s.qSteam);
+    R1[R.steam].z = onward / Math.max(1e-6, s.qSteam);
+    set(R.condenser, 2.6, 0.14, 0.3, 0, 0.05 + 0.42 * clamp(onward, 0, 1), 9 * onward);
     set(R.sea, -5, 0.1, 0.44, 0, 0, 10 * s.qSea);
     R1[R.sea].z = ease('sea', cut('sea', -5, 40));
     // one scale for all water: the pool boils at 100 degrees, which is still cool beside a reactor
@@ -338,7 +346,16 @@ export class World {
     if (P) {
       set(R.poolup, loop, hi, mix(st, hi - 0.03, go), 0, 0, 0);
       set(R.pooldown, ease('down', cut('pool', 12.9, s.level > 0.6 ? 40 : lev)), lo, mix(st, st * 0.6 + lo * 0.4, go), 0, 0, 0);
-      set(R.drain, ease('drain', s.pool > 0.02 ? 40 : lev), lo, st, 0, 0, 0);
+      // torn above its valve: when the pool is empty, what stands on the shut valve stays there
+      set(
+        R.drain,
+        ease('drain', s.pool > 0.02 ? 40 : cut('drain', 18.7, 40) < 40 && s.valveDrain < 0.02 ? 18.7 : lev),
+        lo,
+        st,
+        0,
+        0,
+        0,
+      );
     } else set(R.inject, ease('inject', cut('inject', 2.6, s.tank > 0.03 || s.nInject > 0.05 ? 40 : lev)), lo, st, 0, 0, 0);
     set(R.rod, s.level > 0.985 ? 99 : lev, hi, hi, 0, 0.3, 0);
     if (!P) set(R.ctvent, -99, 0.4, 0.4, 0, s.qVent > 0.005 ? 0.75 : 0, 7 * clamp(s.qVent * 1.5, 0, 1));
@@ -377,7 +394,7 @@ export class World {
     // it runs in through the gate and over the floor of the hall, as long as there is room below
     const over = 1.05 * ss(0, 0.02, F) * (1 - ss(0.8, 1, F));
     set(R.hall, over > 0.03 ? over : -99, 0.2, 0.2, 0, 0, 0);
-    l.uFilm.value.set(P ? clamp(s.qFilm, 0, 1) : 0, P ? clamp(s.qRain || 0, 0, 1) : 0, 0);
+    l.uFilm.value.set(P ? clamp(s.qFilm, 0, 1) : 0, P ? clamp(s.qRain || 0, 0, 1) : 0, P ? 1 : 0);
     f.Q.set(
       P ? 5.5 * s.qPool : 0,
       P ? 6 * s.qDrain : 6 * s.qInject,
@@ -386,7 +403,7 @@ export class World {
     );
     const c = f.section;
     c.uFission.value = clamp(s.fission, 0, 1.5) * fill;
-    c.uHeat.value.set(s.glow, s.breach, s.corium, s.melt);
+    c.uHeat.value.set(s.glow, u.lv.pour, s.corium, s.melt);
     u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry);
     u.condenser.set(0.05, 0.4, 5 * s.qSea, dt);
     if (u.pool) u.pool.set(mix(st, hi, go), mix(st, st * 0.6 + lo * 0.4, go), 4 * s.qPool, dt, dry);
@@ -399,8 +416,18 @@ export class World {
     for (const g of u.gates) {
       const w = g.open(s);
       g.w = g.w === undefined ? w : g.w + (w - g.w) * Math.min(1, dt * 2.5);
-      if (g.flat) g.mesh.position.y = g.y + g.side * g.w * g.r * 1.9;
-      else g.mesh.position.x = u.sign * (g.u + g.side * g.w * g.r * 2.1);
+      // the plate slides into the thick wall of its valve, and what is in there is not seen
+      const back = g.r * (2.05 * g.w - 0.99),
+        front = Math.max(back + 0.02, Math.min(g.r * (2.05 * g.w + 0.99), g.r * 1.45)),
+        at = (g.side * (back + front)) / 2,
+        long = (front - back) / (g.r * 1.98);
+      if (g.flat) {
+        g.mesh.position.y = g.y + at;
+        g.mesh.scale.y = long;
+      } else {
+        g.mesh.position.x = u.sign * (g.u + at);
+        g.mesh.scale.x = long;
+      }
     }
     // ---- rotors ----
     const w = {

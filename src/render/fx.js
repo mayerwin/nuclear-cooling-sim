@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BREAKS, GAPS, breaksOf, pipeAt, petals } from './breaks.js';
 import { texture, json, gunzip } from './load.js';
 import { LIGHT } from './surface.js';
+import { mist } from './falls.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const PV =
@@ -11,9 +12,9 @@ const PV =
 const PF =
   'precision highp float; precision highp sampler2D;\n' +
   LIGHT +
-  `uniform sampler2D tA, tDepth; uniform mat4 uInvVP; uniform vec4 uVp; uniform vec2 uRes, uGrid; uniform float uF, uN, uAl, uSoft, uLoop, uEm, uFlame; uniform vec3 uTint, uUnder, uLampL; in vec2 vU; in vec3 vP; out vec4 o;
+  `uniform sampler2D tA, tDepth; uniform mat4 uInvVP; uniform vec4 uVp; uniform vec2 uRes, uGrid; uniform float uF, uN, uAl, uSoft, uLoop, uEm, uFlame, uFoot; uniform vec3 uTint, uUnder, uLampL; in vec2 vU; in vec3 vP; out vec4 o;
 vec4 cell(float f) { f = uLoop > .5 ? mod(f, uN) : min(f, uN - 1.); vec2 c = vec2(mod(f, uGrid.x), floor(f / uGrid.x)); vec2 u = clamp(vU, .004, .996); return texture(tA, vec2((c.x + u.x) / uGrid.x, 1. - (c.y + 1. - u.y) / uGrid.y)); }
-void main() { float f0 = floor(uF); vec4 c = mix(cell(f0), cell(f0 + 1.), uF - f0); vec2 uv = gl_FragCoord.xy / uRes; vec4 q = uInvVP * vec4((uv - uVp.xy) / uVp.zw * 2. - 1., texture(tDepth, uv).r * 2. - 1., 1.); float d = distance(q.xyz / q.w, cameraPosition) - distance(vP, cameraPosition); float a = c.a * uAl * clamp(d / uSoft + .15, 0., 1.); if (uFlame > .5) a *= smoothstep(.02, .13, vU.y - .035 * (1. + sin(vU.x * 41. + uF * .33) * sin(vU.x * 23. - uF * .21))); if (a < .003) discard;
+void main() { float f0 = floor(uF); vec4 c = mix(cell(f0), cell(f0 + 1.), uF - f0); vec2 uv = gl_FragCoord.xy / uRes; vec4 q = uInvVP * vec4((uv - uVp.xy) / uVp.zw * 2. - 1., texture(tDepth, uv).r * 2. - 1., 1.); float d = distance(q.xyz / q.w, cameraPosition) - distance(vP, cameraPosition); float a = c.a * uAl * clamp(d / uSoft + .15, 0., 1.); if (uFlame > .5) a *= smoothstep(.02, .13, vU.y - .035 * (1. + sin(vU.x * 41. + uF * .33) * sin(vU.x * 23. - uF * .21))); if (uFoot > 0.) a *= smoothstep(0., uFoot, vU.y); if (a < .003) discard;
   vec2 l = c.rg * c.rg; vec3 col = uTint * (1. - c.b) * (uDay * (l.r * .95 + l.g * .30) + uDay * .10 + uLampL * (l.g * .5 + l.r * .3) + uUnder * (1. - vU.y) * (1. - vU.y) * .8); float e = c.b * uEm, t = clamp(e * 1.5 - .5, 0., 1.); col += uFlame > .5 ? vec3(3. * pow(t, 1.2), 1.05 * pow(t, 2.8), .22 * pow(t, 8.)) : vec3(2.6, .62, .07) * e * e * 1.15 + vec3(1.4, 1.0, .35) * pow(e, 6.) * 1.3; o = vec4(col, a); }`;
 class Plume {
   constructor(fx, name, order = 14) {
@@ -35,6 +36,7 @@ class Plume {
       uLoop: { value: m.loop ? 1 : 0 },
       uEm: { value: 1 },
       uFlame: { value: name === 'fire' ? 1 : 0 },
+      uFoot: { value: 0 }, // so much of its height it thickens out of nothing
       uTint: { value: new THREE.Vector3(1, 1, 1) },
       uUnder: { value: new THREE.Vector3() },
       uLampL: { value: new THREE.Vector3() },
@@ -219,7 +221,9 @@ export class FX {
     P.skyP.at(46.9, 29.4, -0.3, 20);
     P.puff.at(-43.75, 29.1, -3.4, 8);
     P.ctvent.at(-94, 34.5, -0.2, 22).tint(0.86, 0.86, 0.88);
-    P.smoke.at(-71, 40, -5, 84);
+    // out of the depth of the building, not from its edge
+    P.smoke.at(-71, 29, -5, 90);
+    P.smoke.u.uFoot.value = 0.27;
     P.smoke2.at(-64, 38, -10, 60);
     P.blast.at(-71, 33, -3, 96).tint(0.62, 0.58, 0.54);
     for (const n of ['fire', 'fireB', 'fireC', 'fireP', 'firePB', 'firePC']) P[n].tint(0.2, 0.19, 0.185);
@@ -458,7 +462,7 @@ export class FX {
       d.u.uAmt.value = clamp(0.4 + p.qFilm);
     }
     // over a dry shell warm air rises, and nobody sees it
-    P.roof.show(on * (p.qFilm < 0.005 ? 0 : clamp(p.qFilm * 1.3 + (p.qAir - 0.25) * 0.35)) * 0.85, dt, 1);
+    P.roof.show(on * mist(p) * 0.85, dt, 1);
     P.pool.show(on * clamp(p.poolBoil * 1.4) * 0.8, dt, 1.3);
     P.reliefA.show(on * clamp(a.qRelief * 2) * 0.85, dt, 2.2);
     P.reliefP.show(on * clamp(p.qRelief * 2) * 0.85, dt, 2.2);

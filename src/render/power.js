@@ -46,8 +46,8 @@ const LINES = {
   ],
   rcp: [
     [67.8, -5.4, 0.04],
-    [67.8, -4.05, 0.04],
-    [67.8, -3.6, -1.0],
+    [67.8, -3.55, 0.04], // out of the floor first, and only then back to the motor: below it the concrete hides it
+    [67.8, -3.2, -1.0],
     [67.8, 3.1, -1.0],
   ],
   inject: [

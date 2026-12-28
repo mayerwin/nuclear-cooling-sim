@@ -205,6 +205,18 @@
   "was": []
  },
  {
+  "id": "L9",
+  "area": "Liquids",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "Water near the boiling point under full pressure looks hot wherever it is.",
+  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange.",
+  "proof": [
+   "hotcore"
+  ],
+  "was": []
+ },
+ {
   "id": "M1",
   "area": "Machines and joints",
   "status": "DONE",
@@ -408,11 +420,36 @@
   "id": "M12",
   "area": "Machines and joints",
   "status": "DONE",
-  "verified": "2026-12-27",
-  "req": "A cable leads to something or is not there.",
-  "check": "The passive station has no emergency pump, so no cable goes to one.",
+  "verified": "2026-12-28",
+  "req": "A cable leads to something or is not there, and runs without a gap.",
+  "check": "The passive station has no emergency pump, so no cable goes to one. The cable of the main pump comes out of the floor in one piece.",
   "proof": [
-   "cables"
+   "cables",
+   "pouring"
+  ],
+  "was": []
+ },
+ {
+  "id": "M13",
+  "area": "Machines and joints",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "The pipes in which the reactor water cools can be seen in the pool.",
+  "check": "The hot pipe ends in a header, thin tubes lead from it through the pool to the cold pipe, and their colour goes from hot to cold.",
+  "proof": [
+   "coil"
+  ],
+  "was": []
+ },
+ {
+  "id": "M14",
+  "area": "Machines and joints",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "An open valve hides its plate in its thick wall, and in a pipe that is shut nothing moves.",
+  "check": "The plate is gone from the pipe of the pool and is not seen beside it; the pipe next to it is shut and its water stands still.",
+  "proof": [
+   "plates"
   ],
   "was": []
  },
@@ -436,13 +473,14 @@
   "id": "A2",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2026-12-28",
   "req": "A roof explosion looks like one, the pieces fall under gravity and come to rest on something, and the damage stays.",
-  "check": "118 pieces, a rigid body simulation over the real roofs, yard, quay, sea bed and hill. None hangs in the air; those that fall in the inlet lie on its bed.",
+  "check": "118 pieces, a rigid body simulation over the real roofs, yard, quay, sea bed and hill, and among the pipes of the reactor building. None hangs in the air or sticks in a pipe; those that fall in the inlet lie on its bed.",
   "proof": [
    "blast",
    "broken",
-   "rubble"
+   "rubble",
+   "roofless"
   ],
   "was": [
    "SPECS-3.8"
@@ -452,12 +490,13 @@
   "id": "A3",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-27",
+  "verified": "2026-12-28",
   "req": "After a meltdown the damage can be seen in the reactor and in the building.",
-  "check": "A heap of broken, glowing fuel on the stumps of the rods, dark crust with glowing cracks under water, a hole through the vessel, a pool of melt on the concrete.",
+  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing.",
   "proof": [
    "melt",
-   "heap"
+   "heap",
+   "pouring"
   ],
   "was": [
    "SPECS-3.8",
@@ -485,11 +524,12 @@
   "id": "A5",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-22",
-  "req": "Smoke leaves through the hole in the building only, and the hole is a torn wall, not a row of cones.",
+  "verified": "2026-12-28",
+  "req": "Smoke leaves through the hole in the building only, out of its depth, and the hole is a torn wall, not a row of cones.",
   "check": "The wall is cut in its full thickness with a rough edge.",
   "proof": [
-   "hole"
+   "hole",
+   "roofless"
   ],
   "was": [
    "S2",
@@ -646,7 +686,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Water leaves a torn pipe only while there is water to leave, and stays in the building.",
-  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. Water falls behind the machines only when the wall of the pool is cracked, not when its drain is torn and not on a normal day.",
+  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. Water falls behind the machines only when the wall of the pool is cracked, not when its drain is torn and not on a normal day. The pipe under the pool tears between the pool and its shut valve.",
   "proof": [
    "dryleg",
    "torndrain"
@@ -658,10 +698,11 @@
   "area": "Accidents",
   "status": "DONE",
   "verified": "2026-12-28",
-  "req": "No steam over the chimney while the shell is dry.",
-  "check": "On a normal day only air rises there, and nothing is drawn.",
+  "req": "No steam over the chimney while the shell is dry or still cool.",
+  "check": "On a normal day only air rises there. After a blackout water runs down the shell at once, but steam stands over it only when the shell has grown warm, some five hours later.",
   "proof": [
-   "dryroof"
+   "dryroof",
+   "coolroof"
   ],
   "was": []
  },
@@ -687,6 +728,18 @@
   "check": "Bundles in several colours lie on both racks and go through the ceiling.",
   "proof": [
    "racks"
+  ],
+  "was": []
+ },
+ {
+  "id": "A21",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "When the sea water stops, the boiler's steam leaves over the roof and no longer goes to the turbine.",
+  "check": "No arrows and no moving steam past the pipe over the roof, and the line at the top says that the heat goes to the sky.",
+  "proof": [
+   "venting"
   ],
   "was": []
  },
@@ -877,9 +930,9 @@
   "id": "E15",
   "area": "Guidance",
   "status": "DONE",
-  "verified": "2026-12-25",
+  "verified": "2026-12-28",
   "req": "One drop of water can be followed round the passive loop.",
-  "check": "The camera goes with it; its colour is the temperature of the water around it, and the label says why it rises or sinks.",
+  "check": "The drop goes round without a jump, along the tubes in the pool and up through the fuel, and its colour follows the water around it.",
   "proof": [
    "drop"
   ],
