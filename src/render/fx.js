@@ -219,8 +219,8 @@ export class FX {
     P.skyP.at(46.9, 29.4, -0.3, 20);
     P.puff.at(-43.75, 29.1, -3.4, 8);
     P.ctvent.at(-94, 34.5, -0.2, 22).tint(0.86, 0.86, 0.88);
-    P.smoke.at(-71, 40, -5, 84).tint(0.27, 0.265, 0.26);
-    P.smoke2.at(-64, 38, -10, 60).tint(0.36, 0.35, 0.345);
+    P.smoke.at(-71, 40, -5, 84);
+    P.smoke2.at(-64, 38, -10, 60);
     P.blast.at(-71, 33, -3, 96).tint(0.62, 0.58, 0.54);
     for (const n of ['fire', 'fireB', 'fireC', 'fireP', 'firePB', 'firePC']) P[n].tint(0.2, 0.19, 0.185);
     P.fire2.at(-74.5, 12, -2, 13).tint(0.3, 0.28, 0.27);
@@ -481,6 +481,10 @@ export class FX {
     for (const s of [P.smoke, P.smoke2])
       s.u.uUnder.value.set(g.x * 0.07 + a.fire * 0.9, g.y * 0.05 + a.fire * 0.3, g.z * 0.04 + a.fire * 0.05);
     const age = clamp(1 - (clock.t - a.explosionT) / 90000, 0.28, 1);
+    // burning graphite is black; what hydrogen leaves is dust and steam
+    const pale = W.extras.rbmk ? 1 : 1.9;
+    P.smoke.tint(0.27 * pale, 0.265 * pale, 0.26 * pale);
+    P.smoke2.tint(0.36 * pale, 0.35 * pale, 0.345 * pale);
     const sm = open && B > 1.4 ? Math.max(age, clamp(a.fire * 1.3)) : 0;
     P.smoke.show(on * sm * 0.92, dt, 0.8, 0.9);
     P.smoke2.show(on * sm * 0.55, dt, 0.65, 0.7);

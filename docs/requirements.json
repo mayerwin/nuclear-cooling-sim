@@ -593,7 +593,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Damage is visible where the words speak of it.",
-  "check": "Fallen slabs lie on the wrecked engines; hydrogen that burns under a holding roof is a flash inside the building, then a pale haze, because hydrogen leaves no soot.",
+  "check": "Fallen slabs lie on the wrecked engines; hydrogen that burns under a holding roof is a flash inside the building, then a pale haze, and what stands over an open building is grey dust and steam: hydrogen leaves no soot. Only burning graphite makes black smoke.",
   "proof": [
    "wreck",
    "thump"
@@ -645,7 +645,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Water leaves a torn pipe only while there is water to leave, and stays in the building.",
-  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. A torn drain does not draw a crack in the pool as well.",
+  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. Water falls behind the machines only when the wall of the pool is cracked, not when its drain is torn and not on a normal day.",
   "proof": [
    "dryleg",
    "torndrain"
