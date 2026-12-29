@@ -61,7 +61,7 @@ export class Pass {
 }
 
 const FIELD = /* glsl */ `
-uniform sampler2D tA, tB, tM, tR; uniform vec4 uR0[${NR}]; uniform vec4 uR1[${NR}]; uniform vec4 uQ; uniform vec4 uScale; uniform vec4 uWin; uniform float uFork; // u0,y0,w,h
+uniform sampler2D tA, tB, tM, tR; uniform vec4 uR0[${NR}]; uniform vec4 uR1[${NR}]; uniform vec4 uQ; uniform vec4 uScale; uniform vec4 uWin; uniform float uFork, uQuench; // u0,y0,w,h
 int region(vec2 f) { return int(texture(tR, f).r * 255. + .5); }
 // how far along its way the water is: read between the cells of its own region only, or a line stands where two meet
 float warm(vec2 f, int r) { ivec2 n = textureSize(tM, 0); vec2 q = f * vec2(n) - .5, w = fract(q); float a = 0., b = 0.;
@@ -118,7 +118,9 @@ void main() {
   int r = region(f);
   if (uHeat.y > 0. && uHeat.z > .001) { // the melt: a hole through the vessel's floor, a stream, a pool that spreads on the concrete
     // uHeat.y: 0 to 1 while it breaks through. First the stream falls, then the pool grows from nothing
-    float x = p.x - uCore.x, tip = mix(1.9, -4.2, pow(clamp(uHeat.y / .45, 0., 1.), 1.7)), top = -4. + 1.5 * sqrt(uHeat.z * smoothstep(.38, 1., uHeat.y)) * (1. + .10 * no(vec2(p.x * 1.3, uTime * .2))); bool pool = p.y > -4. && p.y < top && abs(x) < 3.0, hole; float wide = mix(.10, .34 + .42 * uHeat.z + .22 * (no(vec2(p.y * 2.3, x > 0. ? 2. : 9.)) - .4), smoothstep(.66, 1.12, p.y)); hole = p.y < 1.9 && p.y > max(.66, tip) && abs(x) < wide; bool drip = uPour > 0. && p.y < 1. && p.y > max(top, tip) && abs(x + .1 * sin(p.y * 1.7 + uTime * 3.)) < (.10 + .13 * no(vec2(uTime * .7, p.y * .9 + uTime * 5.))) * (.25 + .75 * uPour);
+    float x = p.x - uCore.x, tip = mix(1.9, -4.2, pow(clamp(uHeat.y / .45, 0., 1.), 1.7)), top = -4. + 1.5 * sqrt(uHeat.z * smoothstep(.38, 1., uHeat.y)) * (1. + .10 * no(vec2(p.x * 1.3, uTime * .2))); bool pool = p.y > -4. && p.y < top && abs(x) < 3.0, hole; float wide = mix(.10, .34 + .42 * uHeat.z + .22 * (no(vec2(p.y * 2.3, x > 0. ? 2. : 9.)) - .4), smoothstep(.66, 1.12, p.y)); hole = p.y < 1.9 && p.y > max(.66, tip) && abs(x) < wide; bool drip = uPour > 0. && p.y < 1. && p.y > max(top, tip) && abs(x + .02 * sin(p.y * 1.1 + uTime * 2.)) < (.13 + .05 * no(vec2(uTime * .7, p.y * .7 + uTime * 6.))) * (.25 + .75 * uPour) * mix(1.25, .62, sqrt(clamp((1. - p.y) / 5., 0., 1.)));
+    // where it lands: a low hill of melt, and drops that fly up and out
+    bool lands = uPour > 0. && uHeat.y > .47; if (lands && !hole && !drip) { float up = p.y - top; if (up >= 0. && up < .26 * uPour * exp(-x * x * 7.) * (.7 + .6 * no(vec2(x * 3., uTime * 6.)))) pool = true; else if (up > -.05 && up < 1.1 && abs(x) < 1.7) { vec2 q = vec2(abs(x) * 7. - uTime * 6., up * 7. + 3.5 * abs(x) * abs(x) - uTime * 3. + (x > 0. ? 40. : 0.)); if (no(q) * no(q * 1.9 + 11.) > .40 + .34 * length(vec2(x * .6, up)) / max(uPour, .2)) { o = vec4(3.4, 1.25, .16, 1.); return; } } }
     if (pool || hole || drip) { vec2 q = p * 1.5; float cr = no(q + uTime * .10) * .6 + no(q * 2.7 - uTime * .13) * .4, h = pool ? smoothstep(.30, .66, cr + .35 * smoothstep(-4., top, p.y) - .12) : .9; if (!pool) h = .35 + .45 * no(vec2(x * 7., p.y * 1.6 + uTime * 2.2)) + .20 * no(vec2(x * 15., p.y * 4. + uTime * 4.)); if (hole && !pool) h *= 1. - .75 * smoothstep(.45, 1., abs(x) / wide); vec3 L = mix(vec3(.34, .030, .004), vec3(3.2, .98, .10), h) * (pool ? 1. : 1.1); L += vec3(2.6, .9, .1) * (pool ? smoothstep(.16, .0, top - p.y) : 0.); o = vec4(L, 1.); return; } }
   if (r == 0 || (r != 7 && r != 8 && rip() < 0.)) discard; if (uBlown > 1.5 && (r == 1 || r == 24) && p.y > 17.1) discard; vec4 M = texture(tM, f); float d = (M.g * 255. - 128.) / 63.5; if (d < -.055) discard;
   vec2 uv = gl_FragCoord.xy / uRes; float zs = texture(tDepth, uv).r; if (zs < gl_FragCoord.z - 1e-6) discard;
@@ -148,7 +150,9 @@ void main() {
     if (!open_ && r != 6 && r != 7 && r != 10 && r != 22) bg = mix(amb * vec3(.40, .42, .44), bg, mix(.4, 1., heap));
     vec3 col = bg * tr + c * li * br * (1. - exp(-(k * 1.5 + .12) * (Lz + .25))) * 1.35;
     col += (c * .5 + .06) * li * pow(clamp(D.r * 1.15 - .1, 0., 1.), 6.) * min(sp / 3., 1.) * 1.1;               // quick water catches the light
-    if (r == 1) { vec2 q = p - uCore.xy; float a = smoothstep(uCore.z + 1.1, uCore.z - .7, abs(q.x)) * smoothstep(uCore.w + 1.2, uCore.w - .8, abs(q.y)); float gl = uFission * a * (.80 + .45 * (D1.g - .5)); col = mix(col, col * vec3(.16, .34, .80), min(gl, 1.) * .80) + vec3(.004, .105, .78) * gl; col += vec3(1.0, .23, .03) * uHeat.x * a * .22; }
+    if (r == 1) { vec2 q = p - uCore.xy; float a = smoothstep(uCore.z + 1.1, uCore.z - .7, abs(q.x)) * smoothstep(uCore.w + 1.2, uCore.w - .8, abs(q.y)); float gl = uFission * a * (.80 + .45 * (D1.g - .5)); col = mix(col, col * vec3(.16, .34, .80), min(gl, 1.) * .80) + vec3(.004, .105, .78) * gl; float ht = mix(uCore.y + uCore.w, uCore.y - uCore.w + 1.5, clamp(uHeat.w * 1.55 - .25, 0., 1.)); col += vec3(1.0, .23, .03) * uHeat.x * a * .22 * exp(-max(p.y - ht, 0.) * 1.5);
+      // and where water meets the melt it is white with steam
+      if (uQuench > 0.) { float near_ = max(exp(-length(p - vec2(uCore.x, 1.1)) * .75), exp(-abs(p.y - ht) * 1.1) * a), m1 = p.x * .8 + p.y * .6, m2 = p.y * .8 - p.x * .6; vec2 fq = vec2(m1, m2) * 1.7 + (D.rg + D1.gr - 1.) * 2.2 - vec2(.6, .8) * uTime * 2.6; float fr = no(fq) * .5 + no(fq * 2.3 + D2.rg * 2.) * .3 + no(fq.yx * 5.1 - uTime) * .2; col = mix(col, li * vec3(.93, .97, 1.) * 1.1, uQuench * clamp(near_ * 1.5, 0., 1.) * smoothstep(.30, .74, fr)); } }
     if (open_) { float ray = no(vec2(p.x * uMirror * .5 + p.y * .28 + uTime * .06, uTime * .1)) * no(vec2(p.x * uMirror * 1.3 + p.y * .7 - uTime * .1, 3.)); col += amb * vec3(.10, .32, .36) * ray * exp(-dep * .13) * .8; }
     float line = lev > 90. ? 0. : smoothstep(.10 + px, .0, under) ; col = mix(col, (c * .6 + .32) * li * 1.3, line * .75); col += li * .10 * exp(-under * 2.2) * step(lev, 90.);
     // a fold of shade where water meets its wall
@@ -173,14 +177,14 @@ const PSIM =
 uniform sampler2D tP; uniform float uDt, uSeed; in vec2 vU; out vec4 o; // x, y, age, life
 void main() { vec4 s = texture(tP, vU); vec2 f = (s.xy - uWin.xy) / uWin.zw; int r = region(f); float d = (texture(tM, f).g * 255. - 128.) / 63.5; s.z += uDt; bool dead = s.z > s.w || r == 0 || d < .05;
   if (dead) { vec2 k = vU * 517.3 + uSeed; f = vec2(h2(k), h2(k + 17.7)); s.xy = uWin.xy + f * uWin.zw; s.z = 0.; s.w = .8 + 2.6 * h2(k + 5.1); r = region(f); d = (texture(tM, f).g * 255. - 128.) / 63.5; if (r == 0 || r == 7 || r == 10 || r == 22 || d < .1) s.w = 0.; o = s; return; }
-  vec2 v = velocity(f, r); float boil = uR0[r].w, lev = level(r, s.xy); bool bub = h2(vU * 91.7) < .55 * smoothstep(.0, .45, boil) && boil > .02 && s.y < lev && (r != 1 || texture(tM, f).b > .42 || (abs(s.x - 74.5) < 2.9 && s.y > 4.4 && s.y < 12.6)); if (bub) v.y += (1.1 + 1.6 * h2(vU * 33.1)) * step(.0, boil); v += (vec2(no(s.xy * .8 + uTime * .4), no(s.xy * .8 + 40. - uTime * .4)) - .5) * (.4 + length(v) * .22 + boil);
+  vec2 v = velocity(f, r); float boil = uR0[r].w, lev = level(r, s.xy); bool bub = h2(vU * 91.7) < .55 * smoothstep(.0, .45, boil) && boil > .02 && s.y < lev && (r != 1 || uQuench > .3 || texture(tM, f).b > .42 || (abs(s.x - 74.5) < 2.9 && s.y > 4.4 && s.y < 12.6)); if (bub) v.y += (1.1 + 1.6 * h2(vU * 33.1)) * step(.0, boil); v += (vec2(no(s.xy * .8 + uTime * .4), no(s.xy * .8 + 40. - uTime * .4)) - .5) * (.4 + length(v) * .22 + boil);
   s.xy += v * uDt; if (s.y > lev - .05 && r != 3 && r != 8 && r != 21 && r != 25) s.w = 0.; o = s; }`;
 const PV =
   T_ +
   FIELD +
   /* glsl */ `
 in vec3 position; in float gl_id; uniform sampler2D tP; uniform float uN, uMirror, uSize, uPx; uniform vec3 uCam; uniform mat4 viewMatrix, projectionMatrix; out vec2 vQ, vF; out float vA, vK; flat out int vR; out float vG;
-void main() { int i = gl_InstanceID, n = int(uN); ivec2 c = ivec2(i % n, i / n); vec4 s = texelFetch(tP, c, 0); vec2 f = (s.xy - uWin.xy) / uWin.zw; int r = region(f); vec2 v = velocity(f, r); float sp = length(v), boil = uR0[r].w; vR = r; vG = texture(tM, f).b; vec2 id = (vec2(c) + .5) / uN; bool bub = h2(id * 91.7) < .55 * smoothstep(.0, .45, boil) && boil > .02 && s.y < level(r, s.xy) && (r != 1 || texture(tM, f).b > .42 || (abs(s.x - 74.5) < 2.9 && s.y > 4.4 && s.y < 12.6)); vK = bub ? 1. : 0.;
+void main() { int i = gl_InstanceID, n = int(uN); ivec2 c = ivec2(i % n, i / n); vec4 s = texelFetch(tP, c, 0); vec2 f = (s.xy - uWin.xy) / uWin.zw; int r = region(f); vec2 v = velocity(f, r); float sp = length(v), boil = uR0[r].w; vR = r; vG = texture(tM, f).b; vec2 id = (vec2(c) + .5) / uN; bool bub = h2(id * 91.7) < .55 * smoothstep(.0, .45, boil) && boil > .02 && s.y < level(r, s.xy) && (r != 1 || uQuench > .3 || texture(tM, f).b > .42 || (abs(s.x - 74.5) < 2.9 && s.y > 4.4 && s.y < 12.6)); vK = bub ? 1. : 0.;
   float a = s.w > 0. ? smoothstep(0., .25, s.z) * smoothstep(s.w, s.w - .4, s.z) : 0.; bool gas = r == 3 || r == 8 || (r == 21 || r == 25) || s.y > level(r, s.xy); float dist = length(vec3(s.x * uMirror, s.y, 0.) - uCam), pxm = dist * uPx; float dn = gas ? uR1[r].x : 1.; vA = a * (bub ? min(boil * 1.6, 1.) * .8 : gas ? min(dn, 1.) * .16 : smoothstep(r == 5 && s.x < 12.8 ? .9 : .12, r == 5 && s.x < 12.8 ? 4. : 1.6, sp) * .5);
   vec2 dir = sp > .02 ? v / sp : vec2(1, 0); float w = (bub ? .05 + .09 * h2(id * 7.3) : gas ? .16 : .016 + .014 * h2(id * 3.1)) * uSize; float w0 = w; w = max(w, pxm * (bub ? 1.1 : .62)); if (!bub) vA *= clamp(w0 / w, .30, 1.); if (r == 8) { w = max(.03, pxm * .5); vA *= mix(1.1, .22, smoothstep(.04, .15, pxm)); } float len = bub ? w : w + min(sp * (r == 8 ? .28 : gas ? .06 : .055), r == 8 ? 3.2 : 1.5); vec2 q = position.xy; vQ = q; vec2 e = dir * q.x * len + vec2(-dir.y, dir.x) * q.y * w; vF = (s.xy + e - uWin.xy) / uWin.zw; vec3 P = vec3((s.x + e.x) * uMirror, s.y + e.y, -.03); if (vA < .01) P.y = -999.; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`;
 const PF = /* glsl */ `
@@ -226,6 +230,7 @@ export class Fluid {
       uScale: { value: new THREE.Vector4(f.scale.A0, f.scale.A2, f.scale.B0, f.scale.B2) },
       uWin: { value: new THREE.Vector4(f.u0, f.y0, f.w * f.cell, f.h * f.cell) },
       uFork: { value: f.fork },
+      uQuench: (this.quench = { value: 0 }), // water on a molten core
       uTime: shared.uTime,
     });
     this.dt = { value: 0 };

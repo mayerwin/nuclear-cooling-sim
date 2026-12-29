@@ -202,6 +202,14 @@ const SHOTS = {
     js: 'app.player.rate = 1; app.player.playing = true',
     wait: 3300,
   },
+  // a minute later the pressurised tank has run in over the melt
+  quench: {
+    load: ['blackout', 57932],
+    go: ['reactor', 'active'],
+    near: [73, 4, 0.36],
+    js: 'app.player.playing = false',
+    wait: 3000,
+  },
   coolroof: { load: ['blackout', 25], go: ['roof', 'passive'], wait: 3500 },
   venting: { load: ['blackout', 16], go: ['steamline', 'active'], wait: 2000 },
   coil: { load: ['blackout', 900], go: ['reactor', 'passive'], near: [84.5, 27, 0.25], wait: 3000 },

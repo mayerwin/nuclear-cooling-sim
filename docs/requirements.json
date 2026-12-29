@@ -101,7 +101,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Colours never change abruptly, and a colour is only ever made from a temperature.",
-  "check": "One function makes every liquid colour. The gradient along a circuit is solved with the flow, so two pipes that meet share one value. The water around a molten core shows no edge above or below it.",
+  "check": "One function makes every liquid colour. The gradient along a circuit is solved with the flow, so two pipes that meet share one value. The water around a molten core shows no edge above or below it. The short branch into the sump is as cold as the tank it hangs on.",
   "proof": [
    "loop",
    "turbine",
@@ -507,11 +507,12 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "After a meltdown the damage can be seen in the reactor and in the building.",
-  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing. The stream thins out and ends when the melt has come out, about half an hour later, and nothing of the control rods is left in the heap.",
+  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing. The stream thins out and ends when the melt has come out, about half an hour later, and nothing of the control rods is left in the heap. It falls straight, grows thinner on its way and splashes where it lands. Water that runs in over the melt boils at once, white with steam.",
   "proof": [
    "melt",
    "heap",
    "pouring",
+   "quench",
    "settled"
   ],
   "was": [
@@ -702,7 +703,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Water leaves a torn pipe only while there is water to leave, and stays in the building.",
-  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. Water falls behind the machines only when the wall of the pool is cracked, not when its drain is torn and not on a normal day. The pipe under the pool tears between the pool and its shut valve. When the pool is empty, only a trickle is left at the torn pipe.",
+  "check": "After the first two minutes a dry leg gives steam without drops. The spray ends at the wall. Water falls behind the machines only when the wall of the pool is cracked, not when its drain is torn and not on a normal day. The pipe under the pool tears between the pool and its shut valve. When the pool is empty, only a trickle is left at the torn pipe. The drops fly in the room: vessels, pipes and walls stand before them.",
   "proof": [
    "dryleg",
    "torndrain",
@@ -754,9 +755,10 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "When the sea water stops, the boiler's steam leaves over the roof and no longer goes to the turbine.",
-  "check": "No arrows and no moving steam past the pipe over the roof, and the line at the top says that the heat goes to the sky.",
+  "check": "No arrows and no moving steam past the pipe over the roof, and the line at the top says that the heat goes to the sky. When the boiler is dry, no arrow goes up that pipe any more.",
   "proof": [
-   "venting"
+   "venting",
+   "nightwall"
   ],
   "was": []
  },
@@ -778,7 +780,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "It is clear where to look: what the words speak of is lit, the rest is dimmed.",
-  "check": "Each chapter names its spot and its circuit; arrows run along that circuit only. An arrow in a pipe behind the cut is hidden by the pipes that stand before it.",
+  "check": "Each chapter names its spot and its circuit; arrows run along that circuit only. An arrow in a pipe behind the cut is hidden by whatever stands before it, pipe, wall or pedestal.",
   "proof": [
    "heat",
    "engines",

@@ -127,7 +127,6 @@ export function circuits(D, kind) {
       [47.0, 21.6],
       [47.0, 15.7],
     ];
-    // (nothing is drawn where the pipe goes through the walls and the ground)
     C.pumpwater = [
       [86, -3.1],
       [51.8, -3.1],
@@ -154,7 +153,7 @@ const FLOW = {
   pumpwater2: (s) => [aux(s), 4],
   pumpfeed: (s) => [aux(s), 3],
   fill: (s) => [s.hose || 0, 3],
-  vent: (s) => [s.qSky * 30, 5],
+  vent: (s) => [s.sgLevel > 0.032 ? s.qSky * 30 : 0, 5], // a dry boiler has nothing left to blow off
   loop: (s) => [s.qPrimary, 2.2 + 5 * s.qPrimary],
   steam: (s) => [s.qSteam * 1.5, 3 + 7 * s.qSteam, Math.max(0, s.qSteam - s.qSky) * 1.5],
   feed: (s) => [own(s) ? 0 : s.qFeed * 2, 1.5 + 5 * s.qFeed],
@@ -174,8 +173,8 @@ const FLOW = {
 
 // what flows, how deep behind the cut it does, and how far apart its marks ride
 const KIND = { air: 1, steam: 2, vent: 2, pumpsteam: 2, rain: 3, film: 3 },
-  DEEP = { pumpsteam: -1.0, pumpwater: -5.9, pumpwater2: -5.65 },
-  HIDES = new Set(['pumpsteam', 'pumpwater2']), // they run in whole pipes behind the cut, and other pipes stand before them
+  DEEP = { pumpsteam: -1.0, pumpwater: -5.65, pumpwater2: -5.65 },
+  HIDES = new Set(['pumpsteam', 'pumpwater', 'pumpwater2']), // they run in whole pipes behind the cut, and other things stand before them
   WIDE = { air: 2.4, rain: 1.5, film: 1.5 };
 // a circuit with a branch: how far along it part of what flows turns off (the third number of its flow is what goes on)
 const branch = (id, D, pts, L) => {

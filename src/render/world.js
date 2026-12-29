@@ -23,6 +23,7 @@ const ss = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const LAMP = [1.0, 0.87, 0.7];
+const WET = V(1, 1, 1);
 const FR = new THREE.Frustum(),
   PV = new THREE.Matrix4();
 
@@ -156,7 +157,9 @@ export class World {
             p.visible = false;
             unit.dyn[g.name.slice(4)] = { p, mats, at: [...g.origin] };
             if (g.name === 'dyn_lid') for (const m of mats) m.uniforms.uBlown = { value: 0 }; // it is not where it was
-          } else unit.spin[g.name] = { p, mats, a: 0, w: 0 };
+          } else {
+            unit.spin[g.name] = { p, mats, a: 0, w: 0, y: g.origin[1], tint: mats.map((m) => m.uniforms.uTint.value.clone()) };
+          }
         } else {
           mesh.renderOrder = 5;
           mesh.matrixAutoUpdate = false;
@@ -318,13 +321,16 @@ export class World {
       hi = clamp(Math.max(ce + sp * 0.82, 0.8 * ss(308, 348, s.tHot)), 0, 1);
     const lev = 1.5 + s.level * 19.5;
     u.level = lev;
+    // water that runs in over a molten core, through whose hole the melt is falling, boils at once
+    const quench = s.breach && s.level > 0.02 ? Math.max(s.boil, clamp(s.qPress * 2)) : 0;
+    f.quench.value = quench;
     set(
       R.primary,
       s.level > 0.985 ? 22 : lev,
       lo,
       hi,
-      Math.max(s.boil, 0),
-      0.55 * ss(1, 0.9, s.level) + s.qRelief * 0.5,
+      Math.max(s.boil, quench),
+      0.55 * ss(1, 0.9, s.level) + s.qRelief * 0.5 + 0.4 * quench,
       14 * s.qPrimary,
     );
     // the last three hundredths are drops and steam: from there on it is dry, and nothing stands in it
@@ -460,7 +466,11 @@ export class World {
         s2 = Math.sin(q.a),
         up = n === 'imp_steampump'; // the one shaft that stands
       q.p.rotation[up ? 'y' : 'x'] = q.a;
-      for (const m of q.mats) {
+      // seen through water, steel under warm lamps is not golden; in steam it is itself
+      const wet = n === 'imp_rcp' ? ss(-1, 1, lev - q.y) : /^imp_(inj|sea|feed)pump/.test(n) ? 1 : 0;
+      for (const [i, m] of q.mats.entries()) {
+        WET.set(mix(1, 0.5, wet), mix(1, 0.78, wet), mix(1, 1.18, wet));
+        m.uniforms.uTint.value.copy(q.tint[i]).multiply(WET);
         if (up) m.uniforms.uRot.value.set(c2, 0, s2, 0, 1, 0, -s2, 0, c2);
         else m.uniforms.uRot.value.set(1, 0, 0, 0, c2, -s2, 0, s2, c2);
         m.uniforms.uDyn.value.set(0.95, 0.9, 0);

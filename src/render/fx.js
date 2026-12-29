@@ -84,12 +84,13 @@ class Plume {
 
 // drops thrown from a hole: thrown, pulled down, stretched along their way
 // uBore > 0: out of both ends of a torn pipe, where the two jets meet and burst outwards
-const JV = `uniform vec3 uPos, uDir; uniform float uTime, uAmt, uFloor, uSpeed, uSpread, uPx, uBore; uniform vec2 uRoom; uniform vec3 uCam; out vec2 vQ; out float vA; float h(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-void main() { float i = float(gl_InstanceID), life = .7 + .8 * h(i + 3.), a = fract(uTime / life + h(i)) * life; float k = floor(uTime / life + h(i)); vec3 r = vec3(h(i + k * 7.1), h(i * 1.7 + k * 3.3), h(i * 2.9 + k * 5.7)) - .5; vec3 dir = uDir + r * uSpread, p0 = uPos; if (uBore > 0.) { float th = 6.2832 * h(i * 1.3 + k * 2.9 + 5.); vec3 ro = vec3(-uDir.y, uDir.x, 0.) * cos(th) + vec3(0., 0., 1.) * sin(th); dir = ro + uDir * r.x * 1.1; p0 += ro * uBore * h(i + k + 7.) + uDir * r.y * uSpread; } vec3 v = normalize(dir) * uSpeed * (.55 + .6 * h(i + 9.)); vec3 p = p0 + v * a + vec3(0, -4.905, 0) * a * a, d = v + vec3(0, -9.81, 0) * a; if (p.y < uFloor || abs(p.x) < uRoom.x || abs(p.x) > uRoom.y) p.y = -999.; p.z = min(p.z, .25) ; vec3 s = normalize(d), f = normalize(uCam - p), t = normalize(cross(s, f)); float w = max(.032 + .06 * h(i + 1.), length(uCam - p) * uPx * .6), l = .10 + length(d) * .028; p += s * position.y * 2. * l + t * position.x * 2. * w; vQ = position.xy * 2.; vA = step(h(i + 11.), uAmt) * smoothstep(0., .04, a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (vA < .01) gl_Position = vec4(9.); }`;
+// uIn > 0: inside the reactor building, where the map of the section says what stands before them
+const JV = `uniform vec3 uPos, uDir; uniform float uTime, uAmt, uFloor, uSpeed, uSpread, uPx, uBore; uniform vec2 uRoom; uniform vec3 uCam; out vec2 vQ; out vec3 vW; out float vA; float h(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+void main() { float i = float(gl_InstanceID), life = .7 + .8 * h(i + 3.), a = fract(uTime / life + h(i)) * life; float k = floor(uTime / life + h(i)); vec3 r = vec3(h(i + k * 7.1), h(i * 1.7 + k * 3.3), h(i * 2.9 + k * 5.7)) - .5; vec3 dir = uDir + r * uSpread, p0 = uPos; if (uBore > 0.) { float th = 6.2832 * h(i * 1.3 + k * 2.9 + 5.); vec3 ro = vec3(-uDir.y, uDir.x, 0.) * cos(th) + vec3(0., 0., 1.) * sin(th); dir = ro + uDir * r.x * 1.1; p0 += ro * uBore * h(i + k + 7.) + uDir * r.y * uSpread; } vec3 v = normalize(dir) * uSpeed * (.55 + .6 * h(i + 9.)); vec3 p = p0 + v * a + vec3(0, -4.905, 0) * a * a, d = v + vec3(0, -9.81, 0) * a; if (p.y < uFloor || abs(p.x) < uRoom.x || abs(p.x) > uRoom.y) p.y = -999.; p.z = min(p.z, .25) ; vec3 s = normalize(d), f = normalize(uCam - p), t = normalize(cross(s, f)); float w = max(.032 + .06 * h(i + 1.), length(uCam - p) * uPx * .6), l = .10 + length(d) * .028; p += s * position.y * 2. * l + t * position.x * 2. * w; vW = p; vQ = position.xy * 2.; vA = step(h(i + 11.), uAmt) * smoothstep(0., .04, a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (vA < .01) gl_Position = vec4(9.); }`;
 const JF =
   'precision highp float;\n' +
   LIGHT +
-  'uniform vec3 uAmb; in vec2 vQ; in float vA; out vec4 o; void main() { float q = dot(vQ, vQ); if (q > 1.) discard; o = vec4(vec3(.62, .80, .90) * (uAmb * .9 + .05), (1. - q) * .62 * vA); }';
+  'uniform highp sampler2D tR; uniform vec4 uWin; uniform float uIn; uniform vec3 uAmb, uPos; in vec2 vQ; in vec3 vW; in float vA; out vec4 o; void main() { float q = dot(vQ, vQ); if (q > 1.) discard; if (uIn > 0. && length(vW.xy - uPos.xy) > .9 && int(texture(tR, (vec2(abs(vW.x), vW.y) - uWin.xy) / uWin.zw).r * 255. + .5) != 7) discard; o = vec4(vec3(.62, .80, .90) * (uAmb * .9 + .05), (1. - q) * .62 * vA); }';
 
 const DV =
   'in vec4 meta; uniform sampler2D tT; uniform float uX; out vec3 vP, vN, vR; out float vF; vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); } void main() { int s = int(meta.x + .5); vec4 a = texelFetch(tT, ivec2(s, 0), 0), q = normalize(texelFetch(tT, ivec2(s, 1), 0)), r = texelFetch(tT, ivec2(s, 2), 0); vec3 w = rot(q, position) + a.xyz; w.x += uX; vP = w; vN = rot(q, normal); vR = position + r.xyz; vF = meta.y; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }';
@@ -113,7 +114,7 @@ const W0 = (run) =>
 
 export class FX {
   /** Drops from a point: thrown, pulled down, gone at the floor. */
-  drops(un, pos, dir, { n = 900, floor = 0, speed = 11, spread = 0.35, bore = 0, room = [0, 1e6] }) {
+  drops(un, pos, dir, { n = 900, floor = 0, speed = 11, spread = 0.35, bore = 0, room = [0, 1e6], inside = false }) {
     const g = new THREE.InstancedBufferGeometry();
     g.index = this.quad.index;
     g.setAttribute('position', this.quad.attributes.position);
@@ -129,6 +130,9 @@ export class FX {
         uSpeed: { value: speed },
         uSpread: { value: spread },
         uBore: { value: bore },
+        tR: un.fluid.base.tR,
+        uWin: un.fluid.base.uWin,
+        uIn: { value: inside ? 1 : 0 },
       },
       m = new THREE.Mesh(
         g,
@@ -366,6 +370,7 @@ export class FX {
             spread: half,
             bore: P.r * 0.9,
             room: u < 49 ? [0, 49] : unit === 'passive' ? [52.9, 89.1] : [51.5, 90.5],
+            inside: u > 49,
           });
         J.gap = [u * sg, y, dir.x, dir.y, half, P.r + P.t + 0.1, u];
         J.u = d.u;

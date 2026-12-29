@@ -243,7 +243,8 @@ def build(kind, png=None):
         region[m] = REG['inject' if n == 'suck' else n]
         ln = LineString(S.rounded(q['pts'], q['bend']))
         a = shapely.line_locate_point(ln, shapely.points(U[m], Y[m]), normalized=True)
-        g[m] = a if n == 'poolup' else 1 - a
+        # the short branch down into the sump hangs on the cold end of its pipe
+        g[m] = 1 if n == 'suck' else a if n == 'poolup' else 1 - a
     if kind == 'active':  # the end that stands in the tank is part of the tank
         region[(region == REG['inject']) & (U > L.TANK['u0'])] = REG['store']
     for n in pipes:  # the tubes of the control rods, above the lid
