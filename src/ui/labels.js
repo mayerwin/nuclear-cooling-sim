@@ -65,7 +65,7 @@ const boiler = (s, kind) =>
             : ['takes the leftover heat']
       : calm(s, kind)
         ? ['not needed now']
-        : s.sgLevel > 0.06
+        : s.sgLevel > 0.03
           ? ['drying out', 'warn']
           : ['dry', 'crit'];
 // the pump on the boiler's own steam: it needs no power line, but its valves hang on the batteries
@@ -171,7 +171,7 @@ const L = [
     'mid',
     'Boiler',
     (s, kind) =>
-      s.sgLevel > 0.45 ? [''] : calm(s, kind) ? ['not needed now'] : s.sgLevel > 0.06 ? ['drying out', 'warn'] : ['dry', 'crit'],
+      s.sgLevel > 0.45 ? [''] : calm(s, kind) ? ['not needed now'] : s.sgLevel > 0.03 ? ['drying out', 'warn'] : ['dry', 'crit'],
   ],
   [
     'station',

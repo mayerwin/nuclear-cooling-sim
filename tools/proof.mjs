@@ -208,9 +208,18 @@ const SHOTS = {
   hotcore: { load: ['blackout', 43200], go: ['reactor', 'active'], near: [70, 11, 0.6], wait: 3000 },
   plates: { load: ['blackout', 60], go: ['reactor', 'passive'], near: [84.5, 14.8, 0.25], wait: 3000 },
   // the plate is still in the pipe: nothing has to move yet
-  halfway: { load: ['blackout', 14], go: ['reactor', 'passive'], near: [85, 13.4, 0.2], js: 'app.player.playing = false', wait: 1500 },
+  halfway: {
+    load: ['blackout', 14],
+    go: ['reactor', 'passive'],
+    near: [85, 13.4, 0.2],
+    js: 'app.player.playing = false',
+    wait: 1500,
+  },
   uprightpump: { load: ['blackout', 3000], go: ['reactor', 'active'], near: [47.5, 14, 0.2], wait: 3000 },
   drytubes: { load: ['blackout', 42500], go: ['reactor', 'active'], near: [60, 22, 0.45], wait: 3000 },
+  poolboil: { load: ['blackout', 15000], go: ['reactor', 'passive'], near: [84.5, 29, 0.25], wait: 3000 },
+  // no sun, no hard shadow
+  nightwall: { load: ['blackout', 30000], go: ['reactor', 'active'], wait: 3000 },
   settled: { load: ['blackout', 61000], go: ['reactor', 'active'], near: [73, 1, 0.42], wait: 3000 },
   trickle: {
     load: ['blackout', 40400],

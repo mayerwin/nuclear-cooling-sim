@@ -132,8 +132,9 @@ export function circuits(D, kind) {
       [86, -3.1],
       [51.8, -3.1],
     ];
+    // (and beside the electric pump below, which stands still, no mark says that something flows)
     C.pumpwater2 = [
-      [46.6, 0.4],
+      [46.6, 7.4],
       [46.6, 10.6],
     ];
     C.pumpfeed = [[45.4, 12.4], [45.4, 18.4], [46, 18.9], ...P.feed.slice(-1), [57.0, 18.4], [57.0, 17.6]];
@@ -159,8 +160,8 @@ const FLOW = {
   feed: (s) => [own(s) ? 0 : s.qFeed * 2, 1.5 + 5 * s.qFeed],
   sea: (s) => [s.qSea, 1.5 + 5 * s.qSea],
   // no marks before the plate has left the pipe
-  pool: (s) => [s.qPool * 5 * clamp(s.valvePool * 6 - 5), 2.6 + 2 * s.qPool],
-  drain: (s) => [s.qDrain * 3 * clamp(s.valveDrain * 6 - 5), 2.4],
+  pool: (s, past) => [s.qPool * 5 * past('pooldown'), 2.6 + 2 * s.qPool],
+  drain: (s, past) => [s.qDrain * 3 * past('drain'), 2.4],
   inject: (s) => [s.tank < 0.09 ? 0 : Math.max(s.qInject * 3, s.nInject * 0.5), 3],
   film1: (s) => [s.qFilm * 4, 3.4],
   film2: (s) => [s.qFilm * 4, 3.4],
@@ -244,14 +245,14 @@ export class Arrows {
     this.hi = new Set(names);
   }
   /** mpp: metres a pixel. From far away every second arrow steps out, so they never touch. */
-  set(s, dt, mpp = 0.05) {
+  set(s, dt, mpp = 0.05, past = () => 1) {
     let n = 0;
     const at = this.at.array,
       al = this.al.array,
       some = this.hi.size > 0,
       odd = clamp((0.115 - mpp) / 0.03);
     for (const c of this.list) {
-      const [q, v, on = q] = c.flow(s),
+      const [q, v, on = q] = c.flow(s, past),
         hi = this.hi.has(c.id) || (/^pump/.test(c.id) && this.hi.has('pump')) || (c.id === 'floor' && this.hi.has('inject')),
         G = c.gap,
         full = this.on ? (hi ? 1 : some ? 0.2 : 0.42) : 0,

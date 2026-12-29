@@ -280,7 +280,7 @@ export class Core {
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader:
-          'uniform float uMelt; in float hang; out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position.x, position.y * mix(1. - .96 * clamp(uMelt * 5., 0., 1.), 1., hang), position.z, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
+          'uniform float uMelt; in float hang; out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position.x, position.y * mix(1. - .96 * clamp(uMelt * 5., 0., 1.), 1., hang), position.z, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; if (hang < .5 && uMelt > .19) gl_Position = vec4(9.); }',
         fragmentShader:
           'precision highp float; uniform vec3 uAmb; in vec3 vP, vN; out vec4 o; void main() { vec3 V = normalize(cameraPosition - vP); float n = max(dot(normalize(vN), V), 0.); o = vec4(vec3(.50, .54, .60) * uAmb * (.25 + .75 * n) + uAmb * .25 * pow(n, 24.), 1.); }',
         uniforms: this.u,

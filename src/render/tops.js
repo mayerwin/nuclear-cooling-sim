@@ -30,7 +30,7 @@ void main() {
   vec3 r = reflect(-V, N), rf = mix(uAmb * .55, env(vec3(r.x, abs(r.y), r.z), .25) * uSky, uSky2); col = mix(col, rf, .03 + .62 * pow(1. - nv, 5.)); col += uAmb * .5 * pow(max(dot(N, normalize(V + uSunDir)), 0.), 160.);
   col = mix(col, uAmb * vec3(.80, .87, .90), uBoil * .55 * smoothstep(.62, .80, no(vP.xz * 2.7 + uTime * vec2(.8, -.6)))); o = vec4(col, 1.); }`;
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const rect = (u0, u1, d) => {
   const g = new THREE.PlaneGeometry(u1 - u0, d);
   g.rotateX(-Math.PI / 2);

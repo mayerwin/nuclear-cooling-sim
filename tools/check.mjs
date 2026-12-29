@@ -252,6 +252,12 @@ if (parts.some((p) => p !== 'paper')) {
               for (const u of ['active', 'passive'])
                 for (const [k, v] of Object.entries(s[u]))
                   if (typeof v === 'number' && !Number.isFinite(v)) odd.push(u + '.' + k);
+              // nor may the picture be handed one: what is drawn from it is then simply not there
+              for (const scene of [app.world.stage.opaque, app.world.stage.glass])
+                scene.traverse((o) => {
+                  for (const [k, { value: v }] of Object.entries(o.material?.uniforms || {}))
+                    for (const n of [v].flat().flatMap((q) => (q?.toArray ? q.toArray() : q))) if (Number.isNaN(n)) odd.push(k);
+                });
             }
             P.seek(P.time(0.72));
             await new Promise((q) => setTimeout(q, 1100));

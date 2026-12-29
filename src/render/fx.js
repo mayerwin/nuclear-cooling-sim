@@ -215,6 +215,7 @@ export class FX {
     mk('dustP', 'smoke', 13);
     P.roof.at(71, 59, -1.2, 30);
     P.pool.at(85.7, 31, -3, 13);
+    P.pool.u.uFoot.value = 0.08;
     P.reliefA.at(-77.1, 24, -0.2, 12);
     P.reliefP.at(77.1, 24, -0.2, 12);
     P.sky.at(-46.9, 29.4, -0.3, 20);
@@ -463,9 +464,13 @@ export class FX {
     }
     // over a dry shell warm air rises, and nobody sees it
     P.roof.show(on * mist(p) * 0.85, dt, 1);
+    // it leaves the water where the water ends, and that sinks as it boils away
+    P.pool.u.uPos.value.y = 22 + p.pool * 9.6 + 0.35;
     P.pool.show(on * clamp(p.poolBoil * 1.4) * 0.8, dt, 1.3);
-    P.reliefA.show(on * clamp(a.qRelief * 2) * 0.85, dt, 2.2);
-    P.reliefP.show(on * clamp(p.qRelief * 2) * 0.85, dt, 2.2);
+    // a jet is whiter than the fog it blows into, also at night
+    const jet = 2.1 - 0.9 * W.dl;
+    P.reliefA.tint(jet, jet, jet).show(on * clamp(a.qRelief * 2) * 0.9, dt, 2.2);
+    P.reliefP.tint(jet, jet, jet).show(on * clamp(p.qRelief * 2) * 0.9, dt, 2.2);
     P.sky.show(on * clamp((a.qSky || 0) * 40) * 0.8, dt, 1.6);
     P.skyP.show(on * clamp((p.qSky || 0) * 40) * 0.8, dt, 1.6);
     P.ctvent.show(on * clamp(a.qVent * 1.5) * 0.85, dt, 1.6);

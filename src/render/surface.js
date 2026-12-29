@@ -38,7 +38,7 @@ const S = {
 export const TEXTURES = [...new Set(Object.values(S).map((s) => s[0])), 'soil', 'cliff'];
 
 export const LIGHT = /* glsl */ `
-uniform sampler2D tEnv; uniform vec3 uDay, uSunDir; uniform vec3 uSky; uniform float uTime;
+uniform sampler2D tEnv; uniform vec3 uDay, uSunDir; uniform vec3 uSky; uniform float uTime, uDusk;
 vec2 eq(vec3 d) { return vec2(atan(d.x, -d.z) / 6.2831853 + .5, asin(clamp(d.y, -1., 1.)) / 3.1415927 + .5); }
 vec3 env(vec3 d, float rough) { return textureLod(tEnv, eq(d), rough * 6.5 + .4).rgb; }
 `;
@@ -118,6 +118,7 @@ void main() {
 #else
   D = vec3(uDyn.x * (.45 + .55 * max(dot(N, uSunDir), 0.) + .2 * N.y)); A = vec3(uDyn.y * (.7 + .3 * N.y), uDyn.z, 0.);
 #endif
+  D *= mix(1., 2.5 / (1. + dot(D, vec3(.33)) * 4.), uDusk); // the sun is in this layer: when it is gone, its shaft on a wall goes with it
   float relief = clamp(1. + dot(N - normalize(vN) * (gl_FrontFacing ? 1. : -1.), uSunDir) * .9, .55, 1.5); vec3 E = D * uDay * relief + A.r * uLamp + A.g * uGlow + A.b * uFire;
 #ifndef EARTH
   if (uWet > -90.) { float w = smoothstep(uWet + .5, uWet - .3, vP.y + fb(vP.xy) * .8); alb *= mix(1., .55, w); rough = mix(rough, .25, w * .8); }

@@ -16,7 +16,7 @@ import { Falls } from './falls.js';
 import { GAPS, breaksOf, walls } from './breaks.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
@@ -35,6 +35,7 @@ export class World {
       uDay: { value: V(1, 1, 1) },
       uSunDir: { value: sun },
       uSky: { value: V(1, 1, 1) },
+      uDusk: { value: 0 }, // 1: no sun, so nothing throws a hard shadow
       uTime: { value: 0 },
       uCam: { value: V(0, 0, 0) },
       uPx: { value: 0.001 },
@@ -326,7 +327,8 @@ export class World {
       0.55 * ss(1, 0.9, s.level) + s.qRelief * 0.5,
       14 * s.qPrimary,
     );
-    const sg = 16.2 + s.sgLevel * 17.3,
+    // the last three hundredths are drops and steam: from there on it is dry, and nothing stands in it
+    const sg = 15.88 + clamp((s.sgLevel - 0.03) / 0.97) * 17.62,
       sgb = clamp(s.qSteam, 0, 1);
     set(R.sgwater, sg, 0.16, 0.5, 0.1 + 0.75 * sgb, 0.22 + 0.5 * sgb, 6.5 * s.qFeed);
     set(R.feed, ease('feed', cut('feed', 10.8, 40)), 0.15, 0.6, 0, 0.1, 6.5 * s.qFeed);
@@ -399,7 +401,11 @@ export class World {
     const over = 1.05 * ss(0, 0.02, F) * (1 - ss(0.8, 1, F));
     set(R.hall, over > 0.03 ? over : -99, 0.2, 0.2, 0, 0, 0);
     l.uFilm.value.set(P ? clamp(s.qFilm, 0, 1) : 0, P ? clamp(s.qRain || 0, 0, 1) : 0, P ? 1 : 0);
-    const past = (n) => clamp((u.gates.find((g) => g.name === n)?.w ?? 1) * 5 - 4);
+    // 0 until the plate of a valve has left its pipe altogether
+    const past = (n) => {
+      const g = u.gates.find((q) => q.name === n);
+      return g ? clamp(((g.w ?? g.open(s)) - 0.97) * 33) : 1;
+    };
     f.Q.set(
       P ? 5.5 * s.qPool * past('pooldown') : 0,
       P ? 6 * s.qDrain * past('drain') : 6 * s.qInject,
@@ -418,7 +424,7 @@ export class World {
     u.falls.flood(over, deep, s.hose || 0, R0[R.store].x);
     if (P) u.falls.set(s, R0[R.store].x);
     u.power.set(s, dt, this.when - this.extras.u[u.sign < 0 ? 0 : 1].line);
-    u.arrows.set(s, dt, this.shared.uPx.value * this.shared.uCam.value.z);
+    u.arrows.set(s, dt, this.shared.uPx.value * this.shared.uCam.value.z, past);
     for (const g of u.gates) {
       const w = g.open(s);
       g.w = g.w === undefined ? w : g.w + (w - g.w) * Math.min(1, dt * 2.5);
@@ -598,6 +604,7 @@ export class World {
     const dl = ss(-0.12, 0.28, alt),
       gold = ss(0.45, 0.05, alt) * dl;
     this.dl = dl;
+    this.shared.uDusk.value = 1 - ss(0.1, 0.85, dl);
     this.shared.uSky.value.set(mix(0.05, 1, dl), mix(0.068, 1, dl), mix(0.115, 1, dl));
     this.day = this.shared.uDay.value.set(
       mix(0.115, 1.0, dl),

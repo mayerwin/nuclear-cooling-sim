@@ -210,10 +210,22 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Water near the boiling point under full pressure looks hot wherever it is.",
-  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange. A tube of the boiler cools only where water stands round it: in a dry boiler all of it is as hot as the water that comes in.",
+  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange. A tube of the boiler cools only where water stands round it: in a dry boiler all of it is as hot as the water that comes in. When the label says that the boiler is dry, no water stands in it.",
   "proof": [
    "hotcore",
    "drytubes"
+  ],
+  "was": []
+ },
+ {
+  "id": "L10",
+  "area": "Liquids",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "The steam of the boiling pool leaves it at its surface.",
+  "check": "Bubbles rise in the pool, and the steam begins where the water ends, also when the pool has sunk.",
+  "proof": [
+   "poolboil"
   ],
   "was": []
  },
@@ -366,7 +378,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "What the narrator names is there to be seen when it is named.",
-  "check": "The pump on the boiler’s own steam, the drain in the floor and its blocked strainer, the fire engine and its hose, the weeds at the intake, the lid of the Soviet reactor, the vents, and the sea water running down to the engines. The steam pump stands upright beside the feed pipe, red turbine over green pump, and nothing hides either half; the striped coupling between them turns, and coasts down when the pump stops.",
+  "check": "The pump on the boiler’s own steam, the drain in the floor and its blocked strainer, the fire engine and its hose, the weeds at the intake, the lid of the Soviet reactor, the vents, and the sea water running down to the engines. The steam pump stands upright beside the feed pipe, red turbine over green pump, and nothing hides either half; the shaft and the striped coupling between them turn, and coast down when the pump stops.",
   "proof": [
    "steampump",
    "drain",
@@ -449,7 +461,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "An open valve hides its plate in its thick wall, and in a pipe that is shut nothing moves.",
-  "check": "The plate is gone from the pipe of the pool and is not seen beside it; the pipe next to it is shut and its water stands still. While the plate is still in the pipe, no water and no arrow moves in it.",
+  "check": "The plate is gone from the pipe of the pool and is not seen beside it; the pipe next to it is shut and its water stands still. Until the plate has left the pipe altogether, no water and no arrow moves in it.",
   "proof": [
    "plates",
    "halfway"
@@ -495,7 +507,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "After a meltdown the damage can be seen in the reactor and in the building.",
-  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing. The stream thins out and ends when the melt has come out, about half an hour later, and no control rod stands upright in the heap.",
+  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing. The stream thins out and ends when the melt has come out, about half an hour later, and nothing of the control rods is left in the heap.",
   "proof": [
    "melt",
    "heap",
@@ -745,6 +757,18 @@
   "check": "No arrows and no moving steam past the pipe over the roof, and the line at the top says that the heat goes to the sky.",
   "proof": [
    "venting"
+  ],
+  "was": []
+ },
+ {
+  "id": "A22",
+  "area": "Accidents",
+  "status": "DONE",
+  "verified": "2026-12-28",
+  "req": "At night and before sunrise no wall is lit as if the sun shone on it.",
+  "check": "The bright shaft of light on the inner wall goes with the sun. What is left is soft, and the lamps.",
+  "proof": [
+   "nightwall"
   ],
   "was": []
  },

@@ -294,7 +294,6 @@ def steampump(D, dk):
         lathe('pfl', [(0, g1 - 0.34), (0.73, g1 - 0.34), (0.73, g1 - 0.2), (0, g1 - 0.2)], 'green', 'y', ax, 40, False),
         lathe('tcase', prof(r0, r1, 0.72, 0.2), 'red', 'y', ax, 40, False),
         lathe('tfl', [(0, r0 + 0.5), (0.79, r0 + 0.5), (0.79, r0 + 0.64), (0, r0 + 0.64)], 'red', 'y', ax, 40, False),
-        cyl('shaft', (u, d, g1 - 0.1), (u, d, r0 + 0.1), 0.085, 'steel_cut', 14),
     ]
     # the turbine stands on four legs over the pump, and between them one sees the coupling
     for a in (45, 135, 225, 315):
@@ -329,6 +328,8 @@ def coupling(D):
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
         o.append(lathe('cp', [(0.05, -h / 2), (r, -h / 2), (r, h / 2), (0.05, h / 2)], 'yellow' if i % 2 else 'dark', 'y', (0, 0, 0), 5, True, a0, a1))
+    # the one shaft of both halves turns with it
+    o.append(cyl('shaft', (0, 0, -0.78), (0, 0, 0.8), 0.11, 'steel_cut', 20))
     c = join('imp_steampump', o)
     c.location = (STEAMPUMP[0], STEAMPUMP[1], D['HALL']['deck'] + 2.3)
     return c
