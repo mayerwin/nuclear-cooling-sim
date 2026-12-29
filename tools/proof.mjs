@@ -194,6 +194,21 @@ const SHOTS = {
     js: 'app.player.playing = false',
     wait: 3000,
   },
+  // melt drips through the plate under the fuel into the bottom of the vessel; two hours later the steel under it glows
+  drips: {
+    load: ['blackout', 52900],
+    go: ['reactor', 'active'],
+    near: [73, 4.5, 0.26],
+    js: 'app.player.playing = false',
+    wait: 3000,
+  },
+  hotpot: {
+    load: ['blackout', 57700],
+    go: ['reactor', 'active'],
+    near: [73, 4.5, 0.26],
+    js: 'app.player.playing = false',
+    wait: 3000,
+  },
   // the vessel gives way at 57866 s: the picture is taken while the stream falls
   pouring: {
     load: ['blackout', 57864],

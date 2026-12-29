@@ -215,6 +215,7 @@ export function createPlant(kind, { disablePassive = false, reactor = 'pwr' } = 
     wasWet: new Float64Array(N),
     tClad: 345,
     fD: 0,
+    fDrate: 0,
     eD: 0,
     tWall: 300,
     fX: 0,
@@ -860,6 +861,7 @@ function core(s, dt) {
     peak = 0,
     hGone = 0,
     rate = 0,
+    down = 0,
     h2 = 0,
     burnt = 0,
     steamLeft = s.mS * 0.3;
@@ -933,6 +935,7 @@ function core(s, dt) {
     if (lf[i] > 0.45) {
       const d = Math.min(g, (((lf[i] - 0.4) * dt) / 2400) * (1 + 3 * gone[i]));
       gone[i] += d;
+      down += d;
       s.fD += d;
       s.eD += d * (CN * tn + LN * lf[i]);
     }
@@ -947,6 +950,7 @@ function core(s, dt) {
   }
   s.tClad += (peak - s.tClad) * -Math.expm1(-dt / 3);
   s.tRate = rate;
+  s.fDrate = down / dt;
   s.oxRate = burnt / dt; // the thin skin follows in seconds
   // debris at the bottom of the vessel, and under it once the vessel has failed
   const f = s.fD + s.fX;
@@ -1992,6 +1996,9 @@ export const LERP = [
   'melt',
   'corium',
   'qMelt',
+  'slump',
+  'qSlump',
+  'tWall',
   'pVessel',
   'qPrimary',
   'qSteam',
@@ -2123,6 +2130,9 @@ export function readout(s, o) {
   o.melt = mf;
   o.breach = s.breach ? 1 : 0;
   o.corium = s.destroyed ? clamp((s.t - s.tDestroyed) / 86400) * 0.6 : s.fX > 0 ? s.fX / N / Math.max(0.01, mf) : 0;
+  o.slump = s.destroyed ? 0 : s.fD / N; // the share of all the fuel that lies melted in the bottom of the vessel
+  o.qSlump = s.destroyed ? 0 : (s.fDrate / N) * 3600; // and how much more of it comes down there in an hour
+  o.tWall = s.tWall; // the steel under it
   o.qMelt = s.breach && !s.destroyed ? s.fD / N : 0; // what still runs out through the hole: a seventh of it every minute
   o.pVessel = s.destroyed ? 0.101 : s.seeP;
   o.qPrimary = s.destroyed ? 0 : s.live ? s.qPrimary : 1;

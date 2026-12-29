@@ -159,7 +159,7 @@ void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float 
 
 // what has fallen: a heap of broken fuel on the stumps of the rods, melted together where it is hot
 const HEAP_V = `uniform float uMelt, uOut; in vec4 at, turn; out vec3 vP, vN, vL; vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-void main() { float gone = clamp(uMelt * 1.55 - .25, 0., 1.), low = 7. * (1. - .96 * gone) - .45, tall = (.55 + 1.25 * min(1., uMelt * 1.6)) * (1. - .55 * uOut), k = smoothstep(at.w * .55, at.w * .55 + .05, uMelt * 1.4); vec3 c = vec3(at.x, max(low, .05) + at.y * tall * (1. - .35 * abs(at.x) / 2.6), at.z); vec4 w = modelMatrix * vec4(c + rot(turn, position) * k, 1.); w.z = min(w.z, -.02); vP = w.xyz; vL = vec3(at.y, c.y, k); vN = rot(turn, normal); gl_Position = projectionMatrix * viewMatrix * w; if (k <= 0.) gl_Position = vec4(9.); }`;
+void main() { float gone = clamp(uMelt * 1.55 - .25, 0., 1.), low = 7. * (1. - .96 * gone) - .45, tall = (.55 + 1.25 * min(1., uMelt * 1.6)) * (1. - .72 * uOut), k = smoothstep(at.w * .55, at.w * .55 + .05, uMelt * 1.4); vec3 c = vec3(at.x, max(low, .05) + at.y * tall * (1. - .35 * abs(at.x) / 2.6), at.z); vec4 w = modelMatrix * vec4(c + rot(turn, position) * k, 1.); w.z = min(w.z, -.02); vP = w.xyz; vL = vec3(at.y, c.y, k); vN = rot(turn, normal); gl_Position = projectionMatrix * viewMatrix * w; if (k <= 0.) gl_Position = vec4(9.); }`;
 const HEAP_F =
   'precision highp float;\n' +
   LIGHT +
@@ -297,7 +297,7 @@ export class Core {
     this.u.uFission.value = Math.min(s.fission, 1.6);
     this.u.uLevel.value = levelY;
     this.u.uMelt.value = s.melt;
-    this.u.uOut.value = Math.min(1, s.corium);
+    this.u.uOut.value = Math.min(1, s.corium + s.slump / Math.max(0.01, s.melt)); // what has left the basket, up or down
     this.heap.visible = s.melt > 0.01;
     this.pos += (s.rods - this.pos) * (this.now ? 1 : Math.min(1, dt * 5));
     this.now = false;

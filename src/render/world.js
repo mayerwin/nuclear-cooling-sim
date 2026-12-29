@@ -322,7 +322,7 @@ export class World {
     const lev = 1.5 + s.level * 19.5;
     u.level = lev;
     // water that runs in over a molten core, through whose hole the melt is falling, boils at once
-    const quench = s.breach && s.level > 0.02 ? Math.max(s.boil, clamp(s.qPress * 2)) : 0;
+    const quench = s.level > 0.02 ? Math.max(s.breach ? Math.max(s.boil, clamp(s.qPress * 2)) : 0, 0.9 * clamp(s.qSlump * 4)) : 0;
     f.quench.value = quench;
     set(
       R.primary,
@@ -438,6 +438,7 @@ export class World {
     c.uFission.value = clamp(s.fission, 0, 1.5) * fill;
     c.uHeat.value.set(s.glow, u.lv.pour, s.corium, s.melt);
     c.uPour.value = clamp(s.qMelt * 25 - 0.1); // it thins out, and ends
+    c.uSlump.value.set(s.slump, clamp(s.qSlump * 2.5), clamp((s.tWall - 560) / 620));
     u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry, R0[R.sgwater].x);
     u.condenser.set(0.05, 0.4, 5 * s.qSea, dt);
     if (u.pool) u.pool.set(mix(st, hi, go), mix(st, st * 0.6 + lo * 0.4, go), 4 * s.qPool, dt, dry);
