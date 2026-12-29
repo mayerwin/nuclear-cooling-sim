@@ -12,7 +12,7 @@ const TUBE_F =
   PAL +
   `uniform vec3 uLamp, uAmb; uniform vec4 uT; uniform float uFlow; in vec4 vI; in vec3 vP, vN; in vec2 vT; out vec4 o;
 float h(float n) { return fract(sin(n) * 43758.5453); } float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h(i), h(i + 1.), f); }
-void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.) N = -N; float s = vI.x, pr = vI.y; if (uT.w > 0.) { pr = .5 * clamp((vP.y - 15.9) / clamp(uT.w - 15.9, 1.5, 7.5), 0., 1.); if (vI.y > .5) pr = 1. - pr; pr *= clamp(uT.w - 15.9, 0., 1.); } float t = mix(uT.x, uT.y, smoothstep(0., 1., pr)); vec3 c = mix(pal(t), vec3(.50, .53, .56), uT.z); float nv = max(dot(N, V), 0.);
+void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.) N = -N; float s = vI.x, pr = vI.y; if (uT.w > 0.) { pr = .5 * clamp((vP.y - 15.9) / clamp(uT.w - 15.9, 1.5, 7.5), 0., 1.); if (vI.y > .5) pr = 1. - pr; pr *= clamp(uT.w - 15.9, 0., 1.); /* bare tubes stay hot, but at their end they meet the cold pipe */ pr = max(pr, smoothstep(.74, 1., vI.y)); } float t = mix(uT.x, uT.y, smoothstep(0., 1., pr)); vec3 c = mix(pal(t), vec3(.50, .53, .56), uT.z); float nv = max(dot(N, V), 0.);
   float st = n1(s * 1.6 - uFlow + vI.z * 37.) * .6 + n1(s * 4.3 - uFlow * 2.4 + vI.z * 91.) * .4; float core = smoothstep(.25, .95, nv) * (1. - uT.z); vec3 li = uAmb * (.55 + .45 * max(dot(N, uSunDir), 0.) + .15 * N.y);
   vec3 col = c * li * (1.0 + .8 * core * (st - .35)) * 1.25 + c * .10; vec3 H = normalize(V + normalize(uSunDir + vec3(0, 0, .8))); col += li * (.42 * pow(max(dot(N, H), 0.), 38.) + .10 * pow(1. - nv, 3.)); o = vec4(col, 1.); }`;
 

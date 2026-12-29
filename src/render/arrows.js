@@ -162,8 +162,8 @@ const FLOW = {
   pool: (s, past) => [s.qPool * 5 * past('pooldown'), 2.6 + 2 * s.qPool],
   drain: (s, past) => [s.qDrain * 3 * past('drain'), 2.4],
   inject: (s) => [s.tank < 0.09 ? 0 : Math.max(s.qInject * 3, s.nInject * 0.5), 3],
-  film1: (s) => [s.qFilm * 4, 3.4],
-  film2: (s) => [s.qFilm * 4, 3.4],
+  film1: (s) => [s.valveRoof > 0.97 ? s.qFilm * 4 : 0, 3.4],
+  film2: (s) => [s.valveRoof > 0.97 ? s.qFilm * 4 : 0, 3.4],
   air1: (s) => [(s.qAir - 0.52) * 5, 3.6],
   air2: (s) => [(s.qAir - 0.52) * 5, 3.6],
   rain: (s) => [s.qRain * 3, 2.6],
@@ -175,7 +175,7 @@ const FLOW = {
 const KIND = { air: 1, steam: 2, vent: 2, pumpsteam: 2, rain: 3, film: 3 },
   DEEP = { pumpsteam: -1.0, pumpwater: -5.65, pumpwater2: -5.65 },
   HIDES = new Set(['pumpsteam', 'pumpwater', 'pumpwater2']), // they run in whole pipes behind the cut, and other things stand before them
-  WIDE = { air: 2.4, rain: 1.5, film: 1.5 };
+  WIDE = { air: 2.4, rain: 1.1, film: 1.5 };
 // a circuit with a branch: how far along it part of what flows turns off (the third number of its flow is what goes on)
 const branch = (id, D, pts, L) => {
   if (id !== 'steam') return 0;

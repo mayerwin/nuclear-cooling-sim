@@ -323,6 +323,7 @@ export function createPlant(kind, { disablePassive = false, reactor = 'pwr' } = 
     cmtOn: false,
     adsOn: false,
     filmOn: false,
+    vFilm: 0,
     injOn: false,
     bleed: false,
     recirc: false,
@@ -1519,6 +1520,8 @@ function stores(s, dt) {
   s.fCrack = 0;
   s.qPoolSteam = 0;
   s.fFilm = 0;
+  // its valves take a moment, and the water another one to run down the shell
+  s.vFilm = toward(s.vFilm, s.filmOn && s.mRoof > 0 && !s.disabled ? 1 : 0, dt / 12);
   if (!s.passive) return;
   if (s.poolCrack || s.broken.drain) {
     const floor = s.broken.drain ? 0.01 : s.crackAt,
@@ -1546,7 +1549,7 @@ function stores(s, dt) {
   // Standpipes in the roof tank: generous at first, then just enough for three days.
   if (s.filmOn && s.mRoof > 0 && !s.disabled) {
     const f = s.mRoof / ROOF0;
-    s.fFilm = Math.min(s.mRoof / dt, f > 0.75 ? 28 : f > 0.5 ? 14 : f > 0.25 ? 9.5 : 6.6);
+    s.fFilm = Math.min(s.mRoof / dt, (f > 0.75 ? 28 : f > 0.5 ? 14 : f > 0.25 ? 9.5 : 6.6) * s.vFilm);
     const m = s.fFilm * dt;
     s.mRoof -= m;
     s.mExt -= m;
@@ -2026,6 +2029,7 @@ export const LERP = [
   'valvePool',
   'valveDrain',
   'valveRelief',
+  'valveRoof',
   'fire',
   // beyond the brief, for whoever wants to draw them
   'qAux',
@@ -2174,6 +2178,7 @@ export function readout(s, o) {
   o.release = s.csRate;
   o.released = s.csOut;
   o.valvePool = s.vPool;
+  o.valveRoof = s.vFilm;
   o.valveDrain = s.vDrain;
   o.valveRelief = s.vRelief;
   o.poolCrack = s.poolCrack;

@@ -298,7 +298,7 @@ export class World {
     // the melt breaks through the vessel in a second or two, not between two pictures
     u.lv.pour = !s.breach ? 0 : u.lv.pour === undefined ? 1 : Math.min(1, u.lv.pour + dt / 1.8);
     const open = s.explosionT >= 0,
-      mol = Math.max(s.corium * u.lv.pour, open ? s.fire * 0.8 : 0) * (0.8 + 0.2 * Math.sin(this.time * 3.1));
+      mol = Math.max(s.corium * ss(0.35, 0.75, u.lv.pour), open ? s.fire * 0.8 : 0) * (0.8 + 0.2 * Math.sin(this.time * 3.1));
     l.uGlow.value.set(3.2 * mol, 0.95 * mol, 0.2 * mol);
     const fi = (open ? 0 : s.fire) * (0.7 + 0.3 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3));
     l.uFire.value.set(1.9 * fi, 0.66 * fi, 0.14 * fi);
@@ -368,7 +368,19 @@ export class World {
         0,
         0,
       );
-    } else set(R.inject, ease('inject', cut('inject', 2.6, s.tank > 0.03 || s.nInject > 0.05 ? 40 : lev)), lo, st, 0, 0, 0);
+    } else {
+      // it opens into the vessel at 8.8: when nothing stands before that mouth, the pipe has run out as far as its bend
+      const mouth = lev < 9.4 && s.nInject < 0.05;
+      set(
+        R.inject,
+        ease('inject', cut('inject', 2.6, mouth ? Math.max(8.2, lev) : s.tank > 0.03 || s.nInject > 0.05 ? 40 : lev)),
+        lo,
+        st,
+        0,
+        mouth ? 0.4 : 0,
+        0,
+      );
+    }
     set(R.rod, s.level > 0.985 ? 99 : lev, hi, hi, 0, 0.3, 0);
     if (!P) set(R.ctvent, -99, 0.4, 0.4, 0, s.qVent > 0.005 ? 0.75 : 0, 7 * clamp(s.qVent * 1.5, 0, 1));
     if (!P) set(R.fill, s.hose > 0.02 ? 99 : -99, 0.12, 0.12, 0, 0, 2.6 * (s.hose || 0));
@@ -406,7 +418,11 @@ export class World {
     // it runs in through the gate and over the floor of the hall, as long as there is room below
     const over = 1.05 * ss(0, 0.02, F) * (1 - ss(0.8, 1, F));
     set(R.hall, over > 0.03 ? over : -99, 0.2, 0.2, 0, 0, 0);
-    l.uFilm.value.set(P ? clamp(s.qFilm, 0, 1) : 0, P ? clamp(s.qRain || 0, 0, 1) : 0, P ? 1 : 0);
+    l.uFilm.value.set(
+      P ? clamp(s.qFilm / Math.max(0.02, s.valveRoof), 0, 1) : 0,
+      P ? clamp(s.qRain || 0, 0, 1) : 0,
+      P ? 1 + s.valveRoof : 0,
+    );
     // 0 until the plate of a valve has left its pipe altogether
     const past = (n) => {
       const g = u.gates.find((q) => q.name === n);
@@ -433,7 +449,7 @@ export class World {
     u.arrows.set(s, dt, this.shared.uPx.value * this.shared.uCam.value.z, past);
     for (const g of u.gates) {
       const w = g.open(s);
-      g.w = g.w === undefined ? w : g.w + (w - g.w) * Math.min(1, dt * 2.5);
+      g.w = g.w === undefined ? w : g.w + (w - g.w) * Math.min(1, dt * 9);
       // the plate slides into the thick wall of its valve, and what is in there is not seen
       const back = g.r * (2.05 * g.w - 0.99),
         front = Math.max(back + 0.02, Math.min(g.r * (2.05 * g.w + 0.99), g.r * 1.45)),

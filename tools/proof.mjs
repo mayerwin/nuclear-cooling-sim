@@ -210,6 +210,8 @@ const SHOTS = {
     js: 'app.player.playing = false',
     wait: 3000,
   },
+  // its valves opened six seconds ago: the water is on its way down
+  roofstart: { load: ['blackout', 16], go: ['roof', 'passive'], js: 'app.player.playing = false', wait: 2500 },
   coolroof: { load: ['blackout', 25], go: ['roof', 'passive'], wait: 3500 },
   venting: { load: ['blackout', 16], go: ['steamline', 'active'], wait: 2000 },
   coil: { load: ['blackout', 900], go: ['reactor', 'passive'], near: [84.5, 27, 0.25], wait: 3000 },

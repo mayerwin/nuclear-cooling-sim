@@ -210,7 +210,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "Water near the boiling point under full pressure looks hot wherever it is.",
-  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange. A tube of the boiler cools only where water stands round it: in a dry boiler all of it is as hot as the water that comes in. When the label says that the boiler is dry, no water stands in it.",
+  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange. A tube of the boiler cools only where water stands round it: in a dry boiler all of it is as hot as the water that comes in, and only its end fades into the colour of the cold pipe behind it. When the label says that the boiler is dry, no water stands in it.",
   "proof": [
    "hotcore",
    "drytubes"
@@ -507,7 +507,7 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "After a meltdown the damage can be seen in the reactor and in the building.",
-  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing. The stream thins out and ends when the melt has come out, about half an hour later, and nothing of the control rods is left in the heap. It falls straight, grows thinner on its way and splashes where it lands. Water that runs in over the melt boils at once, white with steam.",
+  "check": "A heap of broken, glowing fuel on the stumps of the rods, whose shafts still hang from their drives; dark crust with glowing cracks under water; a hole through the vessel, a stream, and a pool of melt on the concrete that grows from nothing. The stream thins out and ends when the melt has come out, about half an hour later, and nothing of the control rods is left in the heap. It falls straight, grows thinner on its way and splashes where it lands. The pool on the concrete begins where the stream lands. Water that runs in over the melt boils at once, white with steam, and what runs out of the hole round the melt is steam before it has landed.",
   "proof": [
    "melt",
    "heap",
@@ -717,9 +717,10 @@
   "status": "DONE",
   "verified": "2026-12-28",
   "req": "No steam over the chimney while the shell is dry or still cool.",
-  "check": "On a normal day only air rises there. After a blackout water runs down the shell at once, but steam stands over it only when the shell has grown warm, some five hours later.",
+  "check": "On a normal day only air rises there. After a blackout its valves open within seconds and the water runs down the shell from the top, but steam stands over it only when the shell has grown warm, some five hours later.",
   "proof": [
    "dryroof",
+   "roofstart",
    "coolroof"
   ],
   "was": []
