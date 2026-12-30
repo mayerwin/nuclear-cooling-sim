@@ -106,12 +106,11 @@ export function circuits(D, kind) {
       [83.6, 36],
       [80.6, 41],
       [79.6, 44.2],
-      ...dome(17.5, 9.8, 1.0, 0.2, 1),
-      [88.4, 38.4],
-      [88.3, 37.4],
+      ...dome(17.95, 10.25, 1.0, 0.12, 1), // on the steel, not in the air before it
+      [88.5, 37.4],
       [88.3, 32],
     ];
-    C.rain2 = [[83.4, 33.6], [77, 39.6], [70, 43.2], [64, 44.6], ...dome(17.5, 9.8, 1.1, 0.2, -1), [53.6, 38.5]];
+    C.rain2 = [[83.4, 33.6], [77, 39.6], [70, 43.2], [64, 44.6], ...dome(17.95, 10.25, 1.1, 0.12, -1), [53.2, 38.2]];
   } else {
     const into = [
       [77.6, 8.2],
@@ -206,7 +205,7 @@ export class Arrows {
         kind: KIND[id] || 0,
         z: DEEP[name] || 0.14,
         far: HIDES.has(name) ? 8 : 0,
-        rise: id === 'rain' ? Math.max(...pts.map((q) => q[1])) - 4 : -99, // up to here it is steam that rises
+        rise: id === 'rain' ? L[4] : -99, // up to here it is steam that rises: it turns into drops where it meets the steel
         gap: GAP * (WIDE[id] || 1),
       };
     });
@@ -276,7 +275,7 @@ export class Arrows {
         at[k + 3] = (b[1] - a[1]) / l;
         al[n * 3] = (c.fork && d > c.fork ? c.b : c.a) * w * clamp(d / 1.5) * clamp((c.len - d) / 1.5);
         al[n * 3 + 1] = c.z;
-        al[n * 3 + 2] = c.far + (at[k + 1] < c.rise && b[1] > a[1] ? 2 : c.kind);
+        al[n * 3 + 2] = c.far + (d < c.rise ? 2 : c.kind);
         n++;
       }
     }

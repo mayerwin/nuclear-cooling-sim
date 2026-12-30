@@ -336,7 +336,8 @@ export class World {
     // the last three hundredths are drops and steam: from there on it is dry, and nothing stands in it
     const sg = 15.88 + clamp((s.sgLevel - 0.03) / 0.97) * 17.62,
       sgb = clamp(s.qSteam, 0, 1);
-    set(R.sgwater, sg, 0.16, 0.5, 0.1 + 0.75 * sgb, 0.22 + 0.5 * sgb, 6.5 * s.qFeed);
+    // the bubbles follow in a second or two when a valve shuts or opens: they do not all go out at once
+    set(R.sgwater, sg, 0.16, 0.5, ease('sgboil', 0.1 + 0.75 * sgb), 0.22 + 0.5 * sgb, 6.5 * s.qFeed);
     set(R.feed, ease('feed', cut('feed', 10.8, 40)), 0.15, 0.6, 0, 0.1, 6.5 * s.qFeed);
     // over the roof with it, when no sea water turns it back to water
     set(R.vent, -99, 0.5, 0.6, 0, s.qSky > 0.0005 ? 0.35 + 0.5 * clamp(s.qSky * 20, 0, 1) : 0.1, 9 * clamp(s.qSky * 30, 0, 1));

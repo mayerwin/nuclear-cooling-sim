@@ -221,11 +221,12 @@
   "id": "L10",
   "area": "Liquids",
   "status": "DONE",
-  "verified": "2026-12-28",
+  "verified": "2026-12-30",
   "req": "The steam of the boiling pool leaves it at its surface.",
-  "check": "Bubbles rise in the pool, and the steam begins where the water ends, also when the pool has sunk.",
+  "check": "Bubbles rise in the pool, and the steam begins where the water ends, also when the pool has sunk. The bubbles of the boiler stay in the boiler, none in the feed pipe or before its wall, and when the power goes they grow fewer and come back by degrees.",
   "proof": [
-   "poolboil"
+   "poolboil",
+   "boilbubbles"
   ],
   "was": []
  },
@@ -408,12 +409,13 @@
   "id": "M10",
   "area": "Machines and joints",
   "status": "DONE",
-  "verified": "2026-12-27",
+  "verified": "2026-12-30",
   "req": "It is clear why the steam that turns to water ends in the pool and not all over the reactor.",
-  "check": "It turns to water on the inner steel shell, clings to it and runs down; a gutter round the shell catches it and a spout leads it to the pool. The concrete stays dry and says so.",
+  "check": "It turns to water on the inner steel shell, clings to it and runs down; a gutter round the shell catches it and a spout leads it to the pool. The marks of steam rise until they meet the steel, and only there turn into drops, which run on the steel. The concrete stays dry and says so.",
   "proof": [
    "gutter",
-   "rain"
+   "rain",
+   "steelrain"
   ],
   "was": []
  },
