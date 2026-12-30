@@ -313,7 +313,7 @@ export class World {
       // water that goes round by itself is slow, so its two ends lie further apart than the mean of the core tells
       drift = Math.max(
         clamp(s.qPool * 6, 0, 1),
-        ss(0.004, 0.02, s.qPrimary) * ss(0.4, 0.15, s.qPrimary) * clamp(s.sgLevel * 3, 0, 1),
+        ss(0.004, 0.02, s.qPrimary) * ss(0.4, 0.15, s.qPrimary) * clamp(s.sgLevel * 12, 0, 1),
       ),
       sp = Math.max(clamp((s.tHot - s.tCold) / 34, 0, 1) * 0.4 + 0.02, 0.17 * drift),
       // and near the boiling point under full pressure (350 degrees) all of it is hot, whether its ends differ or not

@@ -208,12 +208,13 @@
   "id": "L9",
   "area": "Liquids",
   "status": "DONE",
-  "verified": "2026-12-28",
+  "verified": "2026-12-30",
   "req": "Water near the boiling point under full pressure looks hot wherever it is.",
-  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange. A tube of the boiler cools only where water stands round it: in a dry boiler all of it is as hot as the water that comes in, and only its end fades into the colour of the cold pipe behind it. When the label says that the boiler is dry, no water stands in it.",
+  "check": "Twelve hours into the blackout all the water in the left reactor is at 350 degrees, and all of it is orange. A tube of the boiler cools only where water stands round it: in a dry boiler all of it is as hot as the water that comes in, and only its end fades into the colour of the cold pipe behind it. While the boiler dries out, over hours, the bare tubes turn from pale to orange by degrees and never flash. When the label says that the boiler is dry, no water stands in it.",
   "proof": [
    "hotcore",
-   "drytubes"
+   "drytubes",
+   "halfdry"
   ],
   "was": []
  },

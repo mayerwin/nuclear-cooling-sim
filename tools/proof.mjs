@@ -242,6 +242,14 @@ const SHOTS = {
   },
   uprightpump: { load: ['blackout', 3000], go: ['reactor', 'active'], near: [47.5, 14, 0.2], wait: 3000 },
   drytubes: { load: ['blackout', 42500], go: ['reactor', 'active'], near: [60, 22, 0.45], wait: 3000 },
+  halfdry: {
+    load: ['blackout', 34000],
+    go: ['reactor', 'active'],
+    near: [60, 22, 0.45],
+    js: 'app.player.rate = 0.02', // the night runs half an hour a second here
+    wait: 3000,
+    after: 'app.player.rate = 1',
+  },
   boilbubbles: { load: ['normal', 14], go: ['reactor', 'active'], near: [60, 20.5, 0.28], wait: 3000 },
   steelrain: { load: ['blackout', 20000], go: ['reactor', 'passive'], near: [82, 41, 0.3], wait: 3000 },
   poolboil: { load: ['blackout', 15000], go: ['reactor', 'passive'], near: [84.5, 29, 0.25], wait: 3000 },
