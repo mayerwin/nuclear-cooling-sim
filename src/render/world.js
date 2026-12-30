@@ -316,8 +316,10 @@ export class World {
         ss(0.004, 0.02, s.qPrimary) * ss(0.4, 0.15, s.qPrimary) * clamp(s.sgLevel * 12, 0, 1),
       ),
       sp = Math.max(clamp((s.tHot - s.tCold) / 34, 0, 1) * 0.4 + 0.02, 0.17 * drift),
+      // the last of it in the bottom goes round no more: what is not quite boiling there is no cold end of anything
+      rest = ss(0.5, 0.3, s.level) * ss(255, 328, s.tCold),
       // and near the boiling point under full pressure (350 degrees) all of it is hot, whether its ends differ or not
-      lo = clamp(Math.max(ce - sp, 0.8 * ss(308, 348, s.tCold)), 0, 1),
+      lo = clamp(Math.max(ce - sp, 0.8 * Math.max(rest, ss(308, 348, s.tCold))), 0, 1),
       hi = clamp(Math.max(ce + sp * 0.82, 0.8 * ss(308, 348, s.tHot)), 0, 1);
     const lev = 1.5 + s.level * 19.5;
     u.level = lev;
@@ -439,7 +441,7 @@ export class World {
     c.uFission.value = clamp(s.fission, 0, 1.5) * fill;
     c.uHeat.value.set(s.glow, u.lv.pour, s.corium, s.melt);
     c.uPour.value = clamp(s.qMelt * 25 - 0.1); // it thins out, and ends
-    c.uSlump.value.set(s.slump, clamp(s.qSlump * 2.5), clamp((s.tWall - 560) / 620));
+    c.uSlump.value.set(s.slump, clamp(s.qSlump * 2.5), clamp((s.tWall - 560) / 620), s.glow * ss(0.05, 0.3, s.melt));
     u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry, R0[R.sgwater].x);
     u.condenser.set(0.05, 0.4, 5 * s.qSea, dt);
     if (u.pool) u.pool.set(mix(st, hi, go), mix(st, st * 0.6 + lo * 0.4, go), 4 * s.qPool, dt, dry);

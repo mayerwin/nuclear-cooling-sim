@@ -228,7 +228,8 @@ export class FX {
     P.ctvent.at(-94, 34.5, -0.2, 22).tint(0.86, 0.86, 0.88);
     // out of the depth of the building, not from its edge
     P.smoke.at(-71, 29, -5, 90);
-    P.smoke.u.uFoot.value = 0.27;
+    P.smoke.u.uFoot.value = 0.36;
+    P.smoke2.u.uFoot.value = 0.42;
     P.smoke2.at(-64, 38, -10, 60);
     P.blast.at(-71, 33, -3, 96).tint(0.62, 0.58, 0.54);
     for (const n of ['fire', 'fireB', 'fireC', 'fireP', 'firePB', 'firePC']) P[n].tint(0.2, 0.19, 0.185);

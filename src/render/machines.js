@@ -238,12 +238,15 @@ export class Core {
     this.heap.position.copy(this.mesh.position);
     scene.add(this.heap);
     // the control rods: dark absorber on a bright shaft, one cluster under each drive. What stands in the fuel melts
-    // down with it, the shafts stay: they hang from the drives (hang 1)
+    // down with it, the shafts stay: they hang from the drives (hang 1). The bars that join them on top of the fuel melt
+    // where they are (hang 2), each towards its middle: it is the hottest place
     const parts = [],
-      part = (g, hang) =>
-        parts.push(
-          g.setAttribute('hang', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(hang), 1)),
-        );
+      part = (g, hang, mid = [0, 0, 0]) => {
+        const n = g.attributes.position.count;
+        g.setAttribute('hang', new THREE.Float32BufferAttribute(new Array(n).fill(hang), 1));
+        g.setAttribute('mid', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => mid).flat(), 3));
+        parts.push(g);
+      };
     for (const [i, j] of [
       [-2, 0],
       [-1, 0],
@@ -273,14 +276,14 @@ export class Core {
       part(s, 1);
       const h = new THREE.BoxGeometry(0.62, 0.16, 0.42 + zs - z);
       h.translate(x, 6.6, (z + zs) / 2);
-      part(h, 0);
+      part(h, 2, [x, 6.6, (z + zs) / 2]);
     }
     this.rods = new THREE.Mesh(
       mergeGeometries(parts),
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader:
-          'uniform float uMelt; in float hang; out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position.x, position.y * mix(1. - .96 * clamp(uMelt * 5., 0., 1.), 1., hang), position.z, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; if (hang < .5 && uMelt > .19) gl_Position = vec4(9.); }',
+          'uniform float uMelt; in float hang; in vec3 mid; out vec3 vP, vN; void main() { vec3 p = hang > 1.5 ? mix(position, mid, smoothstep(0., .1, uMelt)) : vec3(position.x, position.y * mix(1. - .96 * clamp(uMelt * 5., 0., 1.), 1., hang), position.z); vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; if (hang < .5 && uMelt > .19) gl_Position = vec4(9.); }',
         fragmentShader:
           'precision highp float; uniform vec3 uAmb; in vec3 vP, vN; out vec4 o; void main() { vec3 V = normalize(cameraPosition - vP); float n = max(dot(normalize(vN), V), 0.); o = vec4(vec3(.50, .54, .60) * uAmb * (.25 + .75 * n) + uAmb * .25 * pow(n, 24.), 1.); }',
         uniforms: this.u,

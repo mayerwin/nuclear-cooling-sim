@@ -266,16 +266,17 @@ def build(D, kind):
     bpy.data.objects.remove(h)
     section(o)
     parts.append(o)
-    # core plates: perforated, so the water can be seen to go through them
-    for y in (core['y0'] - 0.42, core['y1'] + 0.25):
-        pl = lathe('plate', [(0, y), (b0, y), (b0, y + 0.16), (0, y + 0.16)], 'steel', 'y', (ru, 0, 0), 48, False)
+    # core plates: perforated, and cut open along a row of holes, so that one sees where the water comes in and
+    # where the melt runs out (fluid.js lets it fall through three of these holes)
+    for y, thick in ((core['y0'] - 0.44, 0.32), (core['y1'] + 0.25, 0.16)):
+        pl = lathe('plate', [(0, y), (b0, y), (b0, y + thick), (0, y + thick)], 'steel', 'y', (ru, 0, 0), 48, False)
         minus(
             pl,
             [
-                tube('h', [(ru + i * 0.62, 0.32 + j * 0.62, y - 0.1), (ru + i * 0.62, 0.32 + j * 0.62, y + 0.3)], 0.2, 'steel', 8)
-                for i in range(-4, 5)
+                tube('h', [(ru + i * 0.7, j * 0.7, y - 0.1), (ru + i * 0.7, j * 0.7, y + thick + 0.1)], 0.22, 'steel', 12)
+                for i in range(-3, 4)
                 for j in range(0, 4)
-                if math.hypot(i * 0.62, 0.32 + j * 0.62) < 2.6
+                if math.hypot(i * 0.7, j * 0.7) < 2.6
             ],
         )
         section(pl)

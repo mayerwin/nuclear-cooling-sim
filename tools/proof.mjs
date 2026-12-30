@@ -194,6 +194,14 @@ const SHOTS = {
     js: 'app.player.playing = false',
     wait: 3000,
   },
+  // the first minutes of the melting: the bars of the control rods have melted where they were, the last water is still orange
+  firstmelt: {
+    load: ['blackout', 52040],
+    go: ['reactor', 'active'],
+    near: [73, 9, 0.42],
+    js: 'app.player.playing = false',
+    wait: 3000,
+  },
   // melt drips through the plate under the fuel into the bottom of the vessel; two hours later the steel under it glows
   drips: {
     load: ['blackout', 52900],
