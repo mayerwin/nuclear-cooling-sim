@@ -83,7 +83,8 @@ src/voice.js   plays the recordings and keeps film and voice together
 src/player.js  time: which run, where in it, how fast; free, or along the film
 src/render/    world.js reads the model and sets everything drawn; surface.js solids, fluid.js the
                section, tops.js the water behind it, sea.js, fx.js smoke, fire and pieces, breaks.js where
-               pipes tear, machines.js tubes and fuel, shore.js the far land, power.js the current and
+               pipes tear, machines.js tubes and fuel, flip.js the melted fuel
+               as a liquid and melt.js its picture, shore.js the far land, power.js the current and
                the line, extras.js the wrecked engines and the drop, falls.js water that falls through
                the air and the steam in the chimney, arrows.js the way of the heat,
                stage.js the camera's eye and the light on one thing

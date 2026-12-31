@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { LIGHT } from './surface.js';
 import { RIP } from './breaks.js';
+import { MELT } from './melt.js';
 
 export const R = {
   primary: 1,
@@ -108,8 +109,7 @@ const SECTION =
   PAL +
   /* glsl */ `
 uniform sampler2D tD, tScene, tDepth; uniform mat4 uInvVP; uniform vec2 uRes; uniform float uMirror, uPlane, uBlown; uniform vec3 uLamp, uGlow, uAmb, uFilm; uniform vec4 uCore; uniform float uFission, uPour; uniform sampler2D tWave; uniform vec4 uWaveWin; uniform vec4 uHeat; uniform vec4 uSlump;
-// melt: slow bright cracks between darker crusts
-vec3 magma(vec2 q, float bright) { float cr = no(q + uTime * .10) * .6 + no(q * 2.7 - uTime * .13) * .4; return mix(vec3(.34, .030, .004), vec3(3.2, .98, .10), smoothstep(.30, .66, cr + bright)); }
+${MELT}
 in vec3 vP; out vec4 o;
 uniform vec4 uVp;
 float vn(vec2 p) { return no(p); }
@@ -119,27 +119,27 @@ void main() {
   vec2 p = vec2(vP.x * uMirror, vP.y), f = (p - uWin.xy) / uWin.zw; if (f.x < 0. || f.x > 1. || f.y < 0. || f.y > 1.) discard;
   int r = region(f);
   vec4 veil = vec4(0.);
-  if (uSlump.x > .002 || uSlump.z > .01 || uSlump.w > .1) { // melt that ran down through the plate under the fuel: it lies in the bottom of the vessel and heats the steel
-    float x = p.x - uCore.x, k = length(vec2(x / 4.2, min(p.y - 4.9, 0.) / 3.4)), top = 1.5 + 1.9 * sqrt(uSlump.x) + .05 * (no(vec2(p.x * 1.7, uTime * .3)) - .5), lev = uR0[1].x, wet = smoothstep(-.1, .5, lev - p.y);
-    if (uSlump.x > .002 && uSlump.y > .01 && p.y > top - .04 && p.y < 4.78) for (int i = 0; i < 3; i++) { // three holes in the plate
-      float a = float(i), on = smoothstep(.0, .35, uSlump.y * (1.6 - .45 * a)), w = (i == 0 ? .17 : .10) * on * (.75 + .5 * no(vec2(a * 9. + uTime * .8, p.y * 1.4 + uTime * 5.))), dx = abs(x - (i == 0 ? -.70 : i == 1 ? 1.40 : -2.10) - .05 * sin(p.y * 2. + uTime * 2.3 + a * 2.)); if (p.y > 4.0) w *= 1.5;
-      if (dx < w) { float h = .45 + .4 * no(vec2(x * 9., p.y * 2. + uTime * 5.)) + .2 * (1. - dx / max(w, 1e-3)); o = vec4(mix(vec3(.5, .05, .005), vec3(3.4, 1.1, .12), h) * (1. - .45 * wet), 1.); return; } }
-    // the plate itself, between its holes: red hot under what lies on it, as long as no water stands there
-    if (p.y > 4.16 && p.y < 4.48 && abs(x) < 2.98) { float hole = abs(mod(x + .35, .7) - .35), g = uSlump.w * (1. - wet) * (.85 + .3 * no(p * 2.3 + uTime * .05)); if ((hole > .22 || abs(x) > 2.4) && g > .1) { o = vec4(mix(vec3(.20, .012, .002), vec3(1.10, .13, .014), smoothstep(.45, 1.05, g * (.8 + .2 * smoothstep(4.16, 4.48, p.y)))), smoothstep(.1, .5, g)); return; } }
-    if (k < 1. && p.y < top) { vec3 L = magma(p * 1.6, .22 * smoothstep(1.5, top, p.y) - .12); L += vec3(2.0, .62, .07) * smoothstep(.14, .0, top - p.y) * (1. - wet); float cr = abs(no(p * 1.9) * .62 + no(p * 4.7) * .38 - .5), hot = max(uHeat.x, smoothstep(0., .1, uSlump.y)); vec3 crust = (vec3(.10, .085, .08) + .10 * no(p * 5.)) * (uAmb + .12) * (.6 + .4 * smoothstep(1.4, top, p.y)) + vec3(1.5, .22, .02) * smoothstep(.055, .0, cr) * mix(.30, 1., hot); o = vec4(mix(L, crust, wet), 1.); return; } }
-  if (uHeat.y > 0. && uHeat.z > .001) { // the melt: a hole through the vessel's floor, a stream, a pool that spreads on the concrete
-    // uHeat.y: 0 to 1 while it breaks through. First the stream falls, then the pool grows from nothing
-    float x = p.x - uCore.x, tip = mix(1.9, -4.2, pow(clamp(uHeat.y / .45, 0., 1.), 1.7)), top = -4. + 1.5 * sqrt(uHeat.z * smoothstep(.38, 1., uHeat.y)) * (1. + .10 * no(vec2(p.x * 1.3, uTime * .2))); float land = smoothstep(.44, .64, uHeat.y); /* the pool begins where the stream lands, and spreads */ bool pool = land > 0. && p.y > -4. && p.y < top && abs(x) < 3.0 * land, hole; float wide = mix(.10, .34 + .42 * uHeat.z + .22 * (no(vec2(p.y * 2.3, x > 0. ? 2. : 9.)) - .4), smoothstep(.66, 1.12, p.y)); hole = p.y < 1.9 && p.y > max(.66, tip) && abs(x) < wide; bool drip = uPour > 0. && p.y < 1. && p.y > max(top, tip) && abs(x + .02 * sin(p.y * 1.1 + uTime * 2.)) < (.13 + .05 * no(vec2(uTime * .7, p.y * .7 + uTime * 6.))) * (.25 + .75 * uPour) * mix(1.25, .62, sqrt(clamp((1. - p.y) / 5., 0., 1.))) * (tip > -4. ? sqrt(clamp((p.y - tip) / .8, 0., 1.)) : 1.);
-    // where it lands: a low hill of melt, and drops that fly up and out
-    bool lands = uPour > 0. && uHeat.y > .47; if (lands && !hole && !drip) { float up = p.y - top; if (up >= 0. && up < .26 * uPour * exp(-x * x * 7.) * (.7 + .6 * no(vec2(x * 3., uTime * 6.)))) pool = true; else if (up > -.05 && up < 1.1 && abs(x) < 1.7) { vec2 q = vec2(abs(x) * 7. - uTime * 6., up * 7. + 3.5 * abs(x) * abs(x) - uTime * 3. + (x > 0. ? 40. : 0.)); if (no(q) * no(q * 1.9 + 11.) > .40 + .34 * length(vec2(x * .6, up)) / max(uPour, .2)) { o = vec4(3.4, 1.25, .16, 1.); return; } } }
-    if (pool || hole || drip) { vec2 q = p * 1.5; float cr = no(q + uTime * .10) * .6 + no(q * 2.7 - uTime * .13) * .4, h = pool ? smoothstep(.30, .66, cr + .35 * smoothstep(-4., top, p.y) - .12) : .9; if (!pool) h = .35 + .45 * no(vec2(x * 7., p.y * 1.6 + uTime * 2.2)) + .20 * no(vec2(x * 15., p.y * 4. + uTime * 4.)); if (hole && !pool) h *= 1. - .75 * smoothstep(.45, 1., abs(x) / wide); vec3 L = mix(vec3(.34, .030, .004), vec3(3.2, .98, .10), h) * (pool ? 1. : 1.1); L += vec3(2.6, .9, .1) * (pool ? smoothstep(.16, .0, top - p.y) : 0.); o = vec4(L, 1.); return; }
-    // water that lies on the hole runs out round the melt, and is steam before it has landed
-    if (uQuench > .02 && p.y < .95 && p.y > top - .02 && abs(x) < 3.) {
+  vec3 near = vec3(0.); float pxm = length(fwidth(p));
+  if (uMeltOn > .5) { // the melted fuel, and what it does to the steel and the concrete
+    vec2 a = vec2(p.x - uCore.x, p.y); vec2 q = (a - uMw.xy) / uMw.zw;
+    if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) {
+      float in0 = inY(a.x, 0.), in1 = inY(a.x, 1.), out0 = outY(a.x, 0.), out1 = outY(a.x, 1.), wet = smoothstep(-.1, .5, uR0[1].x - p.y) * step(1., p.y); near = halo(q);
+      bool vessel = p.y < 4.16 && p.y > in1 && abs(a.x) < 4.2, steel = p.y <= in1 && p.y > out1 && abs(a.x) < 4.6 && p.y < 4.9, gap = steel && abs(a.x) < uVes.z * (1. + .22 * (no(vec2(p.y * 3., a.x > 0. ? 2. : 9.)) - .5) + .25 * smoothstep(.2, .0, p.y - out1)), pit = p.y <= out1 && abs(a.x) < 3.03 && p.y > -4. - uVes.w * (1. - .75 * pow(a.x / 3., 4.)) - .02, basket = p.y > 4.46 && abs(a.x) < 2.95;
+      float hole = abs(mod(a.x + .35, .7) - .35); bool plate = p.y <= 4.48 && p.y >= 4.16 && abs(a.x) < 2.98, thru = plate && hole < .225 && abs(a.x) < 2.4;
+      if (vessel || gap || pit || basket || thru) { vec4 m = molten(a, pxm, wet, uAmb); if (m.a > .01) { o = m; return; } }
+      // the plate, between its holes: red hot under what lies on it, as long as no water stands there
+      if (plate && !thru) { float g = uSlump.w * (1. - wet) * (.85 + .3 * no(p * 2.3 + uTime * .05)); if (g > .1) { o = vec4(mix(vec3(.20, .012, .002), vec3(1.10, .13, .014), smoothstep(.45, 1.05, g * (.8 + .2 * smoothstep(4.16, 4.48, p.y)))) + near * .10, smoothstep(.1, .5, g)); return; } }
+      // where steel or concrete is gone and nothing runs, one sees into the dark behind
+      if (gap || (vessel && p.y < in0 && uVes.x > .02) || (p.y < -4. && pit)) { o = vec4(vec3(.030, .026, .026) + uAmb * (.10 + .10 * no(p * 1.3 + uTime * .1)) + near * .45, 1.); if (p.y > -1.) o.rgb = mix(o.rgb, vec3(.60, .76, .92) * uAmb * (1.1 + .8 * no(vec2(a.x * 6., p.y * 1.3 + uTime * 6.))), .8 * uQuench * wet); return; }
+      if (steel && (uSlump.z > .01 || uVes.y > .005)) { // the bottom of the vessel: dark red first, then orange and soft
+        float th = clamp((in1 - p.y) / max(in1 - out1, .1), 0., 1.), top = 1.5 + 2.6 * sqrt(uSlump.x), g = uSlump.z * smoothstep(top + 1.4, top - .5, p.y) * mix(1., .52, th) * (.9 + .2 * no(p * 2.1)), rim = uVes.z > .02 ? smoothstep(.55, .0, abs(a.x) - uVes.z) * uHeat.x * .6 : 0.; g = max(g, rim);
+        vec3 c = vec3(.17, .175, .185) * uAmb * (.8 + .3 * no(p * vec2(9., 2.))) + fire(.16 + .62 * g) * smoothstep(.02, .25, g) + near * .12; o = vec4(c, max(clamp(g * 2.4, 0., 1.), p.y < out0 + .02 ? 1. : 0.)); if (o.a > .02) return; } } }
+  if (uHeat.y > 0. && uHeat.z > .001 && uQuench > .02) { // water that lies on the hole runs out round the melt, and is steam before it has landed
+    float x = p.x - uCore.x, top = -4. + 1.5 * uHeat.z; if (p.y < .6 - uVes.y && p.y > top - .02 && abs(x) < 3.) {
       float fall = no(vec2(x * 5., p.y * 1.1 + uTime * 7.)) * .6 + no(vec2(x * 11. + 3., p.y * 2.7 + uTime * 11.)) * .4, w = .46 + .10 * (1. - p.y), body = smoothstep(w, w * .3, abs(x)) * smoothstep(.22, .66, fall);
       float puff = no(vec2(x * 1.2, p.y * .9 - uTime * 1.5)) * .6 + no(vec2(x * 2.9 + 7., p.y * 2.3 - uTime * 2.6)) * .4, low = exp(-(p.y - top) * .55) * smoothstep(3., 1., abs(x)) * smoothstep(.22, .95, puff), q = uQuench * clamp(body * .8 + low * .75, 0., .88);
       veil = vec4(mix(vec3(.74, .87, 1.), vec3(1.), max(fall, low)) * (uAmb * 1.75 + vec3(.9, .42, .14) * exp(-abs(x) * 1.1) * .35), q); } }
-  // the steel under the melt glows, first dark red
-  if (uSlump.z > .01 && p.y < 4.6) { float x = p.x - uCore.x, k = length(vec2(x / 4.2, min(p.y - 4.9, 0.) / 3.4)), top = 1.5 + 1.9 * sqrt(uSlump.x); if (k >= 1.) { float th = (length(vec2(x, min(p.y - 4.9, 0.))) * (1. - 1. / k)) / .55, up = smoothstep(top + 1.5, top - .4, p.y), g = uSlump.z * up * mix(1., .55, clamp(th, 0., 1.)) * (.9 + .2 * no(p * 2.1)); if (th < 1. && g > .01) { o = vec4(mix(vec3(.50, .025, .003), vec3(2.4, .52, .05), smoothstep(.2, .95, g)), clamp(g * 2.2, 0., .94)); return; } } }
+  if (r == 0 && near.r > .02) { float k = clamp(near.r * .30, 0., .55); o = vec4(near * .30 / k, k); return; } // its light on steel and concrete
   if (r == 0 || (r != 7 && r != 8 && rip() < 0.)) discard; if (uBlown > 1.5 && (r == 1 || r == 24) && p.y > 17.1) discard; vec4 M = texture(tM, f); float d = (M.g * 255. - 128.) / 63.5; if (d < -.055) discard;
   vec2 uv = gl_FragCoord.xy / uRes; float zs = texture(tDepth, uv).r; if (zs < gl_FragCoord.z - 1e-6) discard;
   vec3 V = normalize(vP - cameraPosition), W = refract(V, vec3(0, 0, 1), .752); float lev = level(r, p), boil = uR0[r].w, px = length(fwidth(p));
@@ -174,18 +174,19 @@ void main() {
     if (open_) { float ray = no(vec2(p.x * uMirror * .5 + p.y * .28 + uTime * .06, uTime * .1)) * no(vec2(p.x * uMirror * 1.3 + p.y * .7 - uTime * .1, 3.)); col += amb * vec3(.10, .32, .36) * ray * exp(-dep * .13) * .8; }
     float line = lev > 90. ? 0. : smoothstep(.10 + px, .0, under) ; col = mix(col, (c * .6 + .32) * li * 1.3, line * .75); col += li * .10 * exp(-under * 2.2) * step(lev, 90.);
     // a fold of shade where water meets its wall
-    col *= mix(.72, 1., smoothstep(-.02, .30, d)); o = vec4(col, edge); return;
+    col *= mix(.72, 1., smoothstep(-.02, .30, d)); o = vec4(col + near * .22, edge); return;
   }
   // the steel shell of the passive station: tank water runs down its outside, steam turns to rain on its inside
   if (uFilm.x + uFilm.y > .01 && (r == 8 || (r == 7 && p.y > 38.3))) { vec2 q = vec2(abs(p.x - 71.), p.y - 37.), R = r == 8 ? vec2(18.55, 10.85) : vec2(18.2, 10.5); float k = length(q / R), sd = q.y < 0. ? q.x - R.x : k * (k - 1.) / length(q / (R * R)); sd = r == 8 ? sd : -sd; float am = r == 8 ? uFilm.x : uFilm.y, th = r == 8 ? .62 : .36; vec3 lit = max(amb, vec3(.30, .34, .38));
     if (am > .01 && sd > -.12 && sd < th) { float s = q.y < 0. ? 24. - q.y : q.x * 1.25, front = r == 8 ? (uFilm.z - 1.) * 74. : 99.; am *= smoothstep(front, front - 6., s); float n1 = no(vec2(s * 1.5 - uTime * 6., 3.)) * .6 + no(vec2(s * 4.1 - uTime * 9., 9.)) * .4; float a2 = am * smoothstep(th * (.45 + .55 * n1), 0., sd) * (r == 8 ? .96 : .45 + .55 * n1); vec3 c2 = pal(.16) * lit * 2.1 + vec3(.62, .80, .92) * lit * pow(n1, 3.) * 1.3; if (a2 > .12) { o = vec4(c2, clamp(a2, 0., 1.) * edge); return; } } }
   // gas: steam, fog in the containment, the air that carries the heat away
-  float den = uR1[r].x; if (den < .003 && r != 8) { if (veil.a > .01) { o = veil; return; } discard; } float Lz = clamp(-world(uv, zs).z, .2, r == 7 ? 22. : 4.);
+  float den = uR1[r].x; if (den < .003 && r != 8 && near.r < .02) { if (veil.a > .01) { o = veil; return; } discard; } float Lz = clamp(-world(uv, zs).z, .2, r == 7 ? 22. : 4.);
   float n = clamp(.5 + (D.r - .5) * 1.15 + (D1.g - .5) * 1.1 + (D2.r - .5) * .7, 0., 1.6); float a, sh = .72 + .5 * (D.g - D1.r) + .25;
   if (r == 7) { float up = smoothstep(-6., 46., p.y), m = no(p * .16 + vec2(D.r, D.g) * .8 + uTime * .05) * .6 + no(p * .37 - uTime * .07 + D1.rg * .6) * .4; n = mix(m, n, .28); a = 1. - exp(-den * (.30 + 1.0 * up) * (.25 + 1.5 * n) * (.35 + Lz * .075)); sh = .80 + .35 * m + .1 * D.g; if (uBlown > .5) a *= smoothstep(38., 31., p.y); } else if (r == 8) { a = mix(.46, .60, den) + den * smoothstep(.45, 1.05, n) * .34; } else a = 1. - exp(-den * n * n * (.55 + Lz * .32));
   vec3 sc = vec3(.93, .95, .97); vec3 col = sc * (amb * 1.05 + uGlow * .25 * float(r == 7)) * sh; if (r == 3 || r == 4 || (r == 21 || r == 25)) col = mix(col, col * vec3(1.04, .99, .95), M.b);
   // the air in the gap: cool and blue where it comes in, warm where it leaves
   if (r == 8) { float T = uR0[r].z * smoothstep(20., 58., p.y) * step(abs(p.x - 71.), 19.4); vec3 A = max(amb, vec3(.22, .25, .29)); col = mix(vec3(.36, .50, .62), vec3(.80, .62, .48), T * .8) * A * (.80 + .5 * den * (n - .4)); } o = vec4(col, edge * clamp(a, 0., .97));
+  if (near.r > .02) { float k = min(near.r * .35, .75); o = vec4(mix(o.rgb, near * .8, k * (1. - o.a * .4)), max(o.a, k)); }
   if (veil.a > .01) { float a2 = 1. - (1. - o.a) * (1. - veil.a); o = vec4((veil.rgb * veil.a + o.rgb * o.a * (1. - veil.a)) / a2, a2); }
 }`;
 

@@ -4,6 +4,7 @@ import { station, field, texture, environment, json } from './load.js';
 import { Surfaces, TEXTURES } from './surface.js';
 import { Fluid, R } from './fluid.js';
 import { TubeBank, banks, Core } from './machines.js';
+import { Melt } from './melt.js';
 import { Stage } from './stage.js';
 import { Sea, SEA } from './sea.js';
 import { FX } from './fx.js';
@@ -202,6 +203,7 @@ export class World {
       unit.boiler = new TubeBank(banks.boiler(), this.shared, unit.light, unit.inside, sign);
       unit.condenser = new TubeBank(banks.condenser(), this.shared, unit.light, unit.inside, sign);
       if (kind === 'passive') unit.pool = new TubeBank(banks.pool(), this.shared, unit.light, unit.inside, sign);
+      unit.melt = new Melt(st.r, unit.fluid.section, this.q.fluid);
       unit.core = new Core(this.shared, unit.light, unit.inside, sign, D);
       unit.tops = new Tops(unit, sh, unit.wet, D);
       unit.falls = new Falls(unit, sh, D);
@@ -298,7 +300,9 @@ export class World {
     // the melt breaks through the vessel in a second or two, not between two pictures
     u.lv.pour = !s.breach ? 0 : u.lv.pour === undefined ? 1 : Math.min(1, u.lv.pour + dt / 1.8);
     const open = s.explosionT >= 0,
-      mol = Math.max(s.corium * ss(0.35, 0.75, u.lv.pour), open ? s.fire * 0.8 : 0) * (0.8 + 0.2 * Math.sin(this.time * 3.1));
+      mol =
+        Math.max(s.corium * (this.extras.rbmk ? 1 : 0.55) * ss(0.35, 0.75, u.lv.pour), open ? s.fire * 0.8 : 0) *
+        (0.8 + 0.2 * Math.sin(this.time * 3.1));
     l.uGlow.value.set(3.2 * mol, 0.95 * mol, 0.2 * mol);
     const fi = (open ? 0 : s.fire) * (0.7 + 0.3 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3));
     l.uFire.value.set(1.9 * fi, 0.66 * fi, 0.14 * fi);
@@ -445,7 +449,9 @@ export class World {
     u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry, R0[R.sgwater].x);
     u.condenser.set(0.05, 0.4, 5 * s.qSea, dt);
     if (u.pool) u.pool.set(mix(st, hi, go), mix(st, st * 0.6 + lo * 0.4, go), 4 * s.qPool, dt, dry);
+    u.core.apart = this.extras.rbmk;
     u.core.set(s, lev, dt);
+    u.melt.frame(s, lev, dt, u.seen, this.extras.rbmk);
     u.tops.set(s, R0, u.level);
     u.falls.flood(over, deep, s.hose || 0, R0[R.store].x);
     if (P) u.falls.set(s, R0[R.store].x);
@@ -535,7 +541,7 @@ export class World {
     for (const u of this.units) {
       u.lv = {};
       u.lamp = u.em = undefined;
-      u.power.now = u.arrows.now = u.core.now = true;
+      u.power.now = u.arrows.now = u.core.now = u.melt.now = true;
       for (const g of u.gates) g.w = undefined;
     }
   }

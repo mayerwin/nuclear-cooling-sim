@@ -144,18 +144,19 @@ export const banks = {
 };
 
 const ROD_V = `uniform float uMelt, uTime; in vec3 at; out vec3 vP, vN, vL; float hh(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
-void main() { vec3 p = position; float hgt = p.y; float s = hh(at.xz), m = clamp(uMelt * 1.55 - s * .4 - (1. - abs(at.x) / 3.) * .1, 0., 1.); float keep = 1. - m * .96; p.y *= keep; p.x += (hh(at.zx + 3.) - .5) * m * p.y * .16; p.xz *= 1. + m * .35; vec4 w = modelMatrix * vec4(p + at, 1.); if (m > 0.) w.z = min(w.z, -.02); vP = w.xyz; vL = vec3(hgt / 7., m, s); vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+void main() { vec3 p = position; float hgt = p.y; float s = hh(at.xz), m = clamp(uMelt * 1.55 - .42 * pow(abs(at.x) / 2.75, 2.) - s * .13, 0., 1.), tip = 7. * (1. - m), soft = smoothstep(.0, .08, m) * smoothstep(tip - 1.6, tip, hgt); /* the same line as lost() in flip.js */ p.xz *= 1. + soft * (.30 + .35 * sin(hgt * 5. + s * 40.)); p.x += (hh(at.zx + 3.) - .5) * soft * .34; p.z += (hh(at.zx + 7.) - .8) * soft * .2; vec4 w = modelMatrix * vec4(p + at, 1.); if (m > 0.) w.z = min(w.z, -.02); vP = w.xyz; vL = vec3(hgt / 7., m, s); vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const ROD_F =
   'precision highp float;\n' +
   LIGHT +
   `uniform vec3 uAmb, uLamp; uniform float uHot, uFission, uLevel, uMelt; in vec3 vP, vN, vL; out vec4 o;
 vec3 black(float t) { return vec3(smoothstep(0., .42, t) * 1.6, smoothstep(.26, .95, t) * .82, smoothstep(.66, 1.3, t) * .42) * (.25 + t * 2.7); }
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); } float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float dry = smoothstep(-.6, 1.4, vP.y - uLevel); float t = uHot * mix(.35, 1., max(dry, vL.y)) * (.82 + .3 * n2(vP.xy * vec2(2., .8))); float wet = smoothstep(-.2, .8, uLevel - vP.y); t *= 1. - wet * step(.01, uMelt); vec3 base = mix(vec3(.30, .32, .35), vec3(.10, .09, .085), clamp(uHot * 1.4, 0., 1.)); float gr = step(.93, fract(vL.x * 7.)); base = mix(base, vec3(.55, .56, .55), gr * (1. - uHot));
-  vec3 c = base * uAmb * (.35 + .65 * max(dot(N, V), 0.)); c += vec3(.01, .13, .75) * uFission * sin(3.14 * clamp(vL.x, 0., 1.)) * (.5 + .9 * pow(1. - max(dot(N, V), 0.), 2.)); c += black(t) * (.75 + .25 * max(dot(N, V), 0.)); float cr = n2(vP.xy * 2.6 + uTime * .06) * .6 + n2(vP.xy * 7. - uTime * .09) * .4; c = mix(c, black(clamp(uHot * (.42 + .62 * smoothstep(.30, .72, cr)), 0., 1.)) * (.35 + .75 * smoothstep(.25, .7, cr)), smoothstep(.2, .7, vL.y) * step(.01, uHot));
-  c *= 1. - .45 * step(.01, uMelt) * smoothstep(.0, .2, vL.y); // stumps in the heap, not lamps
+void main() { float tip = 1. - vL.y, off = tip - vL.x + (n2(vP.xy * vec2(9., 5.) + vL.z * 30.) - .5) * .05; if (vL.y > .002 && off < 0.) discard; float run = vL.y > .002 ? smoothstep(.22, .0, off) : 0.; vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float dry = smoothstep(-.6, 1.4, vP.y - uLevel); float t = uHot * mix(.35, 1., max(dry, vL.y)) * (.82 + .3 * n2(vP.xy * vec2(2., .8))); float wet = smoothstep(-.2, .8, uLevel - vP.y); t *= (1. - wet * step(.01, uMelt)) * (1. - .30 * smoothstep(0., .15, uMelt)); vec3 base = mix(vec3(.30, .32, .35), vec3(.10, .09, .085), clamp(uHot * 1.4, 0., 1.)); float gr = step(.93, fract(vL.x * 7.)); base = mix(base, vec3(.55, .56, .55), gr * (1. - uHot));
+  vec3 c = base * uAmb * (.35 + .65 * max(dot(N, V), 0.)); c += vec3(.01, .13, .75) * uFission * sin(3.14 * clamp(vL.x, 0., 1.)) * (.5 + .9 * pow(1. - max(dot(N, V), 0.), 2.)); float nv = max(dot(N, V), 0.); c += black(t) * mix(.75 + .25 * nv, .30 + .70 * nv * nv, smoothstep(0., .15, uMelt)); float cr = n2(vP.xy * 2.6 + uTime * .06) * .6 + n2(vP.xy * 7. - uTime * .09) * .4;
+  // its end is liquid and runs down over the rest
+  float drip = run * (.55 + .45 * smoothstep(.3, .7, n2(vec2(vP.x * 14., vP.y * 1.6 + uTime * 1.3)))); c = mix(c, black(clamp(uHot * (.56 + .35 * cr), 0., 1.)) * (.8 + .5 * cr), drip * (1. - wet));
   // under water a molten core has a dark crust, with a dull glow in its cracks
-  float under = wet * smoothstep(.02, .25, vL.y); vec3 crust = vec3(.055, .050, .048) * uAmb * (.5 + .9 * cr) + vec3(.55, .060, .008) * smoothstep(.62, .80, cr) * (.35 + .65 * uHot); c = mix(c, crust, under); o = vec4(c, 1.); }`;
+  float under = wet * run; vec3 crust = vec3(.055, .050, .048) * uAmb * (.5 + .9 * cr) + vec3(.55, .060, .008) * smoothstep(.62, .80, cr) * (.35 + .65 * uHot); c = mix(c, crust, under); o = vec4(c, 1.); }`;
 
 // what has fallen: a heap of broken fuel on the stumps of the rods, melted together where it is hot
 const HEAP_V = `uniform float uMelt, uOut; in vec4 at, turn; out vec3 vP, vN, vL; vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -301,7 +302,7 @@ export class Core {
     this.u.uLevel.value = levelY;
     this.u.uMelt.value = s.melt;
     this.u.uOut.value = Math.min(1, s.corium + s.slump / Math.max(0.01, s.melt)); // what has left the basket, up or down
-    this.heap.visible = s.melt > 0.01;
+    this.heap.visible = s.melt > 0.01 && this.apart; // only a core that was blown apart is a heap of pieces
     this.pos += (s.rods - this.pos) * (this.now ? 1 : Math.min(1, dt * 5));
     this.now = false;
     this.rods.position.y = this.c.y0 + 0.2 + (1 - this.pos) * 6.7;

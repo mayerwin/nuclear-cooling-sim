@@ -223,6 +223,7 @@ export function createPlant(kind, { disablePassive = false, reactor = 'pwr' } = 
     breach: false,
     tBreach: 0,
     h2mcci: 0,
+    pit: 0, // m of concrete that the melt has eaten
 
     // primary: liquid, its temperature, steam, steel
     mW: 0,
@@ -580,7 +581,7 @@ export function chooseDt(s) {
     if (s.breach && s.t - s.tBreach > 3600 && s.tRate < 0.1) dt = Math.min(te > 7200 ? 220 : 90, 0.1 + 0.025 * te);
   }
   if (s.vented && s.t - s.tVent < 7200) dt = Math.min(dt, 20);
-  if (s.breach && s.t - s.tBreach < 1800) dt = Math.min(dt, 8);
+  if (s.breach && s.t - s.tBreach < 1800) dt = Math.min(dt, s.t - s.tBreach < 120 ? 2 : 8);
   if (s.flood !== s.floodTarget) dt = Math.min(dt, 3);
   return dt;
 }
@@ -995,7 +996,7 @@ function core(s, dt) {
     say(s, 'breach', 'crit', 'Molten fuel eats through the bottom of the reactor and falls to the floor.');
   }
   if (s.breach && s.fD > 0) {
-    const k = -Math.expm1(-dt / 420),
+    const k = -Math.expm1(-dt / 25),
       d = s.fD * k;
     s.fD -= d;
     s.fX += d;
@@ -1664,6 +1665,7 @@ function containment(s, dt) {
       const e = Math.min(4.5e4 * a * (tx - 1250) * dt, s.eX * 0.2);
       s.eX -= e;
       s.eExt -= 0.75 * e;
+      s.pit += (0.12 * e) / (5.5e9 * 28); // an eighth of the heat goes down, into the 28 m2 under the vessel; most is lost upwards and to the sides
       s.uG += 0.25 * e;
       const h = Math.min(e * 1.9e-9, Math.max(0, 750 - s.h2mcci));
       s.h2mcci += h;
@@ -1999,6 +2001,7 @@ export const LERP = [
   'slump',
   'qSlump',
   'tWall',
+  'pit',
   'pVessel',
   'qPrimary',
   'qSteam',
@@ -2133,7 +2136,8 @@ export function readout(s, o) {
   o.slump = s.destroyed ? 0 : s.fD / N; // the share of all the fuel that lies melted in the bottom of the vessel
   o.qSlump = s.destroyed ? 0 : (s.fDrate / N) * 3600; // and how much more of it comes down there in an hour
   o.tWall = s.tWall; // the steel under it
-  o.qMelt = s.breach && !s.destroyed ? s.fD / N : 0; // what still runs out through the hole: a seventh of it every minute
+  o.pit = s.pit;
+  o.qMelt = s.breach && !s.destroyed ? s.fD / N : 0; // what still runs out through the hole: some fifty tonnes, in about a minute
   o.pVessel = s.destroyed ? 0.101 : s.seeP;
   o.qPrimary = s.destroyed ? 0 : s.live ? s.qPrimary : 1;
   o.qSteam = s.fSteam / FEED0;
