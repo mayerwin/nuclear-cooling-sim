@@ -5,6 +5,7 @@ import { wires } from '../render/power.js';
 import { PART } from './things.js';
 import { PIPE, ONLY, ICON, about } from './panels.js';
 import { tr, localize } from '../i18n.js';
+import { track } from '../track.js';
 
 const NS = 'http://www.w3.org/2000/svg',
   UNITS = ['active', 'passive'],
@@ -322,6 +323,7 @@ export class Hammer {
     app.auto = false; // the camera stays for a moment on what gives way
     app.want = who.length > 1 || app.want !== sel.unit ? 'both' : sel.unit;
     app.player.break(who.length > 1 ? 'both' : who[0], sel.part, true);
+    track('part_broken', { part: sel.part, station: who.length > 1 ? 'both' : who[0] });
     setTimeout(() => {
       if (!this.on) app.follow(true);
     }, 650);

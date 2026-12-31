@@ -11,7 +11,8 @@ Read `HANDOFF.md` next: where the work stands and what to do first.
 ## The owner's rules
 
 - Fix what is asked. Do not add work that was not asked for: no extra
-  branches, no pull requests, no trackers, no documents beyond the ones below.
+  branches, no pull requests, no more trackers (the owner asked for Tidesight,
+  put into the page by `pages.yml`; events go through `src/track.js`), no documents beyond the ones below.
 - Verify by rendering and reading the picture, never by reading code. A claim
   about the picture comes with the screenshot that shows it.
 - Every review point is a numbered line in `docs/requirements.json` with a
@@ -79,6 +80,7 @@ src/story/     narration.js what the narrator says, film.js the beats: one stati
                narration.fr.js the same lines in French, by the name of the recording
 src/i18n.js    the languages: English is the key, everything on its way to the screen goes through tr()
 src/lang/      fr.js the French of everything that is not spoken
+src/track.js   tells the owner's analytics what visitors do; silent without the tag
 src/voice.js   plays the recordings and keeps film and voice together
 src/player.js  time: which run, where in it, how fast; free, or along the film
 src/render/    world.js reads the model and sets everything drawn; surface.js solids, fluid.js the

@@ -5,6 +5,7 @@ import { pipeNow, thingOf, PART } from './things.js';
 import { Spoken } from './spoken.js';
 import { links, linkIcon, linkName } from './tape.js';
 import { tr, localize, lang, LANGS } from '../i18n.js';
+import { track } from '../track.js';
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 export const ICON = {
   play: svg('<path d="M8 5l11 7-11 7z" fill="currentColor"/>'),
@@ -499,6 +500,7 @@ export class Panels {
         this.was = true;
         this.close();
         p.load(c.dataset.s);
+        track('accident_chosen', { accident: p.id, passive: p.off ? 'off' : 'on' });
         p.playing = true;
         this.app.follow();
       }

@@ -14,6 +14,7 @@ import { Quality } from './quality.js';
 import { Voice } from './voice.js';
 import { Card } from './ui/card.js';
 import { localize, speak, wish, lang, tr } from './i18n.js';
+import { track } from './track.js';
 
 const $ = (s, r = document) => r.querySelector(s),
   body = document.body,
@@ -192,7 +193,10 @@ player.on.beat = (b) => {
   app.air = b.air || '';
   if (app.started && app.auto) aim();
 };
+// seconds this accident has really been watched: the bar can be dragged to its end
+let seen = 0;
 player.on.load = () => {
+  seen = 0;
   hammer.away(false);
   panels.timeline();
   const E = player.run.events,
@@ -215,6 +219,14 @@ player.on.play = () => panels.sync();
 player.on.end = () => {
   panels.sync();
   const tour = player.loop;
+  track(tour ? 'tour_completed' : 'accident_completed', {
+    accident: player.id,
+    guided: player.guided ? 'yes' : 'no',
+    passive: player.off ? 'off' : 'on',
+    broken: player.breaks.length,
+    seconds: Math.round(seen),
+    lang,
+  });
   setTimeout(
     () => {
       if (!player.done) return;
@@ -256,6 +268,7 @@ function frame(now) {
     voice.muted = sound.muted;
     voice.tick(live, player, live > 0 && player.playing && !player.done);
     sound.talk(voice.talking);
+    if (player.playing && !player.done) seen += live;
     player.step(live);
   }
   const snap = player.sample();
@@ -346,6 +359,7 @@ async function begin() {
       $('#load i').style.transform = `scaleX(${p.toFixed(3)})`;
     });
   } catch (e) {
+    track('load_failed');
     $('#load').innerHTML =
       '<span>' +
       tr('This page needs a browser with WebGL 2.') +
@@ -377,6 +391,7 @@ async function begin() {
   const id = Q.get('scenario');
   if (id && SCENARIOS.some((s) => s.id === id)) player.load(id, { t: +Q.get('t') || 0 });
   app.started = true;
+  track('simulation_started', { lang, quality: quality.tier });
   if (Q.get('view')) app.go(Q.get('view'), Q.get('focus') || 'both');
   body.classList.remove('cine');
   panels.sync();
