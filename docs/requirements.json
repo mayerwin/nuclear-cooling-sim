@@ -509,15 +509,16 @@
   "id": "A3",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-30",
+  "verified": "2026-12-31",
   "req": "After a meltdown the damage can be seen in the reactor and in the building.",
-  "check": "The melt is a liquid of some four thousand drops, computed in the page, and it goes only where the model says it is. The rods melt from the top, the middle of the core first, and their ends run down over what still stands; the bars on top of the control rods melt where they are. The melt collects on the plate under the fuel, which glows as hot as what lies on it, runs through its holes into the bottom of the vessel, and lies there under a crust where there is water. The steel under it glows from dark red to orange and sags; then it tears open, and the melt falls in a stream that grows with the hole, splashes, and spreads over the concrete. It has come out within about a minute. In the hours after that it eats down into the concrete, by the depth that the model computes, and grows a dark crust with glowing cracks. Water that runs in over the melt boils at once, white with steam. In the stuck valve accident a quarter of the core gets to the bottom and the vessel holds, as at Three Mile Island. Only the reactor that was blown apart is a heap of broken, glowing fuel.",
+  "check": "The melt is a liquid of some four thousand drops, computed in the page, and it goes only where the model says it is. The rods melt from the top, the middle of the core first, and their ends run down over what still stands; the control rods glow like the fuel round them and melt down too, each at its own time and to an uneven end, and the bars on top of them melt where they are. The melt collects on the plate under the fuel, which glows as hot as what lies on it, runs through its holes into the bottom of the vessel, and lies there under a crust where there is water. The steel under it glows from dark red to orange and sags; then it tears open, and the melt falls in a stream that grows with the hole, splashes, and spreads over the concrete. It has come out within about a minute. Water on it keeps the concrete whole; once none is left, it eats down into it, by the depth that the model computes, and grows a dark crust with glowing cracks. Water that runs in over the melt boils at once, white with steam. In the stuck valve accident a quarter of the core gets to the bottom and the vessel holds, as at Three Mile Island. Only the reactor that was blown apart is a heap of broken, glowing fuel.",
   "proof": [
    "melt",
    "heap",
    "pouring",
    "quench",
    "settled",
+   "rodsmelt",
    "firstmelt",
    "drips",
    "hotpot"
@@ -787,13 +788,14 @@
   "id": "E1",
   "area": "Guidance",
   "status": "DONE",
-  "verified": "2026-12-28",
+  "verified": "2026-12-31",
   "req": "It is clear where to look: what the words speak of is lit, the rest is dimmed.",
-  "check": "Each chapter names its spot and its circuit; arrows run along that circuit only. An arrow in a pipe behind the cut is hidden by whatever stands before it, pipe, wall or pedestal.",
+  "check": "Each chapter names its spot and its circuit; arrows run along that circuit only. An arrow in a pipe behind the cut is hidden by whatever stands before it, pipe, wall or pedestal. Where a pump turns but pushes no water, against a higher pressure or turned down, no arrow moves.",
   "proof": [
    "heat",
    "engines",
-   "uprightpump"
+   "uprightpump",
+   "throttled"
   ],
   "was": []
  },

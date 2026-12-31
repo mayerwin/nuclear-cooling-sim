@@ -202,6 +202,22 @@ const SHOTS = {
     js: 'app.player.playing = false',
     wait: 3000,
   },
+  // two minutes earlier: the control rods melt too, each at its own time, and glow as the fuel round them does
+  rodsmelt: {
+    load: ['blackout', 51936],
+    go: ['reactor', 'active'],
+    near: [73, 10, 0.24],
+    js: 'app.player.playing = false',
+    wait: 3000,
+  },
+  // the emergency pump turns, but the crew has turned it down: hardly any water goes in, and no arrow says otherwise
+  throttled: {
+    load: ['stuckvalve', 9640],
+    go: ['reactor', 'active'],
+    near: [76, 6, 0.6],
+    js: 'app.player.playing = false',
+    wait: 3000,
+  },
   // melt drips through the plate under the fuel into the bottom of the vessel; two hours later the steel under it glows
   drips: {
     load: ['blackout', 52900],

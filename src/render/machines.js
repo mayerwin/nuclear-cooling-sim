@@ -268,7 +268,7 @@ export class Core {
       ]) {
         const b = new THREE.CylinderGeometry(0.06, 0.06, 6.6, 8);
         b.translate(x + dx, 3.3, z + dz);
-        part(b, 0);
+        part(b, 0, [x + dx, 3.3, z + dz]);
       }
       // the first row runs in the tubes that are cut open, so its shafts stand close to the cut
       const zs = j ? z : -0.1,
@@ -284,9 +284,10 @@ export class Core {
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader:
-          'uniform float uMelt; in float hang; in vec3 mid; out vec3 vP, vN; void main() { vec3 p = hang > 1.5 ? mix(position, mid, smoothstep(0., .1, uMelt)) : vec3(position.x, position.y * mix(1. - .96 * clamp(uMelt * 5., 0., 1.), 1., hang), position.z); vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; if (hang < .5 && uMelt > .19) gl_Position = vec4(9.); }',
+          'uniform float uMelt; in float hang; in vec3 mid; out vec3 vP, vN; out vec4 vR; void main() { vec3 p = hang > 1.5 ? mix(position, mid, smoothstep(0., .1, uMelt)) : position; float s = fract(sin(dot(mid.xz, vec2(12.98, 78.23))) * 43758.5), m = uMelt > .002 ? clamp(uMelt * 6.5 - s * .55, 0., 1.) : 0.; vR = vec4(hang, position.y / 6.6, m, s); vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader:
-          'precision highp float; uniform vec3 uAmb; in vec3 vP, vN; out vec4 o; void main() { vec3 V = normalize(cameraPosition - vP); float n = max(dot(normalize(vN), V), 0.); o = vec4(vec3(.50, .54, .60) * uAmb * (.25 + .75 * n) + uAmb * .25 * pow(n, 24.), 1.); }',
+          // each one melts down at its own time, to an uneven end that is hotter than the rest, and glows as the fuel round it does
+          'precision highp float; uniform vec3 uAmb; uniform float uHot, uLevel; in vec3 vP, vN; in vec4 vR; out vec4 o; vec3 black(float t) { return vec3(smoothstep(0., .42, t) * 1.6, smoothstep(.26, .95, t) * .82, smoothstep(.66, 1.3, t) * .42) * (.25 + t * 2.7); } void main() { float end = 0.; if (vR.x < .5) { float off = 1. - vR.z - vR.y + .012 * sin(vP.x * 70. + vR.w * 40.) + .008 * sin(vP.x * 131.); if (vR.z > 0. && off < 0.) discard; end = vR.z > 0. ? smoothstep(.10, 0., off) : 0.; } vec3 V = normalize(cameraPosition - vP); float n = max(dot(normalize(vN), V), 0.); float hot = vR.x > .5 && vR.x < 1.5 ? 0. : uHot * smoothstep(-.4, 1.4, vP.y - uLevel); o = vec4(vec3(.50, .54, .60) * uAmb * (.25 + .75 * n) * (1. - .6 * clamp(hot * 1.4, 0., 1.)) + uAmb * .25 * pow(n, 24.) + black(hot * mix(.58, .95, end)) * mix(.45, .9, end) * (.4 + .6 * n), 1.); }',
         uniforms: this.u,
       }),
     );

@@ -305,7 +305,12 @@ export const pipeNow = {
       : 'Full of water behind a shut valve. Without power the valve opens by itself.',
   drain: (s) =>
     s.qDrain > 0.02 ? 'Open: the pool falls in.' : 'Full of water behind a shut valve, for the day the reactor loses its own.',
-  inject: (s) => (s.nInject > 0.3 ? 'The emergency pump pushes water in.' : 'Full of water, waiting for the pump.'),
+  inject: (s) =>
+    s.nInject > 0.3
+      ? s.qInject > 0.002 || s.level > 0.9
+        ? 'The emergency pump pushes water in.'
+        : 'The emergency pump runs, but the pressure in the reactor is higher than its own.'
+      : 'Full of water, waiting for the pump.',
   grid: (s) =>
     s.mwe > 1 && s.grid ? 'It carries the station’s electricity to the homes.' : s.grid ? 'It brings power in.' : 'Dead.',
   containment: (s) => (s.explosionT >= 0 ? 'Blown open.' : s.ctmtOpen > 0.1 ? 'Leaking.' : 'Closed.'),

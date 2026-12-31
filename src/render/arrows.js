@@ -160,7 +160,8 @@ const FLOW = {
   // no marks before the plate has left the pipe
   pool: (s, past) => [s.qPool * 5 * past('pooldown'), 2.6 + 2 * s.qPool],
   drain: (s, past) => [s.qDrain * 3 * past('drain'), 2.4],
-  inject: (s) => [s.tank < 0.09 ? 0 : Math.max(s.qInject * 3, s.nInject * 0.5), 3],
+  // a pump that turns against a higher pressure moves nothing
+  inject: (s) => [s.tank < 0.09 ? 0 : Math.max(s.qInject * 3, s.nInject * 0.5 * Math.min(1, s.qInject * 40)), 3],
   film1: (s) => [s.valveRoof > 0.97 ? s.qFilm * 4 : 0, 3.4],
   film2: (s) => [s.valveRoof > 0.97 ? s.qFilm * 4 : 0, 3.4],
   air1: (s) => [(s.qAir - 0.52) * 5, 3.6],

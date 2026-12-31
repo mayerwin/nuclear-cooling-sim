@@ -1312,6 +1312,8 @@ const T = {
   'Full of water behind a shut valve, for the day the reactor loses its own.':
     'Plein d’eau derrière une vanne fermée, pour le jour où le réacteur perdra la sienne.',
   'The emergency pump pushes water in.': 'La pompe de secours y pousse de l’eau.',
+  'The emergency pump runs, but the pressure in the reactor is higher than its own.':
+    'La pompe de secours tourne, mais la pression du réacteur est plus forte que la sienne.',
   'Full of water, waiting for the pump.': 'Plein d’eau, il attend la pompe.',
   'Blown open.': 'Soufflé par l’explosion.',
   'Leaking.': 'Il fuit.',
