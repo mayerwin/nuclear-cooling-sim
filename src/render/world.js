@@ -321,7 +321,7 @@ export class World {
       ),
       sp = Math.max(clamp((s.tHot - s.tCold) / 34, 0, 1) * 0.4 + 0.02, 0.17 * drift),
       // the last of it in the bottom goes round no more: what is not quite boiling there is no cold end of anything
-      rest = ss(0.5, 0.3, s.level) * ss(255, 328, s.tCold),
+      rest = ss(0.5, 0.3, s.level) * ss(255, 328, av),
       // and near the boiling point under full pressure (350 degrees) all of it is hot, whether its ends differ or not
       lo = clamp(Math.max(ce - sp, 0.8 * Math.max(rest, ss(308, 348, s.tCold))), 0, 1),
       hi = clamp(Math.max(ce + sp * 0.82, 0.8 * ss(308, 348, s.tHot)), 0, 1);
