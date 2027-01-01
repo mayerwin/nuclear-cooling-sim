@@ -101,5 +101,9 @@
    ],
    "note": "same order, xyzw, normalised signed shorts"
   }
- }
+ },
+ "rested": [
+  79,
+  85
+ ]
 }

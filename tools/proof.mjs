@@ -249,6 +249,22 @@ const SHOTS = {
     js: 'app.player.playing = false',
     wait: 3000,
   },
+  // what has run out after the melt boils on it in the pit; two days on it is gone, and the concrete is being eaten
+  pitwater: {
+    load: ['blackout', 61500],
+    go: ['reactor', 'active'],
+    near: [73, 0, 0.3],
+    js: 'app.player.playing = false',
+    wait: 3000,
+  },
+  // the pieces of the dome on the floor behind the pipes: each one lies on something
+  floorpieces: {
+    load: ['blackout', 180000],
+    go: ['reactor', 'active'],
+    near: [69, 0, 0.42],
+    js: 'app.player.playing = false',
+    wait: 3500,
+  },
   // its valves opened six seconds ago: the water is on its way down
   roofstart: { load: ['blackout', 16], go: ['roof', 'passive'], js: 'app.player.playing = false', wait: 2500 },
   coolroof: { load: ['blackout', 25], go: ['roof', 'passive'], wait: 3500 },

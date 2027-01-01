@@ -11,6 +11,7 @@
 #
 # The pieces fall on the station as it is built (coast.height, layout.json): the hall's roof, the yard, the
 # quay, the sea bed, the hill. A flat disc for the ground once left stones hanging over the inlet.
+# Run fx_rest.py afterwards: two pieces wedge behind the pipes, where a picture shows them floating, and it bends their fall.
 import bpy, sys, os, math, gzip, json, argparse, time
 import numpy as np
 from mathutils import Quaternion, Vector

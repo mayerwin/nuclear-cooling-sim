@@ -444,6 +444,8 @@ export class World {
     const c = f.section;
     c.uFission.value = clamp(s.fission, 0, 1.5) * fill;
     c.uHeat.value.set(s.glow, u.lv.pour, s.corium, s.melt);
+    // what has run out after the melt stands on it in the pit, until the floor is dry
+    c.uLay.value = s.breach && s.corium > 0.05 ? ss(0.035, 0.16, s.sump) * Math.max(0.42 + 0.6 * Math.min(s.sump, 0.5), s.sump - 1.5 * s.corium) * ss(0.1, 0.4, s.corium) * (1 - s.press) : 0;
     c.uPour.value = clamp(s.qMelt * 25 - 0.1); // it thins out, and ends
     c.uSlump.value.set(s.slump, clamp(s.qSlump * 2.5), clamp((s.tWall - 560) / 620), s.glow * ss(0.05, 0.3, s.melt));
     u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry, R0[R.sgwater].x);

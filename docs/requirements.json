@@ -492,14 +492,15 @@
   "id": "A2",
   "area": "Accidents",
   "status": "DONE",
-  "verified": "2026-12-28",
+  "verified": "2026-12-31",
   "req": "A roof explosion looks like one, the pieces fall under gravity and come to rest on something, and the damage stays.",
-  "check": "118 pieces, a rigid body simulation over the real roofs, yard, quay, sea bed and hill, and among the pipes of the reactor building. None hangs in the air or sticks in a pipe; those that fall in the inlet lie on its bed.",
+  "check": "118 pieces, a rigid body simulation over the real roofs, yard, quay, sea bed and hill, and among the pipes of the reactor building. None hangs in the air, also not in a close look at the floor behind the pipes, where the big ones lie against the thin green one; those that fall in the inlet lie on its bed.",
   "proof": [
    "blast",
    "broken",
    "rubble",
-   "roofless"
+   "roofless",
+   "floorpieces"
   ],
   "was": [
    "SPECS-3.8"
@@ -511,7 +512,7 @@
   "status": "DONE",
   "verified": "2026-12-31",
   "req": "After a meltdown the damage can be seen in the reactor and in the building.",
-  "check": "The melt is a liquid of some four thousand drops, computed in the page, and it goes only where the model says it is. The rods melt from the top, the middle of the core first, and their ends run down over what still stands; the control rods glow like the fuel round them and melt down too, each at its own time and to an uneven end, and the bars on top of them melt where they are. The melt collects on the plate under the fuel, which glows as hot as what lies on it, runs through its holes into the bottom of the vessel, and lies there under a crust where there is water. The steel under it glows from dark red to orange and sags; then it tears open, and the melt falls in a stream that grows with the hole, splashes, and spreads over the concrete. It has come out within about a minute. Water on it keeps the concrete whole; once none is left, it eats down into it, by the depth that the model computes, and grows a dark crust with glowing cracks. Water that runs in over the melt boils at once, white with steam. In the stuck valve accident a quarter of the core gets to the bottom and the vessel holds, as at Three Mile Island. Only the reactor that was blown apart is a heap of broken, glowing fuel.",
+  "check": "The melt is a liquid of some four thousand drops, computed in the page, and it goes only where the model says it is. The rods melt from the top, the middle of the core first, and their ends run down over what still stands; the control rods glow like the fuel round them and melt down too, each at its own time and to an uneven end, and the bars on top of them melt where they are. The melt collects on the plate under the fuel, which glows as hot as what lies on it, runs through its holes into the bottom of the vessel, and lies there under a crust where there is water. The steel under it glows from dark red to orange and sags; then it tears open, and the melt falls in a stream that grows with the hole, splashes, and spreads over the concrete. It has come out within about a minute. What water has run out after it lies on it and boils, as deep as the floor beside it is flooded, and its steam fills the pit; that keeps the concrete whole. Once none is left, it eats down into it, by the depth that the model computes, and grows a dark crust with glowing cracks. Water that runs in over the melt boils at once, white with steam. In the stuck valve accident a quarter of the core gets to the bottom and the vessel holds, as at Three Mile Island. Only the reactor that was blown apart is a heap of broken, glowing fuel.",
   "proof": [
    "melt",
    "heap",
@@ -521,7 +522,8 @@
    "rodsmelt",
    "firstmelt",
    "drips",
-   "hotpot"
+   "hotpot",
+   "pitwater"
   ],
   "was": [
    "SPECS-3.8",

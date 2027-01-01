@@ -108,9 +108,11 @@ const SECTION =
   FIELD +
   PAL +
   /* glsl */ `
-uniform sampler2D tD, tScene, tDepth; uniform mat4 uInvVP; uniform vec2 uRes; uniform float uMirror, uPlane, uBlown; uniform vec3 uLamp, uGlow, uAmb, uFilm; uniform vec4 uCore; uniform float uFission, uPour; uniform sampler2D tWave; uniform vec4 uWaveWin; uniform vec4 uHeat; uniform vec4 uSlump;
+uniform sampler2D tD, tScene, tDepth; uniform mat4 uInvVP; uniform vec2 uRes; uniform float uMirror, uPlane, uBlown; uniform vec3 uLamp, uGlow, uAmb, uFilm; uniform vec4 uCore; uniform float uFission, uPour, uLay; uniform sampler2D tWave; uniform vec4 uWaveWin; uniform vec4 uHeat; uniform vec4 uSlump;
 ${MELT}
 in vec3 vP; out vec4 o;
+// billows without the squares of the noise: each layer is turned and pushed by the one before
+float billow(vec2 q, float up) { const mat2 T = mat2(.8, .6, -.6, .8); float v = 0., a = .5, w = 0.; for (int i = 0; i < 5; i++) { float n = no(q - vec2(0., up)); v += a * n; w += a; q = T * q * 1.93 + vec2(3.1, 7.7) + (n - .5) * .7; up *= 1.5; a *= .55; } return v / w; }
 uniform vec4 uVp;
 float vn(vec2 p) { return no(p); }
 ${RIP}
@@ -126,7 +128,10 @@ void main() {
       float in0 = inY(a.x, 0.), in1 = inY(a.x, 1.), out0 = outY(a.x, 0.), out1 = outY(a.x, 1.), wet = smoothstep(-.1, .5, uR0[1].x - p.y) * step(1., p.y); near = halo(q);
       bool vessel = p.y < 4.16 && p.y > in1 && abs(a.x) < 4.2, steel = p.y <= in1 && p.y > out1 && abs(a.x) < 4.6 && p.y < 4.9, gap = steel && abs(a.x) < uVes.z * (1. + .22 * (no(vec2(p.y * 3., a.x > 0. ? 2. : 9.)) - .5) + .25 * smoothstep(.2, .0, p.y - out1)), pit = p.y <= out1 && abs(a.x) < 3.03 && p.y > -4. - uVes.w * (1. - .75 * pow(a.x / 3., 4.)) - .02, basket = p.y > 4.46 && abs(a.x) < 2.95;
       float hole = abs(mod(a.x + .35, .7) - .35); bool plate = p.y <= 4.48 && p.y >= 4.16 && abs(a.x) < 2.98, thru = plate && hole < .225 && abs(a.x) < 2.4;
-      if (vessel || gap || pit || basket || thru) { vec4 m = molten(a, pxm, wet, uAmb); if (m.a > .01) { o = m; return; } }
+      float lay = pit && uLay > .004 ? -4. + 1.5 * uHeat.z + uLay + .05 * (no(vec2(a.x * 2.2, uTime * 1.9)) + no(vec2(a.x * 5.3 + 4., uTime * 3.1)) - 1.) * smoothstep(0., .2, uLay) : -99.; // the water that has run out of the vessel lies on the melt in the pit, and boils
+      if (vessel || gap || pit || basket || thru) { vec4 m = molten(a, pxm, pit ? .8 * smoothstep(0., .3, uLay) * smoothstep(.0, .25, lay - p.y) : wet, uAmb); if (m.a > .01) { o = m; return; } }
+      if (p.y < lay && p.y > uR0[7].x) { float deep = lay - p.y, up = billow(vec2(a.x * 2.6, p.y * 2.2), uTime * 2.4), b = smoothstep(.50, .70, up), hot = exp(-max(uLay - deep, 0.) * 5.);
+        vec3 c = pal(.26) * uAmb * (1.25 + .4 * no(p * 1.7 + uTime * .3)) + fire(.55) * .16 * hot; c = mix(c, vec3(.88, .95, 1.) * (uAmb * 1.15 + vec3(.30, .11, .03) * hot), b * .7); c = mix(c, vec3(.80, .92, 1.) * uAmb * 1.5, .6 * smoothstep(.07 + pxm, .0, deep)); o = vec4(c, smoothstep(0., pxm * 1.5, deep) * .94); return; }
       // the plate, between its holes: red hot under what lies on it, as long as no water stands there
       if (plate && !thru) { float g = uSlump.w * (1. - wet) * (.85 + .3 * no(p * 2.3 + uTime * .05)); if (g > .1) { o = vec4(mix(vec3(.20, .012, .002), vec3(1.10, .13, .014), smoothstep(.45, 1.05, g * (.8 + .2 * smoothstep(4.16, 4.48, p.y)))) + near * .10, smoothstep(.1, .5, g)); return; } }
       // where steel or concrete is gone and nothing runs, one sees into the dark behind
@@ -139,6 +144,9 @@ void main() {
       float fall = no(vec2(x * 5., p.y * 1.1 + uTime * 7.)) * .6 + no(vec2(x * 11. + 3., p.y * 2.7 + uTime * 11.)) * .4, w = .46 + .10 * (1. - p.y), body = smoothstep(w, w * .3, abs(x)) * smoothstep(.22, .66, fall);
       float puff = no(vec2(x * 1.2, p.y * .9 - uTime * 1.5)) * .6 + no(vec2(x * 2.9 + 7., p.y * 2.3 - uTime * 2.6)) * .4, low = exp(-(p.y - top) * .55) * smoothstep(3., 1., abs(x)) * smoothstep(.22, .95, puff), q = uQuench * clamp(body * .8 + low * .75, 0., .88);
       veil = vec4(mix(vec3(.74, .87, 1.), vec3(1.), max(fall, low)) * (uAmb * 1.75 + vec3(.9, .42, .14) * exp(-abs(x) * 1.1) * .35), q); } }
+  if (uLay > .004) { // and its steam rises out of the pit
+    float x = p.x - uCore.x, top = -4. + 1.5 * uHeat.z + uLay; if (abs(x) < 3. && p.y > top - .05 && p.y < 1.2) {
+      float s = billow(vec2(x * .62 + .3 * sin(p.y * 1.1 + uTime * .7), p.y * .48), uTime * .8), q = smoothstep(0., .25, uLay) * smoothstep(.34, .72, s) * exp(-(p.y - top) * .34) * smoothstep(3., 2.2, abs(x)) * .78; if (q > veil.a) veil = vec4(vec3(.95, .98, 1.) * uAmb * 1.7 + vec3(.5, .2, .06) * exp(-(p.y - top) * 1.3) * .4, q); } }
   if (r == 0 && near.r > .02) { float k = clamp(near.r * .30, 0., .55); o = vec4(near * .30 / k, k); return; } // its light on steel and concrete
   if (r == 0 || (r != 7 && r != 8 && rip() < 0.)) discard; if (uBlown > 1.5 && (r == 1 || r == 24) && p.y > 17.1) discard; vec4 M = texture(tM, f); float d = (M.g * 255. - 128.) / 63.5; if (d < -.055) discard;
   vec2 uv = gl_FragCoord.xy / uRes; float zs = texture(tDepth, uv).r; if (zs < gl_FragCoord.z - 1e-6) discard;
@@ -265,6 +273,7 @@ export class Fluid {
       uCore: { value: new THREE.Vector4(74.5, 8.1, 2.75, 3.5) },
       uFission: { value: 1 },
       uHeat: { value: new THREE.Vector4() },
+      uLay: { value: 0 }, // m of water on the melt in the pit
       uPour: { value: 0 }, // how much of the melt still falls
       uSlump: { value: new THREE.Vector4() }, // the melt in the bottom of the vessel, how fast more comes, how hot the steel is, and the plate above
       uPlane: { value: 0 },
