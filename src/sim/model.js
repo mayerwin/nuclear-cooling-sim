@@ -2012,6 +2012,8 @@ export const LERP = [
   'qInject',
   'qRelief',
   'qBreak',
+  'qLoss',
+  'qSpill',
   'qAir',
   'qFilm',
   'qVent',
@@ -2148,6 +2150,8 @@ export function readout(s, o) {
   o.qInject = s.fInject / INJ0;
   o.qRelief = clamp(s.seeRelief / RELIEF0, 0, 1.5);
   const B = s.broken;
+  o.qLoss = clamp(s.seeBreak / 500, 0, 1.5); // out of the reactor itself
+  o.qSpill = B.drain ? clamp(s.fCrack / 200, 0, 1.5) : 0; // out of the pool
   o.qBreak = clamp(
     Math.max(
       s.seeBreak / 500,

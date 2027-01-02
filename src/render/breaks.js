@@ -24,7 +24,7 @@ export const SPOTS = {
 };
 /** Where to look for it afterwards: a torn wire no longer hangs where it was hit. The last pair is the place of the words. */
 export const LEFT = { ...SPOTS, grid: [7.2, 9, -95, [15, 45]] };
-export const GAPS = 4; // how many pipes of one station can be drawn torn at the same time
+export const GAPS = 7; // how many pipes of one station can be drawn torn at the same time: all that the hammer can break
 
 // the piece of pipe that is missing: how far this point is from the torn edge, less than nothing inside the gap
 export const RIP = /* glsl */ `

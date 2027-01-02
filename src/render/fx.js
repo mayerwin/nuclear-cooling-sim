@@ -7,6 +7,14 @@ import { LIGHT } from './surface.js';
 import { mist } from './falls.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// what runs out of each torn pipe, by the model's own numbers; the others are the reactor's own (qLoss)
+const OUT = {
+  steam: (s) => s.qSteam * 4,
+  feed: (s, age) => Math.max(s.nFeed, age < 120 ? 0.6 : 0),
+  sea: (s) => s.nSea,
+  inject: (s) => s.qInject,
+  drain: (s) => s.qSpill,
+};
 const PV =
   'uniform vec3 uPos; uniform vec2 uSize, uAnc; uniform float uRotZ; out vec2 vU; out vec3 vP; void main() { vec2 q = (position.xy + .5 - uAnc) * uSize; float c = cos(uRotZ), s = sin(uRotZ); q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); vec3 r = normalize(vec3(viewMatrix[0][0], 0., viewMatrix[2][0])); vec3 w = uPos + r * q.x + vec3(0, 1, 0) * q.y; vU = position.xy + .5; vP = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }';
 const PF =
@@ -560,7 +568,8 @@ export class FX {
         continue;
       }
       // what comes out: the model's own number, and nothing any more once there is nothing left
-      const f = clamp(Math.max(s.qBreak * 1.6, young));
+      const out = OUT[J.pipe] ? OUT[J.pipe](s, clock.t - J.at) : s.qLoss,
+        f = clamp(Math.max(out * 1.6, young));
       J.torn.visible = live;
       if (live && gaps[J.unit] < GAPS) {
         const g = J.gap,
@@ -569,7 +578,7 @@ export class FX {
         l.uGapB.value[i].set(g[4], g[5], g[6], 0);
       }
       const leg = /leg$/.test(J.pipe),
-        dry = leg && clock.t - J.at > 120 && s.qBreak < 0.06; // only steam leaves it now
+        dry = leg && clock.t - J.at > 120 && out < 0.06; // only steam leaves it now
       J.drops.visible = live && f > 0.02 && !dry && on > 0;
       J.u.uAmt.value = Math.min(1, f + 0.15 * clamp((f - 0.1) / 0.3)); // a trickle is a few drops
       // the reactor's own pipes roar while there is pressure behind them and steam as long as the water is hot

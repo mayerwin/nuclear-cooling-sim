@@ -344,7 +344,7 @@ for (const pipe of PIPES) {
 // ---- 6. what the readers of a run rely on -----------------------------------------------------
 const FIELDS = (
   'power fission heatMW rods level tCold tHot tClad glow boil oxid h2kg damage melt breach corium pVessel qPrimary qSteam qFeed qSea qPool qDrain ' +
-  'qInject qRelief qBreak qAir qFilm valveRoof qVent nPrimary nFeed nSea nInject nTurbine mwe slump qSlump tWall sgLevel pool tPool poolBoil tank roofTank sump tCtmt pCtmt ctmtSteam ' +
+  'qInject qRelief qBreak qLoss qSpill qAir qFilm valveRoof qVent nPrimary nFeed nSea nInject nTurbine mwe slump qSlump tWall sgLevel pool tPool poolBoil tank roofTank sump tCtmt pCtmt ctmtSteam ' +
   'ctmtOpen explosionT vented grid diesel battery ac dc flood release released valvePool valveDrain valveRelief poolCrack fire'
 ).split(' ');
 const UNIT = (
