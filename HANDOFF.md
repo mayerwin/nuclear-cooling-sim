@@ -11,8 +11,13 @@ that, one after the other. Taking the camera pauses it. "Active", "Both" and
 "Passive" in the bar leave the film and let both clocks run.
 
 It speaks **English and French**, follows the browser and can be changed in
-Settings. Cards beside the story show what the cut cannot: the leftover heat, the
-lamp of 1979, the button of 1986, the land that has to be left.
+Settings. Cards beside the story show what the cut cannot: the atoms in the fuel, the
+leftover heat, the lamp of 1979, the button of 1986, the land that has to be left.
+
+**The tour starts from nothing**: one flame under one loop of pipes, then the station
+as that loop, built large. The loop (`assets/img/bench.mp4`) is a recording of the
+owner's fluid library, made by `tools/bench.mjs` of the films' repository; the chain
+reaction (`src/story/atoms.js`) is worked out live. The films use both too.
 
 **What the narrator names is drawn**: the pressurised tanks, the steam pump, the
 drain in the floor, the fire engine and its hose, the weeds, the burning cables, the

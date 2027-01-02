@@ -1,8 +1,9 @@
-// Pictures beside the story, for what the cut cannot show: what the lamp said, the button, how the heat fades,
-// how far the dust goes. And the two plates under a moment that stands still.
+// Pictures beside the story, for what the cut cannot show: the loop on its bench, the atoms in the fuel, what the lamp
+// said, the button, how the heat fades, how far the dust goes. And the two plates under a moment that stands still.
 import { tr } from '../i18n.js';
 import { FUEL_TOP } from '../sim/run.js';
 import { temp } from './labels.js';
+import { chain, draw } from '../story/atoms.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** Which card belongs to this page of this story, and on which side of the picture it hangs. */
@@ -10,7 +11,10 @@ export function which(p, c, side) {
   if (side === 'none' || (p.changed && c.t < p.end - 1)) return null;
   const v = p.run.verdict,
     out = v.active.releasedPBq > 0.01 || v.passive.releasedPBq > 0.01;
-  if (p.id === 'normal') return c.look === 'decay' ? { name: 'heat', at: 'a' } : null;
+  if (p.id === 'normal')
+    return (
+      { bench: { name: 'bench', at: 'm' }, heat: { name: 'atoms', at: 'a' }, decay: { name: 'stop', at: 'a' } }[c.look] || null
+    );
   if (!p.changed && p.id === 'stuckvalve' && c.look === 'valve' && side !== 'passive') return { name: 'lamp', at: 'a' };
   if (!p.changed && p.id === 'runaway' && c.n === 2 && side !== 'passive') return { name: 'button', at: 'a' };
   if (!p.changed && p.id === 'runaway' && c.n === 5) return { name: 'map', at: side === 'both' ? 'm' : side[0], one: side };
@@ -50,9 +54,46 @@ function map(unit, v, end = '') {
 }
 const count2 = (n) => n.toLocaleString('en');
 
+// ---- the atoms: how the card's own seconds run through the chain reaction, and how near one stands: [s, second of it, nearness]
+const NEAR = [
+    [0, 0.15, 3.6],
+    [3.5, 0.3, 3.6],
+    [6, 1, 3.4],
+    [7.5, 1.35, 3.2],
+    [10.5, 2.1, 2.2],
+    [14, 4.6, 1],
+    [38, 28, 1],
+  ],
+  FAR = [
+    [0, 9, 1],
+    [60, 69, 1],
+  ],
+  FALL = 7, // s into the page, when the words cut the current of the magnets
+  RUNS = {};
+const run = (name) => (RUNS[name] ||= chain(name === 'stop' ? { drop: 9 + FALL } : { drop: 99, end: 30 }));
+const path = (L, t) => {
+  let i = 0;
+  while (i < L.length - 2 && t > L[i + 1][0]) i++;
+  const [a, b] = [L[i], L[i + 1]],
+    u = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))),
+    e = u * u * (3 - 2 * u);
+  return [a[1] + (b[1] - a[1]) * u, a[2] * (b[2] / a[2]) ** e];
+};
+const dot = (c, r = 5) => `<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="${r}" fill="${c}"/></svg>`,
+  key = (rod) =>
+    `<p class="key"><span>${dot('#fff', 3)}${tr('Neutron')}</span><span>${dot('#8fa3b1')}${tr('Uranium atom')}</span><span>${dot('#f0802a', 4)}${tr('Its pieces')}</span>${
+      rod
+        ? `<span><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="3" width="6" height="12" rx="2" fill="#5d6870"/></svg>${tr('Control rod')}</span>`
+        : ''
+    }</p>`;
+
 const DRAW = {
-  heat: () =>
-    `<h3>${tr('Heat left in the fuel')}</h3><div class="bars">${[
+  bench: () =>
+    `<video src="assets/img/bench.mp4" poster="assets/img/bench.webp" width="960" height="540" muted loop playsinline></video><h3>${tr('Warm water climbs, cool water sinks')}</h3>`,
+  atoms: () =>
+    `<canvas width="720" height="460"></canvas><h3>${tr('The chain reaction')}</h3>${key()}<p>${tr('Of the two or three neutrons from each split, one splits the next atom. The others are lost on the way.')}</p>`,
+  stop: () =>
+    `<canvas width="720" height="330"></canvas>${key(true)}<h3>${tr('Heat left in the fuel')}</h3><div class="bars">${[
       ['At full power', 100],
       ['Right after the stop', 6],
       ['One hour later', 1.5],
@@ -60,7 +101,7 @@ const DRAW = {
     ]
       .map(
         ([n, q], i) =>
-          `<span>${tr(n)}</span><i><b style="width:${q}%;transition-delay:${0.9 + i * 0.9}s"></b></i><em>${tr(q + '%')}</em>`,
+          `<span>${tr(n)}</span><i><b style="width:${q}%;transition-delay:${FALL + 6.5 + i * 1.2}s"></b></i><em>${tr(q + '%')}</em>`,
       )
       .join(
         '',
@@ -98,17 +139,79 @@ export class Card {
     if (!k) return;
     this.e.className = k.name + ' at-' + k.at;
     this.e.innerHTML = DRAW[k.name](p, k);
+    this.e.style.width = this.room = '';
+    this.e.dataset.less = 0;
     void this.e.offsetWidth;
     this.e.classList.add('go');
+    this.t = 0;
+    this.at = performance.now();
+    this.cv = this.e.querySelector('canvas');
+    this.film = this.e.querySelector('video');
+  }
+  /** What moves in a card stands still when the story does. */
+  move() {
+    const now = performance.now(),
+      on = this.app.player.playing && !document.hidden;
+    if (on) this.t += Math.min(0.1, (now - this.at) / 1000);
+    this.at = now;
+    if (this.film) {
+      if (on && !this.app.reduced) this.film.paused && this.film.play().catch(() => {});
+      else if (!this.film.paused) this.film.pause();
+    }
+    if (!this.cv) return;
+    const name = this.e.classList.contains('stop') ? 'stop' : 'atoms',
+      q = run(name),
+      far = name === 'stop',
+      s = this.app.reduced ? (far ? 30 : 12) : far ? this.t : this.t < 38 ? this.t : 14 + ((this.t - 14) % 24),
+      [t, z] = path(far ? FAR : NEAR, s),
+      near = (z - 1) / 2.6;
+    draw(this.cv.getContext('2d'), q, t, this.cv.width, this.cv.height, { cam: { x: q.first.x * near, y: q.first.y * near, z } });
   }
   again() {
     this.key = '-';
   }
+  /** A moving picture stays above the words: what matters least in its card goes first, then the card gets smaller. */
+  fit(rig) {
+    const e = this.e,
+      words = rig.words || [];
+    if (!(this.cv || this.film) || (this.seen === words && this.fitted === this.key)) return;
+    this.seen = words;
+    const top = e.offsetTop,
+      l = e.offsetLeft,
+      r = l + (e.classList.contains('at-m') ? e.offsetWidth / 2 : e.offsetWidth),
+      x = e.classList.contains('at-m') ? l - e.offsetWidth / 2 : l,
+      room = Math.round(
+        Math.min(
+          innerHeight,
+          ...words.filter((b) => b.fixed < 0 && b.w && b.y > top + 40 && b.x < r + 8 && b.x + b.w > x - 8).map((b) => b.y),
+        ) -
+          top -
+          8,
+      ),
+      k = [this.key, room, innerWidth].join();
+    if (k === this.room) return;
+    this.room = k;
+    this.fitted = this.key;
+    for (let n = 0; n < 4; n++) {
+      e.dataset.less = n;
+      e.style.width = '';
+      let h = e.offsetHeight;
+      for (let i = 0; i < 3 && h > room && (n === 3 || room / h > 0.84); i++) {
+        e.style.width = Math.floor((e.offsetWidth * room) / h) - 1 + 'px';
+        h = e.offsetHeight;
+      }
+      if (h <= room) break;
+    }
+  }
   /** The plates say what the model says. */
   tick(snap, rig, top) {
-    const quiet = document.body.classList.contains('cine') || !this.app.labels.on;
+    // the large one in the middle gives way to whoever looks around by hand
+    const quiet = document.body.classList.contains('cine') || !this.app.labels.on || (!this.app.auto && !!this.film);
     this.e.classList.toggle('off', quiet);
+    if (!this.e.hidden && !quiet) this.move();
+    else if (this.film && !this.film.paused) this.film.pause();
     if (!this.e.hidden && top !== this.top) this.e.style.setProperty('--top', (this.top = top) + 'px');
+    if (!this.e.hidden) this.fit(rig);
     if (this.s.hidden) return;
     [snap.active, snap.passive].forEach((s, i) => {
       const [x, y, w, h] = rig.views[i].px,

@@ -24,6 +24,8 @@ const ss = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const LAMP = [1.0, 0.87, 0.7];
+// the steam pump's valve: there must be steam to drive it, and a battery to hold it open
+const steamOn = (s) => (s.nAux > 0.03 && (s.dc || s.ac) && s.pBoiler > 0.3 ? 1 : 0);
 const WET = V(1, 1, 1);
 const FR = new THREE.Frustum(),
   PV = new THREE.Matrix4();
@@ -240,7 +242,11 @@ export class World {
         ['vent', this.D.VENT, 25.5, 0.34, 1, (s) => clamp(s.qSky * 60, 0, 1)],
         ['pressline', 83.3, line[2][1], 0.42, 1, (s) => clamp(s.qPress * 20, 0, 1), true],
       ];
-    if (unit.kind === 'active') L.push(['ctvent', 93.15, 31, 0.42, 1, (s) => clamp(s.qVent * 30, 0, 1), true]);
+    if (unit.kind === 'active')
+      L.push(
+        ['ctvent', 93.15, 31, 0.42, 1, (s) => clamp(s.qVent * 30, 0, 1), true],
+        ['auxsteam', this.D.AUX.u, this.D.AUX.valve, 0.3, -1, steamOn],
+      );
     if (unit.kind === 'passive')
       L.push(
         ['pooldown', 86.9, 13.4, 0.6, -1, (s) => s.valvePool],
@@ -344,7 +350,18 @@ export class World {
       sgb = clamp(s.qSteam, 0, 1);
     // the bubbles follow in a second or two when a valve shuts or opens: they do not all go out at once
     set(R.sgwater, sg, 0.16, 0.5, ease('sgboil', 0.1 + 0.75 * sgb), 0.22 + 0.5 * sgb, 6.5 * s.qFeed);
-    set(R.feed, ease('feed', cut('feed', 10.8, 40)), 0.15, 0.6, 0, 0.1, 6.5 * s.qFeed);
+    // the steam pump comes into this pipe from the side: what stands below that place does not move with it
+    const own = P ? 0 : clamp(s.nAux * 1.2, 0, 1),
+      lift = own * (0.3 + 0.5 * clamp(s.qAux, 0, 1)),
+      main = s.nFeed > 0.02 ? s.qFeed : 0,
+      up = P ? s.qFeed : Math.max(main, lift);
+    set(R.feed, ease('feed', cut('feed', 10.8, 40)), 0.15, 0.6, 0, 0.1, 6.5 * up);
+    R1[R.feed].z = P ? 1 : main / Math.max(1e-6, up);
+    if (!P) {
+      const on = steamOn(s) * own;
+      set(R.auxsteam, -99, 0.5, 0.6, 0, 0.1 + 1.1 * on, 7 * on);
+      set(R.auxwater, 40, 0.13, 0.13, 0, 0, 4 * lift);
+    }
     // over the roof with it, when no sea water turns it back to water
     set(R.vent, -99, 0.5, 0.6, 0, s.qSky > 0.0005 ? 0.35 + 0.5 * clamp(s.qSky * 20, 0, 1) : 0.1, 9 * clamp(s.qSky * 30, 0, 1));
     // what leaves over the roof does not go on to the turbine and the condenser
@@ -445,7 +462,13 @@ export class World {
     c.uFission.value = clamp(s.fission, 0, 1.5) * fill;
     c.uHeat.value.set(s.glow, u.lv.pour, s.corium, s.melt);
     // what has run out after the melt stands on it in the pit, until the floor is dry
-    c.uLay.value = s.breach && s.corium > 0.05 ? ss(0.035, 0.16, s.sump) * Math.max(0.42 + 0.6 * Math.min(s.sump, 0.5), s.sump - 1.5 * s.corium) * ss(0.1, 0.4, s.corium) * (1 - s.press) : 0;
+    c.uLay.value =
+      s.breach && s.corium > 0.05
+        ? ss(0.035, 0.16, s.sump) *
+          Math.max(0.42 + 0.6 * Math.min(s.sump, 0.5), s.sump - 1.5 * s.corium) *
+          ss(0.1, 0.4, s.corium) *
+          (1 - s.press)
+        : 0;
     c.uPour.value = clamp(s.qMelt * 25 - 0.1); // it thins out, and ends
     c.uSlump.value.set(s.slump, clamp(s.qSlump * 2.5), clamp((s.tWall - 560) / 620), s.glow * ss(0.05, 0.3, s.melt));
     u.boiler.set(hi, lo, 7 * s.qPrimary, dt, dry, R0[R.sgwater].x);
@@ -489,11 +512,13 @@ export class World {
       // what turns has weight: it runs up and coasts down before one's eyes, also when an hour passes in a second
       q.w = u.lv.spun ? q.w + ((w[n] || 0) - q.w) * (1 - Math.exp(-dt * 1.5)) : w[n] || 0;
       if (Math.abs(q.w) < 0.05) q.w = 0;
-      q.a += q.w * dt * u.sign;
-      const c2 = Math.cos(q.a),
-        s2 = Math.sin(q.a),
-        up = n === 'imp_steampump'; // the one shaft that stands
-      q.p.rotation[up ? 'y' : 'x'] = q.a;
+      // each screw turns so that it pushes its water the way the water goes
+      q.a -= q.w * dt;
+      const up = n === 'imp_steampump', // the one shaft that stands
+        a = up ? -q.a : q.a,
+        c2 = Math.cos(a),
+        s2 = Math.sin(a);
+      q.p.rotation[up ? 'y' : 'x'] = a;
       // seen through water, steel under warm lamps is not golden; in steam it is itself
       const wet = n === 'imp_rcp' ? ss(-1, 1, lev - q.y) : /^imp_(inj|sea|feed)pump/.test(n) ? 1 : 0;
       for (const [i, m] of q.mats.entries()) {

@@ -193,6 +193,19 @@ def tube(name, pts, r, material, n=28, caps=True, ends=None):
     return o
 
 
+def arcs(pts, r, n=7):
+    """A path in space with round corners."""
+    P = [Vector(p) for p in pts]
+    out = [P[0]]
+    for a, b, c in zip(P, P[1:], P[2:]):
+        e, f = (a - b).normalized(), (c - b).normalized()
+        k = min(r, (a - b).length * 0.45, (c - b).length * 0.45)
+        for i in range(n + 1):
+            t = i / n
+            out.append((b + e * k) * (1 - t) ** 2 + b * 2 * t * (1 - t) + (b + f * k) * t * t)
+    return out + [P[-1]]
+
+
 def cyl(name, a, b, r, material, n=24):
     # rings along the way: the light is kept per vertex, and an end that stands in a floor is black
     a, b = Vector(a), Vector(b)

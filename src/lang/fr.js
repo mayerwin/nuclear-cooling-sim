@@ -93,7 +93,7 @@ const T = {
   stopped: 'à l’arrêt',
   waiting: 'en attente',
   'at work': 'au travail',
-  'one steam pump': 'une pompe à vapeur',
+  'one steam pump': 'pompe à vapeur',
   'small ones only': 'les petites seules',
   'emergency pumps': 'pompes de secours',
   'boiler water only': 'dernière eau',
@@ -192,8 +192,8 @@ const T = {
   'Steam pump': 'Pompe à vapeur',
   'It lets steam out.': 'Il laisse sortir la vapeur.',
   'It is shut.': 'Il est fermé.',
-  'It needs no power line: the boiler’s own steam turns it. It brings spare water to the boiler, but its valves live on the batteries.':
-    'Elle n’a pas besoin du réseau : la vapeur du générateur la fait tourner. Elle lui apporte l’eau de réserve, mais ses vannes vivent sur les batteries.',
+  'It needs no power line. Steam from the boiler blows through the wheel above. The screw below sits on the same shaft, and lifts spare water to the boiler. But its valve lives on the batteries.':
+    'Elle n’a pas besoin du réseau. La vapeur du générateur souffle dans la roue du haut. L’hélice du bas est sur le même arbre, et fait monter l’eau de réserve vers le générateur. Mais sa vanne vit sur les batteries.',
   'Stopped, because the batteries are gone.': 'À l’arrêt : les batteries sont perdues.',
   'Floor drain': 'Puisard',
   'When the spare tank is empty, the emergency pump drinks the spilled water from here. After a big break, torn insulation can block its grid.':
@@ -431,9 +431,20 @@ const T = {
   // ---- the tour ------------------------------------------------------------------------------------------------
   'Two nuclear stations by the sea. Both make electricity in the same way. Here is how.':
     'Deux centrales nucléaires au bord de la mer. Les deux produisent l’électricité de la même façon. Voici comment.',
-  'The fuel makes heat': 'Le combustible chauffe',
-  'Atoms split inside the metal rods. That heats the water around them to more than 300 °C.':
-    'Des atomes se cassent dans les gaines de métal. L’eau autour d’elles chauffe à plus de 300 °C.',
+  'One flame, one loop': 'Une flamme, une boucle',
+  'Warm water is lighter, so it climbs. The radiator cools it, and it sinks back to the flame. A nuclear station is this loop, built very large.':
+    'L’eau chaude est plus légère, alors elle monte. Le radiateur la refroidit, et elle redescend. Une centrale nucléaire est cette boucle, en très grand.',
+  'The fuel is the flame': 'La flamme, c’est le combustible',
+  'A neutron splits an atom of uranium. That gives heat, and new neutrons, which split the next atoms. This is the chain reaction.':
+    'Un neutron casse un atome d’uranium. Cela donne de la chaleur, et de nouveaux neutrons, qui cassent les atomes suivants. C’est la réaction en chaîne.',
+  'Warm water climbs, cool water sinks': 'L’eau chaude monte, l’eau froide descend',
+  'The chain reaction': 'La réaction en chaîne',
+  Neutron: 'Neutron',
+  'Uranium atom': 'Atome d’uranium',
+  'Its pieces': 'Ses morceaux',
+  'Control rod': 'Barre de contrôle',
+  'Of the two or three neutrons from each split, one splits the next atom. The others are lost on the way.':
+    'Sur les deux ou trois neutrons de chaque cassure, un seul casse l’atome suivant. Les autres se perdent en route.',
   'Water carries it away': 'L’eau emporte la chaleur',
   'A pump pushes the hot water to the boiler, where it turns other water into steam. Then it comes back for more.':
     'Une pompe pousse l’eau chaude vers le générateur de vapeur, où elle fait bouillir une autre eau. Puis elle revient.',
@@ -447,14 +458,14 @@ const T = {
   'Cold sea water turns the used steam back into water, and the circle starts again.':
     'L’eau froide de la mer retransforme la vapeur en eau, et le cycle recommence.',
   'Heat you cannot switch off': 'Une chaleur qu’on ne peut pas éteindre',
-  'Control rods drop and stop the chain reaction. But the fuel goes on making heat for days, so its water must keep moving.':
-    'Les barres de contrôle tombent et arrêtent la réaction en chaîne. Mais le combustible chauffe encore des jours, et son eau doit circuler.',
+  'Control rods fall between the fuel rods and swallow the neutrons, so no more atoms split. But the pieces go on giving off heat for days.':
+    'Les barres de contrôle tombent entre les crayons et avalent les neutrons : plus aucun atome ne se casse. Mais les morceaux chauffent encore des jours.',
   'Active: it needs power': 'Active : il lui faut du courant',
-  'Cut the power lines, and the pumps that move the water stop. Then diesel engines in the basement must take over.':
-    'Coupez les lignes, et les pompes qui font circuler l’eau s’arrêtent. Des moteurs diesel, au sous-sol, doivent prendre le relais.',
+  'Pumps move its water, and its spare water lies low. When the power lines fail, diesel engines in the basement must take over.':
+    'Des pompes font circuler son eau, et son eau de réserve est en bas. Si les lignes tombent, des moteurs diesel, au sous-sol, doivent prendre le relais.',
   'Passive: it needs gravity': 'Passive : il lui faut la gravité',
-  'Cut its power, and a valve opens by itself. Hot water rises into the pool, cool water sinks back. No pump.':
-    'Coupez son courant, et une vanne s’ouvre toute seule. L’eau chaude monte dans le bassin, l’eau fraîche redescend. Sans pompe.',
+  'Its cold water waits high above the reactor. When the power fails, a valve opens by itself. Hot water rises, cool water sinks. No pump.':
+    'Son eau froide attend bien au-dessus du réacteur. Si le courant tombe, une vanne s’ouvre toute seule. L’eau chaude monte, l’eau fraîche descend. Sans pompe.',
   'Its passive safety is switched off, so this station now needs pumps just the same.':
     'Sa sûreté passive est coupée : cette centrale a maintenant besoin de pompes, elle aussi.',
   'Follow one drop': 'Suivre une goutte',

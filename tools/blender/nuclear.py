@@ -122,6 +122,11 @@ def build(D, kind):
     ru = core['u']
     sg = D['SGU']
     ro = 18.9 if kind == 'passive' else 19.6
+    x = D['AUX']
+    # out of the depth of the hall, round a bend into the cut, and up
+    suck = lambda e=0: [Vector((x['u'], 0, 11.9 - 0.4 * i)) for i in range(17)] + arcs(
+        [(x['u'], 0, x['turn'] - 0.1), (x['u'], 0, x['low']), (x['u'], x['lip'] + e, x['low'])], 0.8, 12
+    )
     # ---- outsides ---------------------------------------------------------------------
     for v in S['vessels']:
         if v['name'] == 'sghead':
@@ -129,7 +134,7 @@ def build(D, kind):
             m = 'steel'
         else:
             pr = v['outer']
-            m = 'steel' if v['name'] in ('rpv', 'press') else 'lagging'
+            m = {'rpv': 'steel', 'press': 'steel', 'auxturb': 'red', 'auxpump': 'green'}.get(v['name'], 'lagging')
         steel.append(lathe(v['name'], pr, m, 'y', (v['u'], 0, 0), 72, False))
     # the head's flange, a real joint with its studs, on the vessel it belongs to
     steel.append(
@@ -148,6 +153,8 @@ def build(D, kind):
             way[-1] = way[-1] + Vector((0, 0, 0.14))
             u, y = p['pts'][0]
             steel.append(lathe('coil', [(0, y + 3.1), (0.33, y + 3.1), (0.36, y + 3.14), (0.36, y + 5.4), (0.33, y + 5.44), (0, y + 5.44)], 'steel', 'y', (u, 0, 0), 28, False))
+        if p['name'] == 'auxsuck':
+            way = suck()
         steel.append(tube(p['name'], way, p['r'] + p['t'], p['paint'], 36))
 
     def bulge(c, e, m):
@@ -194,12 +201,13 @@ def build(D, kind):
         ('drain', 83.7, 16.2, 0.95),
         ('pooldown', 86.9, 13.4, 1.0),
         ('vent', D['VENT'], 25.5, 0.62),
+        ('auxsteam', x['u'], x['valve'], 0.52),
     ):
         if n in P:
             o = lathe(
                 'valve',
                 [(0, -r), (r * 0.7, -r * 0.9), (r, -r * 0.45), (r, r * 0.45), (r * 0.7, r * 0.9), (0, r)],
-                'red' if n in ('relief', 'vent') else 'green',
+                'red' if n in ('relief', 'vent', 'auxsteam') else 'green',
                 'y',
                 (u, 0, y),
                 36,
@@ -223,12 +231,16 @@ def build(D, kind):
                 False,
             )
         )
+    if 'auxsteam' in P:  # where the used steam leaves, backwards, and where the shaft comes through
+        steel.append(cyl('auxexit', (x['u'], 0.7, x['exit']), (x['u'], x['lip'], x['exit']), 0.4, 'red', 32))
+        steel += [cyl('gland', (x['u'], 0, a), (x['u'], 0, b), 0.27, 'dark', 32) for a, b in ((15.26, 15.5), (13.8, 14.02))]
     A = fold(steel)
     # ---- cavities ------------------------------------------------------------------------
     for v in S['vessels']:
         cav.append(lathe('c', v['profile'], 'steel_in', 'y', (v['u'], 0, 0), 72, False))
     for p in S['pipes']:
-        cav.append(tube('c', line(p, 0.06 if p['name'] in ('intake', 'outfall', 'relief', 'vent', 'fill', 'ctvent') else 0), p['r'], 'steel_in', 36))
+        way = suck(0.1) if p['name'] == 'auxsuck' else line(p, 0.06 if p['name'] in ('intake', 'outfall', 'relief', 'vent', 'fill', 'ctvent') else 0)
+        cav.append(tube('c', way, p['r'], 'steel_in', 36))
     for p in S['pipes']:
         if p.get('case'):
             cav.append(bulge(p['case'], 0, 'steel_in'))
@@ -241,6 +253,9 @@ def build(D, kind):
                 'c', b['u0'], b['u1'], b['y0'], b['y1'] + (0.9 if b.get('open') else 0), -b['z'], b['z'], 'steel_in', b['r'] * 0.8
             )
         )
+    if 'auxsteam' in P:
+        cav.append(cyl('c', (x['u'], 0.3, x['exit']), (x['u'], x['lip'] + 0.1, x['exit']), 0.3, 'steel_in', 32))
+        cav.append(cyl('c', (x['u'], 0, 13.5), (x['u'], 0, 15.8), 0.13, 'steel_in', 24))
     minus(A, cav)
     section(A)
     smooth(A, 30)
@@ -415,6 +430,15 @@ def build(D, kind):
                     parts.append(cyl('tleg', (uu, d, low + 0.09), (uu, d, foot - 0.23), 0.13, 'steel', 14))
                     parts.append(box('tft', uu - 0.3, uu + 0.3, low, low + 0.08, d - 0.3, d + 0.3, 'steel', 0.02))
                 parts.append(cyl('tbr', (uu, 0.34, low + 0.5), (uu, w + 0.3, foot - 0.5), 0.05, 'steel', 8))
+    if 'auxsteam' in P:  # the steam pump's one shaft: two rows of blades in the steam, a striped coupling, a screw in the water
+        import hall
+
+        imps.append(hall.auxrotor(x, impeller))
+        parts += hall.auxstand(x, D['HALL']['deck'])
+        for a in (x['valve'],):
+            parts.append(tube('stem', [(x['u'] - 0.28 - 0.5 * i / 6, 0.24, a) for i in range(7)], 0.07, 'steel', 14))
+            parts.append(lathe('act', [(0, 0), (0.26, 0), (0.31, 0.05), (0.31, 0.19), (0.26, 0.24), (0.18, 0.26), (0.18, 0.56), (0, 0.6)], 'yellow', 'u', (0, 0, 0), 24, False))
+            move(parts[-1], x['u'] - 0.62, a, 0.24, Matrix.Rotation(math.pi, 4, 'Z'))
     # ---- the pool, higher than the reactor -----------------------------------------------------------
     if kind == 'passive':
         p = D['POOL']

@@ -19,7 +19,7 @@ const FALL_F =
   PAL +
   NOISE +
   `uniform vec3 uAmb; uniform float uAmt, uZ, uMud; uniform highp sampler2D tDepth; uniform vec2 uRes; in vec2 vQ; in float vH; out vec4 o;
-void main() { if (uZ < -.5 && texture(tDepth, gl_FragCoord.xy / uRes).r < gl_FragCoord.z) discard; float s = no(vec2(vQ.x * 3.1, vQ.y * .9 - uTime * 6.)) * .6 + no(vec2(vQ.x * 7., vQ.y * 2.2 - uTime * 9.)) * .4, e = 1. - smoothstep(.45 + .4 * s, 1., abs(vQ.x)); vec3 L = max(uAmb, vec3(.30, .34, .38)), c = pal(.16) * L * 2.1 + vec3(.62, .80, .92) * L * pow(s, 2.) * 1.2; c = mix(c, vec3(.30, .30, .25) * L * (.6 + 1.1 * s * s), uMud); o = vec4(c, e * uAmt * (.62 + .38 * s)); }`;
+void main() { if (uZ < -.5 && texture(tDepth, gl_FragCoord.xy / uRes).r < gl_FragCoord.z) discard; float s = no(vec2(vQ.x * 3.1, vQ.y * .9 - uTime * 6.)) * .6 + no(vec2(vQ.x * 7., vQ.y * 2.2 - uTime * 9.)) * .4, e = 1. - smoothstep(.45 + .4 * s, 1., abs(vQ.x)); vec3 L = max(uAmb, vec3(.30, .34, .38)), c = pal(.13) * L * (1.5 + .7 * s) + vec3(.62, .80, .92) * L * pow(s, 3.) * .55; c = mix(c, vec3(.30, .30, .25) * L * (.6 + 1.1 * s * s), uMud); o = vec4(c, e * uAmt * (.62 + .38 * s)); }`;
 // the steam that stands in the chimney: a real volume, walked through from where the eye enters it
 const STEAM_V =
   'out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';

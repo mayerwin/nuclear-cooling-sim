@@ -4,24 +4,26 @@ export const SAY_FR = {
   'normal.0':
     'Deux centrales nucléaires, sur la même côte. Elles produisent la même électricité. Ce qui les distingue, c’est leur façon de rester froides quand tout va mal.',
   'normal.1':
-    'Tout commence ici, dans le combustible. Des atomes se cassent dans de fines gaines de métal, et chauffent l’eau autour d’elles à plus de trois cents degrés.',
+    'Mais d’abord, quelque chose de beaucoup plus simple : une flamme, et une boucle de tuyaux remplie d’eau. L’eau chaude est plus légère, alors elle monte. Dans le radiateur, elle donne sa chaleur à l’air, redevient lourde, et redescend vers la flamme. Tant que la flamme brûle, la boucle tourne, sans pompe. Au fond, toute centrale nucléaire est cette boucle, en très grand.',
   'normal.2':
-    'Une pompe pousse cette eau brûlante vers le générateur de vapeur. Là, elle fait bouillir une autre eau, puis elle revient se réchauffer.',
-  'normal.3': 'La vapeur fait tourner une turbine, et la turbine entraîne un alternateur.',
-  'normal.4':
+    'Ici, la flamme, c’est le combustible. Une particule minuscule, un neutron, frappe un atome d’uranium. L’atome se casse, et dégage de la chaleur. Il libère aussi deux ou trois nouveaux neutrons. L’un d’eux casse l’atome suivant, et ainsi de suite. C’est la réaction en chaîne.',
+  'normal.3':
+    'Une pompe pousse l’eau brûlante vers le générateur de vapeur. C’est le radiateur de cette boucle : ici, la chaleur fait bouillir une autre eau. Puis l’eau revient se réchauffer.',
+  'normal.4': 'La vapeur fait tourner une turbine, et la turbine entraîne un alternateur.',
+  'normal.5':
     'Le courant part par la ligne électrique, vers des maisons très loin d’ici. Mais une partie reste sur place, car les pompes de la centrale en vivent.',
-  'normal.5': 'L’eau froide de la mer retransforme la vapeur en eau, et le cycle recommence.',
-  'normal.6':
-    'Maintenant, on arrête le réacteur. Des barres tombent, et la réaction en chaîne cesse en quelques secondes. Mais le combustible produit encore de la chaleur pendant des jours. Son eau ne doit donc jamais s’arrêter de circuler.',
+  'normal.6': 'L’eau froide de la mer retransforme la vapeur en eau, et le cycle recommence.',
   'normal.7':
-    'C’est le point faible de la centrale active. Des pompes font circuler son eau, et les pompes ont besoin d’électricité. Si les lignes tombent, des moteurs diesel, au sous-sol, doivent prendre le relais.',
+    'Maintenant, on arrête le réacteur. Des aimants retiennent les barres de contrôle en haut. On coupe leur courant, et les barres tombent entre les crayons de combustible. Là, elles avalent les neutrons. Sans neutrons, plus aucun atome ne se casse, et en quelques secondes la réaction en chaîne est finie. Mais les morceaux des atomes cassés restent dans le combustible, et dégagent de la chaleur pendant des jours. L’eau ne doit donc jamais s’arrêter de circuler.',
   'normal.8':
-    'La centrale passive s’en passe. Quand le courant est coupé, une vanne s’ouvre toute seule. L’eau chaude monte dans le bassin, et l’eau fraîche redescend. La gravité fait le travail.',
+    'C’est le point faible de la centrale active. Des pompes font circuler son eau, et son eau de réserve attend ici, en bas, dans une cuve posée au sol. L’eau ne monte jamais toute seule. Si les lignes tombent, des moteurs diesel, au sous-sol, doivent donc entraîner les pompes.',
   'normal.9':
-    'Suivons une goutte. Le combustible la rend chaude et légère, alors elle monte. Dans le bassin, elle cède sa chaleur, et redevient lourde. Alors elle redescend, vers le combustible. Rien ne la pousse. Rien ne peut donc l’arrêter.',
+    'La centrale passive garde son eau froide ici, en haut, dans un bassin au-dessus du réacteur. Quand le courant est coupé, une vanne s’ouvre toute seule, et c’est de nouveau la boucle avec la flamme. L’eau chaude monte dans le bassin, et l’eau fraîche redescend vers le combustible. La gravité fait le travail.',
   'normal.10':
-    'Au bout de quelques heures, le bassin bout. Sa vapeur redevient de l’eau sur une coque d’acier froide, s’y accroche, et ruisselle. Une gouttière la ramène au bassin. Dehors, l’eau du toit et l’air emportent la chaleur.',
+    'Suivons une goutte. Le combustible la rend chaude et légère, alors elle monte. Dans le bassin, elle cède sa chaleur, et redevient lourde. Alors elle redescend, vers le combustible. Rien ne la pousse. Rien ne peut donc l’arrêter.',
   'normal.11':
+    'Au bout de quelques heures, le bassin bout, et sa vapeur ne doit pas se perdre. Une bouteille d’acier entoure donc tout le réacteur. Sur l’acier froid, la vapeur redevient de l’eau, s’y accroche, et ruisselle. Une gouttière la ramène au bassin. Dehors, l’eau d’un réservoir sur le toit coule sur l’acier, et l’air aide à le garder froid.',
+  'normal.12':
     'L’une a donc besoin de pompes, et l’autre seulement de la gravité. Coupons maintenant le courant, et voyons ce qui se passe.',
 
   'blackout.0':

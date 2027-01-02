@@ -12,16 +12,17 @@
 export const SAY = {
   normal: [
     'Two nuclear stations, on the same coast. They make the same electricity. What sets them apart is how they stay cool when things go wrong.',
-    'Everything starts here, in the fuel. Atoms split inside thin metal rods, and heat the water around them to more than three hundred degrees.',
-    'A pump pushes that hot water to the boiler, where it turns other water into steam. Then it comes back for more.',
+    'But first, something much simpler: one flame, and one loop of pipes filled with water. Warm water is lighter, so it climbs. In the radiator it gives its heat to the air, grows heavy again, and sinks back to the flame. As long as the flame burns, the loop keeps turning, without a pump. At heart, every nuclear station is this loop, built very large.',
+    'Here, the fuel is the flame. A tiny particle, a neutron, hits an atom of uranium. The atom splits, and gives off heat. It also sends out two or three new neutrons. One of them splits the next atom, and that one the next. This is the chain reaction.',
+    'A pump pushes the hot water to the boiler. That is the radiator of this loop: here, the heat turns other water into steam. Then the water comes back for more.',
     'The steam spins a turbine, and the turbine turns a generator.',
     'The current leaves over the power line, to homes far away. But some of it stays, because the station’s own pumps live on it.',
     'Cold sea water turns the used steam back into water, and the circle begins again.',
-    'Now we switch the reactor off. Rods drop in, and the chain reaction stops within seconds. But the fuel goes on making heat for days. So its water must never stop moving.',
-    'That is the weak spot of the active station. Pumps move its water, and pumps need electricity. When the power lines fail, diesel engines in the basement must take over.',
-    'The passive station does it without electricity. When the power fails, a valve opens by itself. Hot water rises into the pool, and cool water sinks back. Gravity does the work.',
+    'Now we switch the reactor off. Magnets hold the control rods up. We cut their current, and the rods fall between the fuel rods. There they swallow the neutrons. Without neutrons no atom splits, and within seconds the chain reaction is over. But the pieces of the split atoms stay in the fuel, and they give off heat for days. So the water must never stop moving.',
+    'That is the weak spot of the active station. Pumps move its water, and its spare water waits down here, in a tank on the ground. Water never climbs by itself. So when the power lines fail, diesel engines in the basement must drive the pumps.',
+    'The passive station keeps its cold water up here, in a pool above the reactor. When the power fails, a valve opens by itself, and it is the loop with the flame again. Hot water climbs into the pool, and cool water sinks back to the fuel. Gravity does the work.',
     'Follow one drop. The fuel makes it hot and light, so it rises. In the pool it gives its heat away, and grows heavy again. So it sinks, back to the fuel. Nothing pushes it, and so nothing can stop it.',
-    'After some hours the pool boils. Its steam turns back to water on a cold steel shell, clings to it, and runs down. A gutter leads it home, into the pool. Outside, roof water and air carry the heat away.',
+    'After some hours the pool boils, and its steam must not be lost. So a bottle of steel stands around everything. On the cold steel the steam turns back to water, clings to it, and runs down. A gutter leads it home, into the pool. Outside, water from a tank on the roof runs over the steel, and moving air helps to keep it cold.',
     'So one station needs pumps, and the other needs only gravity. Now let us take the power away, and see what happens.',
   ],
   blackout: [

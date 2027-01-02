@@ -279,73 +279,60 @@ def trays(B, dk):
     return o
 
 
-def steampump(D, dk):
-    """A pump on the boiler's own steam: a branch of the steam line, a small turbine, a pump under it on the same shaft,
-    and the water line from the spare tank to the boiler's pipe. It stands upright beside that pipe, so that nothing
-    hides either half; the coupling between them turns (coupling, below)."""
-    P = {p['name']: p for p in D['active']['pipes']}
-    u, d = STEAMPUMP
-    ax = (u, d, 0)
-    g0, g1, r0, r1 = dk + 0.42, dk + 1.62, dk + 3.0, dk + 4.25  # the green half from, to; the red half from, to
-    prof = lambda u0, u1, r, s: [(0, u0), (r * 0.55, u0), (r * 0.72, u0 + 0.05), (r, u0 + s), (r, u1 - s), (r * 0.72, u1 - 0.05), (r * 0.55, u1), (0, u1)]
-    o = [
-        box('bed', u - 0.8, u + 0.8, dk, dk + 0.32, d - 0.8, d + 0.8, 'concrete', 0.04),
-        lathe('pcase', prof(g0, g1, 0.66, 0.26), 'green', 'y', ax, 40, False),
-        lathe('pfl', [(0, g1 - 0.34), (0.73, g1 - 0.34), (0.73, g1 - 0.2), (0, g1 - 0.2)], 'green', 'y', ax, 40, False),
-        lathe('tcase', prof(r0, r1, 0.72, 0.2), 'red', 'y', ax, 40, False),
-        lathe('tfl', [(0, r0 + 0.5), (0.79, r0 + 0.5), (0.79, r0 + 0.64), (0, r0 + 0.64)], 'red', 'y', ax, 40, False),
-    ]
-    # the turbine stands on four legs over the pump, and between them one sees the coupling
-    for a in (45, 135, 225, 315):
-        x, z = 0.56 * math.cos(math.radians(a)), 0.56 * math.sin(math.radians(a))
-        o.append(tube('leg', [(u + x, d + z, g1 - 0.3 + (r0 - g1 + 0.6) * i / 6) for i in range(7)], 0.05, 'steel', 10))
-        o.append(box('foot', u + x - 0.09, u + x + 0.09, dk + 0.3, g0 + 0.3, d + z - 0.09, d + z + 0.09, 'dark', 0.01))
-    bend = lambda pts, r, m, n=16: tube('sp', arcs(pts, 2.2 * r), r, m, n)
-    o += [
-        bend(
-            [(u, 0.5, 23.4 - 0.8 * P['steam']['r']), (u, d, 23.1 - 1.2 * P['steam']['r'])] + [(u, d, 21.6 - (21.7 - r1) * i / 8) for i in range(9)],
-            0.2,
-            'lagging',
-        ),
-        lathe('sv', [(0, -0.4), (0.3, -0.34), (0.36, 0), (0.3, 0.34), (0, 0.4)], 'red', 'y', (u, d, r1 + 1.5), 24, False),
+def steampump(D):
+    """What belongs to the pump on the boiler's own steam and stands in the depth of the hall. Its casings and pipes on the
+    cut are part of the steel (nuclear.py), its wheels are auxrotor, below."""
+    x = D['AUX']
+    u, q = x['u'], x['lip'] - 0.3
+    bend = lambda pts, r, m, n=20: tube('sp', arcs(pts, 2.4 * r), r, m, n)
+    return [
         # what the turbine has used leaves through the roof
-        bend([(u - 0.35, d + 0.4, r1 - 0.35), (u - 0.35, 3.6, r1 - 0.35), (u - 0.35, 3.6, 19.6), (43.75, 3.35, 19.6), (43.75, 3.35, 29.2)], 0.24, 'steel'),
+        bend([(u, q, x['exit']), (u, 3.7, x['exit']), (u, 3.7, 19.6), (43.75, 3.35, 19.6), (43.75, 3.35, 29.2)], 0.3, 'steel'),
         # out of the spare tank, under the floor and up to the pump
-        bend([(86.6, 3.5, -3.1), (86.6, 5.9, -3.1), (u - 0.4, 5.9, -3.1), (u - 0.4, 5.9, g0 + 0.3), (u - 0.4, d + 0.3, g0 + 0.3)], 0.2, 'green'),
-        # and from the pump into the back of the boiler's pipe
-        bend([(u - 0.4, d, g0 + 0.45), (45.4, d, g0 + 0.45), (45.4, 0.98 * (P['feed']['r'] + P['feed']['t']), g0 + 0.45)], 0.16, 'green'),
+        bend([(86.6, 3.5, -3.1), (86.6, 5.9, -3.1), (u, 5.9, -3.1), (u, 5.9, x['low']), (u, q, x['low'])], 0.3, 'green'),
     ]
-    return o
 
 
-STEAMPUMP = 47.0, 1.25  # along the cut, and how deep behind it: before the frame's column
+UP = Matrix.Rotation(-math.pi / 2, 4, 'Y')  # from along the cut to upright
 
 
-def coupling(D):
-    """Between the two halves of the steam pump: painted in stripes, so that one sees it turn, and stop."""
-    n, r, h = 8, 0.36, 0.52
-    o = []
+def auxrotor(x, screw):
+    """Everything on the steam pump's shaft. Origin on the shaft, between its two halves."""
+    at = 14.6
+    u = x['u']
+    o = [
+        lathe('hub', [(0, 1.5), (0.11, 1.5), (0.11, 1.78), (0.24, 1.86), (0.32, 2.0), (0.32, 3.02), (0.24, 3.24), (0.1, 3.4), (0, 3.42)], 'steel_cut', 'y', (0, 0, 0), 40, False),
+        cyl('shaft', (0, 0, -1.9), (0, 0, 1.6), 0.11, 'steel_cut', 20),
+    ]
+    for y, r in ((17.4, 0.85), (16.86, 0.94)):
+        b = blades('bl', 0, 0.28, r, 15, -math.radians(38), 0.42, 0)  # few and wide, so that one sees them go round
+        b.data.transform(Matrix.Translation((0, 0, y - at)) @ UP)
+        o.append(b)
+    p = screw('x', 0, 0, 0.82)
+    p.data.transform(Matrix.Translation((0, 0, 12.72 - at)) @ UP)
+    o.append(p)
+    n, r, h = 8, 0.34, 0.5  # painted in stripes, so that one sees it turn, and stop
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
         o.append(lathe('cp', [(0.05, -h / 2), (r, -h / 2), (r, h / 2), (0.05, h / 2)], 'yellow' if i % 2 else 'dark', 'y', (0, 0, 0), 5, True, a0, a1))
-    # the one shaft of both halves turns with it
-    o.append(cyl('shaft', (0, 0, -0.78), (0, 0, 0.8), 0.11, 'steel_cut', 20))
     c = join('imp_steampump', o)
-    c.location = (STEAMPUMP[0], STEAMPUMP[1], D['HALL']['deck'] + 2.3)
+    c.location = (u, 0, at)
     return c
 
 
-def arcs(pts, r, n=7):
-    """A path in space with round corners."""
-    P = [Vector(p) for p in pts]
-    out = [P[0]]
-    for a, b, c in zip(P, P[1:], P[2:]):
-        e, f = (a - b).normalized(), (c - b).normalized()
-        k = min(r, (a - b).length * 0.45, (c - b).length * 0.45)
-        for i in range(n + 1):
-            t = i / n
-            out.append((b + e * k) * (1 - t) ** 2 + b * 2 * t * (1 - t) + (b + f * k) * t * t)
-    return out + [P[-1]]
+def auxstand(x, dk):
+    """What carries the steam pump, behind the cut."""
+    u = x['u']
+    o = []
+    for s in (-1, 1):
+        for d in (0.5, 1.25):
+            a = u + s * 1.02
+            o.append(box('post', a - 0.06, a + 0.06, dk, 15.9, d - 0.06, d + 0.06, 'dark', 0.01))
+            o.append(box('foot', a - 0.14, a + 0.14, dk, dk + 0.05, d - 0.14, d + 0.14, 'dark', 0.01))
+        o.append(box('beam', a - 0.05, a + 0.05, 15.28, 15.44, 0.44, 1.31, 'dark', 0.01))
+        o.append(box('beam', a - 0.05, a + 0.05, 12.66, 12.84, 0.44, 1.31, 'dark', 0.01))
+        o.append(box('lug', min(a, u + s * 0.8), max(a, u + s * 0.8), 12.68, 12.82, 0.44, 0.64, 'dark', 0.01))
+    return o
 
 
 def build(D, kind):
@@ -447,7 +434,7 @@ def build(D, kind):
             det.append(cyl('dg', ((a + b) / 2, d, 26.3), (b, d, 24.6), 0.07, 'machine', 6))
     # ---- the operating deck: a concrete table the machines stand on ---------------------------------------------------
     t = box('deck', H['u0'] + W, H['u1'] - W, dk - 0.8, dk, -1, 21, 'floor')
-    minus(t, [box('h', 28.1, 41.4, dk - 2, dk + 2, -2, 6.4, 'concrete')] + holes(['feed']))
+    minus(t, [box('h', 28.1, 41.4, dk - 2, dk + 2, -2, 6.4, 'concrete')] + holes(['feed'] + (['auxsuck'] if kind == 'active' else [])))
     section(t, 'concrete_cut')
     con.append(t)
     for u, d in ((25.6, 2.9), (25.6, 9), (25.6, 17), (42.9, 2.9), (42.9, 9), (42.9, 17), (34, 9), (34, 17)):
@@ -455,7 +442,7 @@ def build(D, kind):
     det += (
         rail('rl', [(28.0, 6.5, dk), (41.5, 6.5, dk)])
         + rail('rl', [(16.3, 0.3, dk), (17.5, 0.3, dk)])
-        + rail('rl', [(43.4, 0.3, dk), (44.4, 0.3, dk)])
+        + (rail('rl', [(43.4, 0.3, dk), (44.4, 0.3, dk)]) if kind == 'passive' else [])
         + stairs('st', 44.2, 0, 47.2, dk * 0.5, 12.0)
         + stairs('st', 47.0, dk * 0.5, 44.0, dk - 0.1, 13.6)
     )
@@ -511,7 +498,7 @@ def build(D, kind):
     out['diesel'] = dd
     det += trays(B, dk)
     if kind == 'active':
-        det += steampump(D, dk)
+        det += steampump(D)
         # its own lamp, on the wall beside it
         lamps.append(box('lsp', H['u1'] - W - 0.2, H['u1'] - W - 0.06, dk + 5.6, dk + 5.8, 0.4, 1.7, 'lamp'))
     for k in range(3):  # batteries: what is left when the diesels are gone
@@ -547,5 +534,5 @@ def build(D, kind):
     out['con'] = con
     out['detail'] = det
     out['lamps'] = lamps
-    out['imps'] = [rotor(D)] + ([coupling(D)] if kind == 'active' else [])
+    out['imps'] = [rotor(D)] 
     return out

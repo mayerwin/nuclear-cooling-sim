@@ -78,6 +78,7 @@ main, push.
 src/sim/       model.js the physics, scenarios.js what goes wrong, run.js plays and keeps a run
 src/story/     narration.js what the narrator says, film.js the beats: one station, then the same moment again
                narration.fr.js the same lines in French, by the name of the recording
+               atoms.js the chain reaction, worked out and drawn: the same for any moment asked
 src/i18n.js    the languages: English is the key, everything on its way to the screen goes through tr()
 src/lang/      fr.js the French of everything that is not spoken
 src/track.js   tells the owner's analytics what visitors do; silent without the tag
@@ -91,8 +92,8 @@ src/render/    world.js reads the model and sets everything drawn; surface.js so
                the air and the steam in the chimney, arrows.js the way of the heat,
                stage.js the camera's eye and the light on one thing
 src/view/      rig.js camera and views
-src/ui/        tape.js the chain, director.js where to look, things.js what things are, card.js pictures
-               and maps beside the story, panels.js words and sheets, labels.js, controls.js hands,
+src/ui/        tape.js the chain, director.js where to look, things.js what things are, card.js pictures,
+               atoms and maps beside the story, kept above the words, panels.js words and sheets, labels.js, controls.js hands,
                hammer.js what can be broken by hand, and where
 tools/world/   layout.py THE drawing, fields.py the flow, textures and light packing
 tools/blender/ the steel (kit, nuclear, shell, hall, coast), bake.py the light, fx_*.py the effects,

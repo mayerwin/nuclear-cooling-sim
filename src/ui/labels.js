@@ -187,6 +187,7 @@ const L = [
   ['station', 'p', [85.6, 32.4], [97.5, 35], 'start', 'Water pool', pool],
   ['station', 'p', [81, 57.5], [94.5, 59.5], 'start', 'Roof tank', roof],
   ['station', 'a', [88, 0.5], [90, -12.4], 'mid', 'Spare water', spare],
+  ['needs', 'a', [87.8, 1], [87.8, -4.6], 'mid', 'Spare water', spare],
 
   ['reactor', B, [74.5, 5], [74.5, -2.6], 'mid', 'Fuel', fuel],
   ['reactor', B, [60, 38.4], [60, 40.4], 'mid', 'Boiler', boiler],
@@ -240,12 +241,12 @@ const L = [
     'Steam vent',
     (s) => (s.qSky > 0.0005 ? ['lets the boiler’s steam out', 'warn'] : null),
   ],
-  ['engine', A, [46.5, 12.4], [41.4, 9.2], 'mid', 'Steam pump', steampump],
+  ['engine', A, [44.3, 12.8], [40.6, 9.2], 'mid', 'Steam pump', steampump],
   [
     'engine spend station',
     A,
-    [46.5, 12.4],
-    [41.4, 9.2],
+    [44.3, 12.8],
+    [40.6, 9.2],
     'mid',
     'Backup pump',
     (s) => (backup(s) ? ['running, fills the boiler', 'ok'] : null),

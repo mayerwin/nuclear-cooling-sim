@@ -13,7 +13,7 @@ export const VIEWS = {
   roof: { name: 'Roof', box: [46, 96, 26, 66], pitch: 0.02 },
   passive: { box: [57, 97, 0, 64], pitch: 0.03 },
   drop: { box: [62, 98, 0, 33], pitch: 0.03, close: [17.5, 11] }, // goes with this.track
-  needs: { box: [13, 73, -18, 14], pitch: 0.06 },
+  needs: { box: [26, 93, -10, 15], pitch: 0.06 },
   steamline: { box: [30, 82, -4, 41], pitch: 0.05 },
   line: { box: [-7, 55, -12, 44], pitch: 0.05 }, // the wires over the bay, and the engines that start when they are gone
   engine: { box: [34, 60, 6, 28], pitch: 0.05 }, // the pump on the boiler's own steam, and the boiler it fills

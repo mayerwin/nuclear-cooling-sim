@@ -2014,10 +2014,57 @@ body.cine #bar {
   left: 50%;
   translate: -50% 0;
 }
-#card img {
+#card img,
+#card video,
+#card canvas {
   display: block;
   width: 100%;
   height: auto;
+}
+#card.bench {
+  width: min(760px, 52vw, 70vh);
+}
+#card.atoms,
+#card.stop {
+  width: min(400px, 31vw, 50vh);
+}
+#card.stop .bars {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 5px 9px;
+  margin: 7px 15px 8px;
+}
+#card.stop .bars i {
+  grid-column: 2;
+}
+#card.stop .bars em {
+  grid-column: 3;
+  margin: 0;
+}
+#card .key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 13px;
+  margin: 9px 15px 7px;
+  font-size: 13.5px;
+  color: var(--dim);
+}
+#card[data-less='1'] p:not(.key),
+#card[data-less='2'] p,
+#card[data-less='3'] :is(p, h3, .bars) {
+  display: none;
+}
+#card[data-less='3'] {
+  padding: 0;
+}
+#card .key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#card .key svg {
+  width: 12px;
+  height: 12px;
 }
 #card h3 {
   margin: 12px 15px 5px;
@@ -2179,6 +2226,13 @@ body.cine #bar {
     width: min(210px, 54vw);
     padding-bottom: 9px;
   }
+  #card.atoms,
+  #card.stop {
+    width: min(230px, 58vw);
+  }
+  #card.bench {
+    width: min(460px, 92vw, 74vh);
+  }
   /* the picture beside its words, so that the station stays in sight */
   #card.lamp,
   #card.button {
@@ -2202,8 +2256,8 @@ body.cine #bar {
     margin: 0 11px;
     font-size: 13px;
   }
-  #card.heat p {
-    display: none;
+  #card.stop .bars span {
+    font-size: 12px;
   }
   #card .bars {
     margin: 5px 11px 2px;

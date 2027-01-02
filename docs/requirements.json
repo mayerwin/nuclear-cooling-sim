@@ -21,7 +21,7 @@
   "status": "WATCH",
   "verified": "2026-12-22",
   "req": "A 14 year old understands it. No fluff, minimal words.",
-  "check": "One title, one short sentence at a time, the rest of the picture dimmed, a chain of five links at the top. A reviewer who had not seen it was asked to be hard on it, and its ten ideas are built (E1 to E10). Not yet tried on a 14 year old.",
+  "check": "One title, one short sentence at a time, the rest of the picture dimmed, a chain of five links at the top. A reviewer who had not seen it was asked to be hard on it, and its ten ideas are built (E1 to E10). The tour now begins with one flame under one loop of pipes, and says what the chain reaction is. Not yet tried on a 14 year old.",
   "proof": [
    "heat",
    "chain"
@@ -233,6 +233,20 @@
   "was": []
  },
  {
+  "id": "L11",
+  "area": "Liquids",
+  "status": "DONE",
+  "verified": "2027-01-01",
+  "req": "Water looks the same everywhere, also where it runs down the steel shell.",
+  "check": "The roof water is one blue sheet in the colour of its tank, from the pipe to the foot of the shell, and its skin rolls downward. No white beads and no dashes.",
+  "proof": [
+   "shellwater",
+   "roof",
+   "steelrain"
+  ],
+  "was": []
+ },
+ {
   "id": "M1",
   "area": "Machines and joints",
   "status": "DONE",
@@ -379,9 +393,9 @@
   "id": "M8",
   "area": "Machines and joints",
   "status": "DONE",
-  "verified": "2026-12-28",
+  "verified": "2027-01-01",
   "req": "What the narrator names is there to be seen when it is named.",
-  "check": "The pump on the boiler’s own steam, the drain in the floor and its blocked strainer, the fire engine and its hose, the weeds at the intake, the lid of the Soviet reactor, the vents, and the sea water running down to the engines. The steam pump stands upright beside the feed pipe, red turbine over green pump, and nothing hides either half; the shaft and the striped coupling between them turn, and coast down when the pump stops.",
+  "check": "The pump on the boiler’s own steam, the drain in the floor and its blocked strainer, the fire engine and its hose, the weeds at the intake, the lid of the Soviet reactor, the vents, and the sea water running down to the engines. The steam pump is cut open like everything else, see M15.",
   "proof": [
    "steampump",
    "drain",
@@ -469,6 +483,20 @@
   "proof": [
    "plates",
    "halfway"
+  ],
+  "was": []
+ },
+ {
+  "id": "M15",
+  "area": "Machines and joints",
+  "status": "DONE",
+  "verified": "2027-01-01",
+  "req": "One can see how steam drives the last pump, and that it stands still when it does.",
+  "check": "The machine is cut open: steam blows on a wheel, the wheel turns the shaft, and the shaft turns the screw that lifts water into the feed pipe to the boiler. Water moves in that pipe only while a pump turns. With the batteries flat the steam valve shuts, and wheel, screw and water stand still.",
+  "proof": [
+   "pumpcut",
+   "pumpstill",
+   "steampump"
   ],
   "was": []
  },
@@ -805,10 +833,11 @@
   "id": "E2",
   "area": "Guidance",
   "status": "DONE",
-  "verified": "2026-12-25",
+  "verified": "2027-01-01",
   "req": "The whole cycle can be followed on a normal day: heat, water, steam, electricity, sea.",
-  "check": "Ten steps, one thought each. The steps on failure act: the reaction stops, the pumps stop, the pool takes over.",
+  "check": "Eleven steps, one thought each, from the simple to the large: one flame and one loop, then the fuel, the water, the steam, the current, the sea. The steps on failure act: the reaction stops, the pumps stop, the pool takes over.",
   "proof": [
+   "bench",
    "heat",
    "line",
    "needs"
@@ -845,10 +874,11 @@
   "id": "E5",
   "area": "Guidance",
   "status": "DONE",
-  "verified": "2026-12-22",
+  "verified": "2027-01-01",
   "req": "It is clear what stops the reaction and what the water is for.",
-  "check": "The step \"Heat you cannot switch off\": rods stop the reaction in seconds, the leftover heat is what must be carried away for days.",
+  "check": "The step \"Heat you cannot switch off\": magnets let the control rods go, the rods stand between the fuel rods and swallow the neutrons, and no more atoms split. The pieces of the atoms glow on beside the bars of leftover heat, which is what must be carried away for days.",
   "proof": [
+   "rodsfall",
    "stop"
   ],
   "was": []
@@ -966,7 +996,7 @@
   "req": "How little heat is left, and that it never stops, can be seen.",
   "check": "Bars for full power, 6%, 1.5% and 0.4% on the tour, and a small bar beside the clock that shrinks through every accident.",
   "proof": [
-   "leftover",
+   "stop",
    "film-active"
   ],
   "was": []
@@ -1035,6 +1065,34 @@
    "hammer",
    "hammer-phone",
    "hammer-fr"
+  ],
+  "was": []
+ },
+ {
+  "id": "E20",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2027-01-01",
+  "req": "It starts with what anyone knows, before anything nuclear.",
+  "check": "A loop of pipes on a workbench over one flame, computed as a liquid: the warm water climbs, cools in the radiator and sinks. The nuclear station is then told as the same loop, and the passive pool comes back to it.",
+  "proof": [
+   "bench",
+   "gravity"
+  ],
+  "was": []
+ },
+ {
+  "id": "E21",
+  "area": "Guidance",
+  "status": "DONE",
+  "verified": "2027-01-01",
+  "req": "It is clear how the chain reaction works, and why falling rods end it.",
+  "check": "A picture of the fuel rods from close by: one neutron, one atom, two glowing pieces and new neutrons; then the camera steps back, and each split leads to the next. When the rods fall, the last neutrons run into them, and nothing splits any more.",
+  "proof": [
+   "heat",
+   "many",
+   "rodsfall",
+   "stop"
   ],
   "was": []
  },
@@ -1246,7 +1304,7 @@
   "id": "N3",
   "area": "Sound",
   "req": "A beautiful voice tells the story.",
-  "check": "151 lines in English and 151 in French, recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. Every line was played to a small speech recogniser: the English came back right, the French with the spelling slips of a weak recogniser and no wrong or missing line. The gate checks that voice and film keep time. The owner has not listened to the French.",
+  "check": "152 lines in English and 152 in French, recorded with Google Cloud Chirp 3 HD, the voice family of the Alsace demo. Every line was played to a small speech recogniser: the English came back right, the French with the spelling slips of a weak recogniser and no wrong or missing line. The gate checks that voice and film keep time. The owner has not listened to the French.",
   "proof": []
  },
  {

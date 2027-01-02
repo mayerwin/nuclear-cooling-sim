@@ -29,7 +29,7 @@ SS = 8
 REG = dict(
     primary=1, sgwater=2, steam=3, condenser=4, sea=5, store=6, ctmt=7, air=8, roof=9, cellar=10, feed=11,
     poolup=12, pooldown=13, drain=14, inject=15, gutter=16, spout=17, spray=18, press=19, pressline=20,
-    vent=21, hall=22, fill=23, rod=24, ctvent=25,
+    vent=21, hall=22, fill=23, rod=24, ctvent=25, auxsteam=26, auxwater=27,
 )  # poolup to inject stand full of water behind a shut valve: each has a level and two ends of its own
 
 
@@ -344,6 +344,19 @@ def build(kind, png=None):
             top = (b[1], b[1] + 0.4) if n == 'fill' else (b[1] - 0.4, b[1])  # the hose pipe ends downwards
             f = VT.solve([(tip(a, a[1] - 0.4, a[1] + 0.4), 1), (tip(b, *top), -1)])
             vu, vv = VT.cell(f)
+            m = VT.on & (region == 0)
+            A[0][m], A[1][m] = vu[m], vv[m]
+            region[m] = REG[n]
+            g[m] = 0.5
+            on |= VT.on
+    if 'auxsteam' in pipes:  # the steam pump: steam down through its wheel and away into the depth, water up and into the feed pipe
+        x = L.AUX
+        for n, src, sink in (
+            ('auxsteam', box(x['u'] - 0.3, 23.0, x['u'] + 0.3, 23.4), box(x['u'] - 1.1, 15.6, x['u'] + 1.1, 16.4)),
+            ('auxwater', box(x['u'] - 0.36, x['low'], x['u'] + 0.36, x['low'] + 0.5), box(46.6, x['out'] - 0.3, 46.95, x['out'] + 0.3)),
+        ):
+            VT = Domain(D[n])
+            vu, vv = VT.cell(VT.solve([(src, 1), (sink, -1)]))
             m = VT.on & (region == 0)
             A[0][m], A[1][m] = vu[m], vv[m]
             region[m] = REG[n]

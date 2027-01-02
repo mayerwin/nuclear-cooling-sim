@@ -67,6 +67,10 @@ SG_LEVEL = 27.6
 POOL = dict(u0=82.5, u1=88.7, y0=22.0, y1=33.0, level=31.6)
 TANK = dict(u0=85.8, u1=89.9, y0=-3.4, y1=5.2, z=3.4, level=4.5)
 PRESS = {'active': dict(u=86.9, y0=13.2, y1=21.2, r=2.1), 'passive': dict(u=85.4, y0=-1.5, y1=5.2, r=2.1)}  # the pressurised tanks
+AUX = dict(
+    u=44.75, out=13.2, valve=20.6, exit=16.0, turn=5.5, low=4.7, lip=2.0,
+)  # the upright pump on the boiler's own steam: its shaft, where its water leaves, its steam valve, where the used steam
+# leaves, and the bend by which its water comes out of the depth of the hall
 TURB = dict(y=16.4, u0=28.0, u1=41.5)
 GEN = dict(u0=17.6, u1=25.6, r=2.9)
 COND = dict(u0=26.6, u1=39.6, y0=1.0, y1=9.6, box=1.7, mid=4.7, level=2.6)
@@ -161,7 +165,8 @@ def station(kind):
     pipe('vent', [(VENT, 23.5), (VENT, 29.6)], 0.34, 'secondary', 'vent', t=0.11)
     pipe(
         'feed',
-        [(36.6, 1.75), (45.4, 1.75), (45.4, 18.9), (SGU - 2.4, 18.9)],
+        # it goes up along the wall: in the active station the steam pump stands beside it
+        [(36.6, 1.75), (45.4, 1.75), (45.4, 3.75), (46.95, 3.75), (46.95, 18.9), (SGU - 2.4, 18.9)],
         0.62,
         'secondary',
         'feed',
@@ -253,6 +258,15 @@ def station(kind):
         pipe('suck', [(84.9, -5.3), (84.9, -2.1)], 0.36, 'primary', 'inject', t=0.11, paint='green')
         # the last way out for the pressure in the building
         pipe('ctvent', [(90.3, 31.0), (94.0, 31.0), (94.0, 34.6)], 0.42, 'vent', 'ctvent', t=0.12, bend=0.95)
+        # the pump on the boiler's own steam: steam falls through a wheel, and a screw on the same shaft lifts water
+        x = AUX['u']
+        pipe('auxsteam', [(x, 23.4), (x, 18.3)], 0.3, 'aux', 'auxsteam', t=0.1, paint='lagging')
+        V.append(
+            dict(name='auxturb', u=x, t=0.14, sys='aux', profile=[(0, 15.55), (0.98, 15.55), (1.12, 15.7), (1.12, 16.42), (1.02, 16.58), (0.84, 17.75), (0.62, 18.16), (0.34, 18.42), (0, 18.42)])
+        )
+        pipe('auxsuck', [(x, AUX['low']), (x, 11.9)], 0.36, 'aux', 'auxwater', t=0.1, paint='green')
+        V.append(dict(name='auxpump', u=x, t=0.14, sys='aux', profile=[(0, 11.72), (0.36, 11.72), (0.52, 11.9), (0.86, 12.3), (0.86, 13.2), (0.74, 13.55), (0.5, 13.72), (0, 13.72)]))
+        pipe('auxout', [(x + 0.5, AUX['out']), (46.95, AUX['out'])], 0.3, 'aux', 'auxwater', t=0.1, paint='green')
         # what a fire engine can be coupled to: through the wall and into the tank
         pipe('fill', [(93.9, 1.3), (93.9, 7.5), (88.4, 7.5), (88.4, 6.2)], 0.26, 'fill', 'fill', t=0.1, bend=0.8, paint='red')
     # ---- the pressurised tank: nitrogen on top pushes its water in as soon as the reactor loses its pressure ---
@@ -324,6 +338,7 @@ def all_layout():
         'POOL',
         'TANK',
         'PRESS',
+        'AUX',
         'TURB',
         'GEN',
         'COND',

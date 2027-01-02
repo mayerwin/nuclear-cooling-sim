@@ -107,6 +107,9 @@ def cavities(kind):
     for k in ('fill', 'ctvent'):
         if k in pipes:
             D[k] = pipes[k]
+    if 'auxsteam' in pipes:
+        D['auxsteam'] = unary_union([pipes['auxsteam'], ves['auxturb']])
+        D['auxwater'] = unary_union([pipes['auxsuck'], ves['auxpump'], pipes['auxout']])
     sea = Polygon([(-1, L.BED_Y), (6, L.BED_Y + 0.2), (L.QUAY[0], L.BED_Y + 1.4), (L.QUAY[0], 9.5), (-1, 9.5)])
     D['sea'] = unary_union([sea, pipes['intake'], pipes['outfall'], bx['boxin'], bx['boxout'], bx['boxturn']])
     if kind == 'passive':

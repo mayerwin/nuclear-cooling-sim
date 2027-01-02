@@ -122,20 +122,29 @@ export function circuits(D, kind) {
     // out of the sump in the floor, once the tank is empty
     C.floor = [[84.9, -5.3], [84.9, -2.9], [84.4, -2.3], ...P.inject.slice(1), ...into];
     // the pump on the boiler's own steam: steam down to its turbine, water from the spare tank to the boiler's pipe
+    const x = D.AUX;
     C.pumpsteam = [
-      [47.0, 21.6],
-      [47.0, 15.7],
+      [x.u, 22.2],
+      [x.u, 18.6],
     ];
     C.pumpwater = [
       [86, -3.1],
       [51.8, -3.1],
     ];
-    // (and beside the electric pump below, which stands still, no mark says that something flows)
     C.pumpwater2 = [
-      [46.6, 7.4],
-      [46.6, 10.6],
+      [x.u, x.low + 0.8],
+      [x.u, 11.9],
     ];
-    C.pumpfeed = [[45.4, 12.4], [45.4, 18.4], [46, 18.9], ...P.feed.slice(-1), [57.0, 18.4], [57.0, 17.6]];
+    C.pumpfeed = [
+      [45.5, x.out],
+      [46.6, x.out],
+      [46.95, x.out + 0.5],
+      [46.95, 18.3],
+      [47.6, 18.9],
+      ...P.feed.slice(-1),
+      [57.0, 18.4],
+      [57.0, 17.6],
+    ];
     C.fill = [...P.fill];
   }
   C.vent = [...P.vent];
@@ -149,7 +158,7 @@ const FLOW = {
   floor: (s) => [s.tank < 0.09 ? s.qInject * 3 : 0, 3],
   pumpsteam: (s) => [own(s), 5],
   pumpwater: (s) => [aux(s), 4],
-  pumpwater2: (s) => [aux(s), 4],
+  pumpwater2: (s) => [aux(s), 3],
   pumpfeed: (s) => [aux(s), 3],
   fill: (s) => [s.hose || 0, 3],
   vent: (s) => [s.sgLevel > 0.032 ? s.qSky * 30 : 0, 5], // a dry boiler has nothing left to blow off
@@ -173,8 +182,8 @@ const FLOW = {
 
 // what flows, how deep behind the cut it does, and how far apart its marks ride
 const KIND = { air: 1, steam: 2, vent: 2, pumpsteam: 2, rain: 3, film: 3 },
-  DEEP = { pumpsteam: -1.0, pumpwater: -5.65, pumpwater2: -5.65 },
-  HIDES = new Set(['pumpsteam', 'pumpwater', 'pumpwater2']), // they run in whole pipes behind the cut, and other things stand before them
+  DEEP = { pumpwater: -5.65 },
+  HIDES = new Set(['pumpwater']), // it runs in a whole pipe behind the cut, and other things stand before them
   WIDE = { air: 2.4, rain: 1.1, film: 1.5 };
 // a circuit with a branch: how far along it part of what flows turns off (the third number of its flow is what goes on)
 const branch = (id, D, pts, L) => {

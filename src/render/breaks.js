@@ -7,7 +7,7 @@ export const BREAKS = {
   hotleg: [66.6, 14.2, 0.62, 'hot', 'hotleg'],
   coldleg: [65.0, 7.0, 0.7, 'hot', 'coldleg'],
   steam: [42.4, 23.4, 0.62, 'hot', 'steam'],
-  feed: [45.4, 11.5, 0.5, 'wet', 'feed'],
+  feed: [46.95, 11.5, 0.5, 'wet', 'feed'],
   sea: [22.2, 0.9, 0.7, 'wet', 'intake'],
   pool: [80.6, 22.2, 0.6, 'wet', 'poolup'],
   drain: [83.7, 19.2, 0.5, 'wet', 'drain'], // between the pool and the shut valve: below it nothing would run out
