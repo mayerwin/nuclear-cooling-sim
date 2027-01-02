@@ -636,7 +636,9 @@ export class Panels {
         : 'Take away the pool, the roof water and the air draught, and this core melts like any other.'
       : p.breaks.length && v.passive.outcome !== 'safe'
         ? 'Passive is strong, not magic. Break the right thing, and it fails too.'
-        : p.sc.lesson;
+        : p.breaks.length && p.id === 'normal'
+          ? 'As long as new water can come in, a reactor can lose almost any other part. Without it, it can lose nothing more.'
+          : p.sc.lesson;
     const e = this.sheet(
       `<div class="box"><header><h2>Three days later</h2><button class="btn ico" data-close aria-label="Close">${ICON.close}</button></header><div class="cols">${col('active', 'Active, cooled by pumps')}${col('passive', p.off ? 'Passive safety switched off' : 'Passive, cooled by gravity and air')}</div><p class="lesson">${esc(lesson)}</p><div class="row" style="flex-wrap:wrap"><button class="btn hot" data-n>Next: <span>${esc(nx.title)}</span><span class="cd"></span></button>${p.id === 'normal' ? '' : `<button class="btn" data-t>Same accident, passive safety ${p.off ? 'on' : 'off'}</button>`}<button class="btn" data-o>Choose another</button><button class="btn" data-r>Watch again</button></div></div>`,
       'end',

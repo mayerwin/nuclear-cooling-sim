@@ -430,6 +430,8 @@ const T = {
     'Séisme, incendie, panne totale, bassin cassé et vague de 16 mètres. Le même jour.',
   'Passive is strong, not magic: tear its building open as well, and it melts too. Try it.':
     'Le passif est solide, pas magique : éventrez aussi son bâtiment, et il fond à son tour. Essayez.',
+  'As long as new water can come in, a reactor can lose almost any other part. Without it, it can lose nothing more.':
+    'Tant que de l’eau nouvelle peut arriver, un réacteur peut perdre presque n’importe quelle autre pièce. Sans elle, il ne peut plus rien perdre.',
 
   // ---- the tour ------------------------------------------------------------------------------------------------
   'Two nuclear stations by the sea. Both make electricity in the same way. Here is how.':
