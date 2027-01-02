@@ -2,7 +2,7 @@
 // follows round.
 import * as THREE from 'three';
 import { mergeGeometries } from './merge.js';
-import { PAL } from './fluid.js';
+import { PAL, R } from './fluid.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const scaleUv = (g, k) => {
@@ -236,23 +236,23 @@ export class Extras {
       }
     }
   }
-  /** Where the drop is after x seconds: once round in LAP seconds, on the circuit that is named. */
-  where(name, x, lap) {
-    const c = this.w.units[1].arrows.list.find((q) => q.name === name),
+  /** Where the drop is after x seconds: once round in LAP seconds, on the circuit that is named. i: the station. */
+  where(name, x, lap, i = 1) {
+    const c = this.w.units[i].arrows.list.find((q) => q.name === name),
       [a, z] = [c.pts[0], c.pts.at(-1)],
       len = c.len + (name === 'pool' ? Math.hypot(a[0] - z[0], a[1] - z[1]) : 0),
       s = ((((x / lap) * c.len) % len) + len) % len,
       d = s / len;
-    let i = 0;
+    let n = 0;
     if (s > c.len) {
       const t = (s - c.len) / (len - c.len);
       return [z[0] + (a[0] - z[0]) * t, z[1] + (a[1] - z[1]) * t, d, c.pts.length - 1];
     }
-    while (i < c.L.length - 2 && c.L[i + 1] < s) i++;
-    const t = (s - c.L[i]) / (c.L[i + 1] - c.L[i] || 1);
-    return [c.pts[i][0] + (c.pts[i + 1][0] - c.pts[i][0]) * t, c.pts[i][1] + (c.pts[i + 1][1] - c.pts[i][1]) * t, d, i];
+    while (n < c.L.length - 2 && c.L[n + 1] < s) n++;
+    const t = (s - c.L[n]) / (c.L[n + 1] - c.L[n] || 1);
+    return [c.pts[n][0] + (c.pts[n + 1][0] - c.pts[n][0]) * t, c.pts[n][1] + (c.pts[n + 1][1] - c.pts[n][1]) * t, d, n];
   }
-  /** follow: {path, x, lap} while a story follows the drop. */
+  /** follow: {path, x, from, lap} while a story follows the drop. 'loop' is the one of the main pump, in the active station. */
   frame(snap, clock, follow) {
     this.loose(snap, clock);
     for (const o of this.u) {
@@ -267,11 +267,12 @@ export class Extras {
       this.here.part = '';
       return;
     }
-    const a = this.at.array;
+    const a = this.at.array,
+      own = f.path === 'loop' ? 0 : 1;
     let head;
     for (let i = 0; i < TAIL; i++) {
-      const p = this.where(f.path, f.x - (TAIL - 1 - i) * 0.055, f.lap);
-      a[i * 3] = p[0];
+      const p = this.where(f.path, f.x + (f.from || 0) - (TAIL - 1 - i) * 0.055, f.lap, own);
+      a[i * 3] = own ? p[0] : -p[0];
       a[i * 3 + 1] = p[1];
       a[i * 3 + 2] = i === TAIL - 1 ? 1 : (0.75 * i) / TAIL;
       head = p;
@@ -279,13 +280,25 @@ export class Extras {
     this.at.needsUpdate = true;
     // as warm as the water around it: hot from the fuel up to the pool, cooling there, cool all the way down
     const [x, y, d, leg] = head,
-      s = snap.passive,
-      R0 = this.w.units[1].fluid.R0,
-      hot = R0[12].z,
-      cool = R0[13].z;
+      s = own ? snap.passive : snap.active,
+      R0 = this.w.units[own].fluid.R0,
+      hot = own ? R0[R.poolup].z : R0[R.primary].z,
+      cool = own ? R0[R.pooldown].z : R0[R.primary].y;
     let t = 0.3,
       part = '';
-    if (f.path === 'pool') {
+    if (f.path === 'loop') {
+      // in the core, over to the boiler, through its tubes, and back by way of the pump
+      const core = x > 73.9 && x < 75.1,
+        tube = y > 15.2 && x < 62;
+      part = core ? 'fuel' : tube ? 'tubes' : x < 73.5 && y > 12 ? 'hot' : 'back';
+      t = core
+        ? cool + (hot - cool) * clamp((y - 4) / 7)
+        : tube
+          ? hot + (cool - hot) * clamp(x > 60 ? (y - 15.2) / 17 : 0.5 + (22.6 - y) / 17)
+          : part === 'hot'
+            ? hot
+            : cool;
+    } else if (f.path === 'pool') {
       const up = x < 84 && y > 13 && d < 0.5,
         pool = y > 22 && x >= 81;
       t = pool
@@ -303,6 +316,6 @@ export class Extras {
     }
     this.du.uT.value = t;
     this.du.uShow.value = clamp(f.x * 2) * clamp((f.end - f.x) * 2);
-    Object.assign(this.here, { x, y, t, part, s });
+    Object.assign(this.here, { x, y, t, part, s, side: own ? 1 : -1 });
   }
 }

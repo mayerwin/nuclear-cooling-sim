@@ -298,8 +298,10 @@ function frame(now) {
   // the one drop of water that the tour goes round with
   const c = player.chapters[player.ci],
     n = player.chapters[player.ci + 1],
-    path = player.loop && !player.off && app.started ? { drop: 'pool', shell: 'rain' }[c.look] : null;
-  world.follow = path ? { path, x: player.t - c.t, lap: path === 'pool' ? 11 : 10, end: n.t - c.t } : null;
+    path = player.loop && !player.off && app.started ? { carry: 'loop', drop: 'pool', shell: 'rain' }[c.look] : null;
+  world.follow = path
+    ? { path, x: player.t - c.t, from: path === 'loop' ? 4.3 : 0, lap: path === 'rain' ? 10 : 11, end: n.t - c.t }
+    : null;
   rig.track = path === 'pool' ? world.extras.here : null;
   follow(world.extras ? world.extras.here : null);
   const moving = player.playing || !app.started;

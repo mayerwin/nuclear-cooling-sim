@@ -2021,6 +2021,20 @@ body.cine #bar {
   width: 100%;
   height: auto;
 }
+#card .two {
+  position: relative;
+}
+#card .two video {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+#card .two video.on {
+  opacity: 1;
+}
 #card.bench {
   width: min(760px, 52vw, 70vh);
 }
@@ -2061,6 +2075,23 @@ body.cine #bar {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+/* the bath is no picture of atoms: it has its own words */
+#card .two:has(video.on) + .key {
+  visibility: hidden;
+}
+#card .two::after {
+  content: attr(data-bath);
+  position: absolute;
+  inset: auto 4px 5px;
+  font-size: 14.5px;
+  text-align: center;
+  color: #e9eef0;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+#card .two:has(video.on)::after {
+  opacity: 1;
 }
 #card .key svg {
   width: 12px;

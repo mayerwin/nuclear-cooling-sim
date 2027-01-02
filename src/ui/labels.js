@@ -438,6 +438,21 @@ const L = [
       })[drop.part],
   ],
   [
+    'reactor',
+    'a',
+    () => [drop.x, drop.y],
+    () => [drop.x + (drop.x > 70 ? 7 : -7), drop.y + 3],
+    'mid',
+    'One drop of water',
+    () =>
+      ({
+        fuel: ['heated by the fuel', 'warn'],
+        hot: ['hot: to the boiler', 'warn'],
+        tubes: ['gives its heat to the boiler', 'ok'],
+        back: ['cool: back to the fuel', 'ok'],
+      })[drop?.part],
+  ],
+  [
     'passive',
     'p',
     () => [drop.x, drop.y],

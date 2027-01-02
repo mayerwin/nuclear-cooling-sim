@@ -8,7 +8,7 @@ export const SAY_FR = {
   'normal.2':
     'Ici, la flamme, c’est le combustible. Une particule minuscule, un neutron, frappe un atome d’uranium. L’atome se casse, et dégage de la chaleur. Il libère aussi deux ou trois nouveaux neutrons. L’un d’eux casse l’atome suivant, et ainsi de suite. C’est la réaction en chaîne.',
   'normal.3':
-    'Une pompe pousse l’eau brûlante vers le générateur de vapeur. C’est le radiateur de cette boucle : ici, la chaleur fait bouillir une autre eau. Puis l’eau revient se réchauffer.',
+    'Suivons une goutte. Le combustible la chauffe, et une pompe la pousse plus loin, vers le générateur de vapeur. C’est le radiateur de cette boucle : ici, sa chaleur fait bouillir une autre eau. Puis elle revient se réchauffer.',
   'normal.4': 'La vapeur fait tourner une turbine, et la turbine entraîne un alternateur.',
   'normal.5':
     'Le courant part par la ligne électrique, vers des maisons très loin d’ici. Mais une partie reste sur place, car les pompes de la centrale en vivent.',

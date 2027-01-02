@@ -14,7 +14,7 @@ export const SAY = {
     'Two nuclear stations, on the same coast. They make the same electricity. What sets them apart is how they stay cool when things go wrong.',
     'But first, something much simpler: one flame, and one loop of pipes filled with water. Warm water is lighter, so it climbs. In the radiator it gives its heat to the air, grows heavy again, and sinks back to the flame. As long as the flame burns, the loop keeps turning, without a pump. At heart, every nuclear station is this loop, built very large.',
     'Here, the fuel is the flame. A tiny particle, a neutron, hits an atom of uranium. The atom splits, and gives off heat. It also sends out two or three new neutrons. One of them splits the next atom, and that one the next. This is the chain reaction.',
-    'A pump pushes the hot water to the boiler. That is the radiator of this loop: here, the heat turns other water into steam. Then the water comes back for more.',
+    'Follow one drop of water. The fuel makes it hot, and a pump pushes it on, to the boiler. That is the radiator of this loop: here, its heat turns other water into steam. Then it comes back for more.',
     'The steam spins a turbine, and the turbine turns a generator.',
     'The current leaves over the power line, to homes far away. But some of it stays, because the station’s own pumps live on it.',
     'Cold sea water turns the used steam back into water, and the circle begins again.',

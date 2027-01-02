@@ -69,6 +69,7 @@ const NEAR = [
     [60, 69, 1],
   ],
   FALL = 7, // s into the page, when the words cut the current of the magnets
+  BATH = 17.5, // and when the bath is seen that the heat boils dry
   RUNS = {};
 const run = (name) => (RUNS[name] ||= chain(name === 'stop' ? { drop: 9 + FALL } : { drop: 99, end: 30 }));
 const path = (L, t) => {
@@ -93,7 +94,7 @@ const DRAW = {
   atoms: () =>
     `<canvas width="720" height="460"></canvas><h3>${tr('The chain reaction')}</h3>${key()}<p>${tr('Of the two or three neutrons from each split, one splits the next atom. The others are lost on the way.')}</p>`,
   stop: () =>
-    `<canvas width="720" height="330"></canvas>${key(true)}<h3>${tr('Heat left in the fuel')}</h3><div class="bars">${[
+    `<div class="two" data-bath="${tr('One hour later')}"><canvas width="720" height="330"></canvas><video src="assets/img/bath.mp4" width="720" height="330" muted loop playsinline preload="auto"></video></div>${key(true)}<h3>${tr('Heat left in the fuel')}</h3><div class="bars">${[
       ['At full power', 100],
       ['Right after the stop', 6],
       ['One hour later', 1.5],
@@ -146,7 +147,8 @@ export class Card {
     this.t = 0;
     this.at = performance.now();
     this.cv = this.e.querySelector('canvas');
-    this.film = this.e.querySelector('video');
+    this.film = this.e.querySelector(':scope > video');
+    this.bath = this.e.querySelector('.two video');
   }
   /** What moves in a card stands still when the story does. */
   move() {
@@ -157,6 +159,12 @@ export class Card {
     if (this.film) {
       if (on && !this.app.reduced) this.film.paused && this.film.play().catch(() => {});
       else if (!this.film.paused) this.film.pause();
+    }
+    if (this.bath) {
+      const now = this.t > BATH || this.app.reduced;
+      this.bath.classList.toggle('on', now);
+      if (now && on && !this.app.reduced) this.bath.paused && this.bath.play().catch(() => {});
+      else if (!this.bath.paused) this.bath.pause();
     }
     if (!this.cv) return;
     const name = this.e.classList.contains('stop') ? 'stop' : 'atoms',
@@ -209,7 +217,7 @@ export class Card {
     const quiet = document.body.classList.contains('cine') || !this.app.labels.on || (!this.app.auto && !!this.film);
     this.e.classList.toggle('off', quiet);
     if (!this.e.hidden && !quiet) this.move();
-    else if (this.film && !this.film.paused) this.film.pause();
+    else for (const v of [this.film, this.bath]) if (v && !v.paused) v.pause();
     if (!this.e.hidden && top !== this.top) this.e.style.setProperty('--top', (this.top = top) + 'px');
     if (!this.e.hidden) this.fit(rig);
     if (this.s.hidden) return;

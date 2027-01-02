@@ -261,6 +261,7 @@ export function draw(g, run, t, w, h, { cam = { x: 0, y: 0, z: 1 }, heat = 1 } =
     g.fill();
   }
   // the atoms, and the pieces of those that have split
+  const off = clamp((DOWN + 0.6 - low) / 0.6);
   const add = glow('255,138,44'),
     white = glow('255,236,200'),
     blue = glow('150,214,255');
@@ -303,6 +304,17 @@ export function draw(g, run, t, w, h, { cam = { x: 0, y: 0, z: 1 }, heat = 1 } =
       g.restore();
     }
     g.globalCompositeOperation = 'lighter';
+    if (off > 0) {
+      // once it is over one sees that they are not stable: now this one gives off a little heat, now that one
+      const n = t * 0.62 + a.turn * 5.3,
+        u = (n % 1) / 0.45,
+        z = Math.sin((Math.floor(n) + a.turn * 91.7) * 127.1) * 43758.5;
+      if (u < 1 && z - Math.floor(z) < 0.45) {
+        const on = off * heat * Math.sin(Math.PI * Math.min(1, u * 1.6 + 0.12)) * (1 - u);
+        spot(add, a.x, a.y, 1.1 + 0.5 * u, 1.3 * on);
+        spot(white, a.x, a.y, 0.55, 0.95 * on);
+      }
+    }
     spot(white, a.x, a.y, 0.35 + 1.5 * soft(0, 0.3, s), 1.1 * Math.exp(-s * 6));
     if (s < 0.55) {
       g.globalAlpha = 0.8 * (1 - s / 0.55);
